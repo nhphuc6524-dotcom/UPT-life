@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `notification` MODIFY `type` ENUM('LIKE', 'COMMENT', 'CONNECTION', 'MESSAGE', 'EVENT', 'SCHOOL') NOT NULL;

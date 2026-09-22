@@ -1,0 +1,404 @@
+
+import { Router } from "express";
+import { prisma } from "../lib/prisma.js";
+import { createNotification } from "../lib/notifications";
+const router = Router();
+
+/**
+ * GET /api/connections?userId=1
+ *
+ * Lấy danh sách kết nối của user
+ */
+router.get("/", async (req, res) => {
+  try {
+    const userId = Number(req.query.userId);
+
+    if (!Number.isInteger(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "userId không hợp lệ.",
+      });
+    }
+
+    const connections = await prisma.connection.findMany({
+      where: {
+        OR: [
+          {
+            senderId: userId,
+          },
+          {
+            receiverId: userId,
+          },
+        ],
+      },
+
+      include: {
+        sender: {
+          select: {
+            id: true,
+            fullName: true,
+            studentId: true,
+            major: true,
+            className: true,
+            avatarUrl: true,
+            isOnline: true,
+          },
+        },
+        receiver: {
+          select: {
+            id: true,
+            fullName: true,
+            studentId: true,
+            major: true,
+            className: true,
+            avatarUrl: true,
+            isOnline: true,
+          },
+        },
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    const data = connections.map((connection) => ({
+      id: connection.id,
+      senderId: connection.senderId,
+      receiverId: connection.receiverId,
+      status: connection.status,
+      createdAt: connection.createdAt,
+
+      user:
+        connection.senderId === userId
+          ? connection.receiver
+          : connection.sender,
+    }));
+
+    return res.json({
+      success: true,
+      count: data.length,
+      data,
+    });
+  } catch (error) {
+    console.error("GET /api/connections error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể lấy danh sách kết nối.",
+    });
+  }
+});
+
+/**
+ * POST /api/connections
+ *
+ * Gửi lời mời kết nối
+ */
+router.post("/", async (req, res) => {
+  try {
+    const senderId = Number(req.body.senderId);
+    const receiverId = Number(req.body.receiverId);
+
+    if (
+      !Number.isInteger(senderId) ||
+      !Number.isInteger(receiverId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "senderId hoặc receiverId không hợp lệ.",
+      });
+    }
+
+    if (senderId === receiverId) {
+      return res.status(400).json({
+        success: false,
+        message: "Không thể kết nối với chính mình.",
+      });
+    }
+
+    const receiver = await prisma.user.findUnique({
+      where: {
+        id: receiverId,
+      },
+    });
+
+    if (!receiver) {
+      return res.status(404).json({
+        success: false,
+        message: "Sinh viên nhận lời mời không tồn tại.",
+      });
+    }
+
+    /**
+     * Kiểm tra đã tồn tại kết nối theo cả 2 chiều
+     */
+    const existing = await prisma.connection.findFirst({
+      where: {
+        OR: [
+          {
+            senderId,
+            receiverId,
+          },
+          {
+            senderId: receiverId,
+            receiverId: senderId,
+          },
+        ],
+      },
+    });
+
+    if (existing) {
+      return res.status(400).json({
+        success: false,
+        message:
+          existing.status === "ACCEPTED"
+            ? "Hai người đã là bạn bè."
+            : "Lời mời kết nối đã tồn tại.",
+        data: existing,
+      });
+    }
+
+    const connection = await prisma.connection.create({
+      data: {
+        senderId,
+        receiverId,
+        status: "PENDING",
+        updatedAt: new Date(),
+      },
+
+      include: {
+        sender: {
+          select: {
+            id: true,
+            fullName: true,
+            studentId: true,
+            major: true,
+            className: true,
+            avatarUrl: true,
+            isOnline: true,
+          },
+        },
+
+        receiver: {
+          select: {
+            id: true,
+            fullName: true,
+            studentId: true,
+            major: true,
+            className: true,
+            avatarUrl: true,
+            isOnline: true,
+          },
+        },
+      },
+    });
+
+    await createNotification({
+      type: "CONNECTION",
+      title: "Lời mời kết nối",
+      message: `${connection.sender.fullName} đã gửi cho bạn một lời mời kết nối.`,
+      receiverId,
+      creatorId: senderId,
+      targetId: senderId,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Đã gửi lời mời kết nối.",
+      data: connection,
+    });
+  } catch (error) {
+    console.error("POST /api/connections error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể gửi lời mời kết nối.",
+    });
+  }
+});
+
+/**
+ * PUT /api/connections/:id
+ *
+ * Chấp nhận / từ chối lời mời
+ */
+router.put("/:id", async (req, res) => {
+  try {
+    const connectionId = Number(req.params.id);
+    const userId = Number(req.body.userId);
+    const status = req.body.status;
+
+    if (
+      !Number.isInteger(connectionId) ||
+      !Number.isInteger(userId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "connectionId hoặc userId không hợp lệ.",
+      });
+    }
+
+    if (
+      status !== "ACCEPTED" &&
+      status !== "REJECTED"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Trạng thái không hợp lệ.",
+      });
+    }
+
+    const connection = await prisma.connection.findUnique({
+      where: {
+        id: connectionId,
+      },
+    });
+
+    if (!connection) {
+      return res.status(404).json({
+        success: false,
+        message: "Lời mời kết nối không tồn tại.",
+      });
+    }
+
+    /**
+     * Chỉ receiver mới được chấp nhận / từ chối
+     */
+    if (connection.receiverId !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không có quyền xử lý lời mời này.",
+      });
+    }
+
+    const updated = await prisma.connection.update({
+      where: {
+        id: connectionId,
+      },
+
+      data: {
+        status,
+        updatedAt: new Date(),
+      },
+    });
+
+    if (status === "ACCEPTED") {
+      await createNotification({
+        type: "CONNECTION",
+        title: "Lời mời kết nối được chấp nhận",
+        message: "Lời mời kết nối của bạn đã được chấp nhận.",
+        receiverId: connection.senderId,
+        creatorId: userId,
+        targetId: userId,
+      });
+    }
+
+    return res.json({
+      success: true,
+      message:
+        status === "ACCEPTED"
+          ? "Đã chấp nhận lời mời."
+          : "Đã từ chối lời mời.",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("PUT /api/connections/:id error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể cập nhật lời mời.",
+    });
+  }
+});
+
+/**
+ * DELETE /api/connections/:id
+ *
+ * PENDING  → Gỡ lời mời
+ * ACCEPTED → Hủy kết bạn
+ *
+ * LƯU Ý:
+ * Chỉ xóa Connection.
+ * KHÔNG xóa Conversation hoặc Message.
+ */
+router.delete("/:id", async (req, res) => {
+  try {
+    const connectionId = Number(req.params.id);
+    const userId = Number(req.body.userId);
+
+    if (
+      !Number.isInteger(connectionId) ||
+      !Number.isInteger(userId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "connectionId hoặc userId không hợp lệ.",
+      });
+    }
+
+    const connection = await prisma.connection.findUnique({
+      where: {
+        id: connectionId,
+      },
+    });
+
+    if (!connection) {
+      return res.status(404).json({
+        success: false,
+        message: "Kết nối không tồn tại.",
+      });
+    }
+
+    /**
+     * Chỉ sender hoặc receiver mới được xóa
+     */
+    if (
+      connection.senderId !== userId &&
+      connection.receiverId !== userId
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không có quyền xóa kết nối này.",
+      });
+    }
+
+    /**
+     * Lưu trạng thái trước khi xóa
+     */
+    const wasAccepted =
+      connection.status === "ACCEPTED";
+
+    await prisma.connection.delete({
+      where: {
+        id: connectionId,
+      },
+    });
+
+    /**
+     * KHÔNG xóa conversation
+     * KHÔNG xóa message
+     *
+     * Vì Conversation và Message độc lập
+     * với Connection.
+     */
+    return res.json({
+      success: true,
+      message: wasAccepted
+        ? "Đã hủy kết bạn."
+        : "Đã gỡ lời mời kết nối.",
+    });
+  } catch (error) {
+    console.error(
+      "DELETE /api/connections/:id error:",
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể xóa kết nối.",
+    });
+  }
+});
+
+export default router;
