@@ -27,34 +27,44 @@ enum NotificationType {
   SCHOOL
 }
 
+enum UserRole {
+  STUDENT
+  DEPARTMENT
+  ADMIN
+}
+
 model User {
-  id              Int      @id @default(autoincrement())
-  fullName        String   @db.VarChar(100)
-  studentId       String   @unique @db.VarChar(30)
-  email           String   @unique @db.VarChar(150)
-  password        String   @db.VarChar(255)
+  id        Int    @id @default(autoincrement())
+  fullName  String @db.VarChar(100)
+  studentId String @unique @db.VarChar(30)
+  email     String @unique @db.VarChar(150)
+  password  String @db.VarChar(255)
 
-  major           String?  @db.VarChar(100)
-  className       String?  @db.VarChar(50)
-  phone           String?  @db.VarChar(20)
-  bio             String?  @db.VarChar(500)
-  avatarUrl       String?  @db.VarChar(500)
+  role UserRole @default(STUDENT)
 
-  isOnline        Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  major     String? @db.VarChar(100)
+  className String? @db.VarChar(50)
+  phone     String? @db.VarChar(20)
+  bio       String? @db.VarChar(500)
+  avatarUrl String? @db.VarChar(500)
 
-  address         String?  @db.VarChar(255)
-  birthDate       DateTime?
-  cohort          String?  @db.VarChar(50)
-  educationType   String?  @db.VarChar(100)
-  placeOfBirth    String?  @db.VarChar(100)
+  isOnline     Boolean   @default(false)
+  lastActiveAt DateTime?
 
-  sessionVersion  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  posts           Post[]
-  comments        Comment[]
-  likes           Like[]
+  address       String?   @db.VarChar(255)
+  birthDate     DateTime?
+  cohort        String?   @db.VarChar(50)
+  educationType String?   @db.VarChar(100)
+  placeOfBirth  String?   @db.VarChar(100)
+
+  sessionVersion Int @default(0)
+
+  posts    Post[]
+  comments Comment[]
+  likes    Like[]
 
   sentConnections     Connection[] @relation("SentConnections")
   receivedConnections Connection[] @relation("ReceivedConnections")
@@ -67,137 +77,181 @@ model User {
 }
 
 model Post {
-  id          Int      @id @default(autoincrement())
-  content     String   @db.VarChar(500)
-  privacy     Privacy  @default(PUBLIC)
+  id      Int     @id @default(autoincrement())
+  content String  @db.VarChar(2000)
+  privacy Privacy @default(PUBLIC)
 
-  authorId    Int
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  // false = bài viết bình thường
+  // true = confession ẩn danh
+  isAnonymous      Boolean @default(false)
+  confessionNumber Int?    @unique
 
-  comments    Comment[]
-  likes       Like[]
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime
+  comments Comment[]
+  likes    Like[]
+  images   PostImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime
 
   @@index([authorId])
   @@index([createdAt])
 }
 
+model PostImage {
+  id       Int    @id @default(autoincrement())
+  imageUrl String @db.VarChar(500)
+
+  postId Int
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([postId])
+}
+
 model Comment {
-  id          Int      @id @default(autoincrement())
-  content     String   @db.VarChar(500)
+  id          Int     @id @default(autoincrement())
+  content     String  @db.VarChar(1000)
+  isAnonymous Boolean @default(false)
 
-  postId      Int
-  authorId    Int
+  postId Int
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
-  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime
 
   @@index([postId])
   @@index([authorId])
 }
 
 model Like {
-  id              Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  postId          Int
-  userId          Int
+  postId Int
+  userId Int
 
-  post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt       DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@unique([postId, userId])
   @@index([userId])
 }
 
 model Connection {
-  id          Int              @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  senderId    Int
-  receiverId  Int
-  status      ConnectionStatus @default(PENDING)
+  senderId   Int
+  receiverId Int
+  status     ConnectionStatus @default(PENDING)
 
-  sender      User @relation("SentConnections", fields: [senderId], references: [id], onDelete: Cascade)
-  receiver    User @relation("ReceivedConnections", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender   User @relation("SentConnections", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedConnections", fields: [receiverId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime
 
   @@unique([senderId, receiverId])
   @@index([receiverId])
 }
 
 model Conversation {
-  id          Int      @id @default(autoincrement())
-  name        String?  @db.VarChar(100)
-  isGroup     Boolean  @default(false)
+  id        Int     @id @default(autoincrement())
+  name      String? @db.VarChar(100)
+  isGroup   Boolean @default(false)
+  avatarUrl String? @db.VarChar(500)
 
-  members     ConversationMember[]
-  messages    Message[]
+  members  ConversationMember[]
+  messages Message[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+
+  @@index([isGroup])
 }
 
 model ConversationMember {
-  id              Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  conversationId  Int
-  userId          Int
+  conversationId Int
+  userId         Int
 
-  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  joinedAt        DateTime @default(now())
+  isOwner Boolean @default(false)
+  isAdmin Boolean @default(false)
+  isMuted Boolean @default(false)
+
+  joinedAt DateTime @default(now())
 
   @@unique([conversationId, userId])
   @@index([userId])
+  @@index([conversationId])
 }
 
 model Message {
-  id              Int      @id @default(autoincrement())
-  content         String   @db.VarChar(2000)
+  id Int @id @default(autoincrement())
 
-  conversationId  Int
-  senderId        Int
+  content String @default("") @db.VarChar(2000)
 
-  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender          User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  conversationId Int
+  senderId       Int
 
-  isRead          Boolean  @default(false)
-  createdAt       DateTime @default(now())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  images MessageImage[]
+
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   @@index([conversationId])
   @@index([senderId])
   @@index([createdAt])
 }
 
+model MessageImage {
+  id Int @id @default(autoincrement())
+
+  imageUrl String @db.VarChar(500)
+
+  messageId Int
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([messageId])
+  @@index([createdAt])
+}
+
 model Notification {
-  id          Int              @id @default(autoincrement())
-  type        NotificationType
+  id   Int              @id @default(autoincrement())
+  type NotificationType
 
-  title       String           @db.VarChar(150)
-  message     String           @db.VarChar(500)
+  title   String @db.VarChar(150)
+  message String @db.VarChar(500)
 
-  receiverId  Int
-  creatorId   Int?
+  receiverId Int
+  creatorId  Int?
 
   // ID của nội dung liên quan:
   // LIKE/COMMENT -> Post.id
   // CONNECTION -> User.id
-  targetId    Int?
+  targetId Int?
 
-  receiver    User @relation("NotificationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
-  creator     User? @relation("NotificationCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  receiver User  @relation("NotificationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  creator  User? @relation("NotificationCreator", fields: [creatorId], references: [id], onDelete: SetNull)
 
-  isRead      Boolean          @default(false)
-  createdAt   DateTime         @default(now())
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   @@index([receiverId])
   @@index([createdAt])
@@ -205,16 +259,21 @@ model Notification {
 }
 
 model EmailOtp {
-  id          Int      @id @default(autoincrement())
-  email       String   @db.VarChar(150)
-  code        String   @db.VarChar(10)
-  purpose     String   @db.VarChar(30)
+  id      Int    @id @default(autoincrement())
+  email   String @db.VarChar(150)
+  code    String @db.VarChar(10)
+  purpose String @db.VarChar(30)
 
-  expiresAt   DateTime
-  verified    Boolean  @default(false)
+  expiresAt DateTime
+  verified  Boolean  @default(false)
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([email])
   @@index([expiresAt])
+}
+
+model ConfessionCounter {
+  id    Int @id
+  value Int @default(0)
 }

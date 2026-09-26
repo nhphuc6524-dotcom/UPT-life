@@ -5,16 +5,11 @@ import {
   useLocalSearchParams,
   useRouter,
 } from "expo-router";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -26,16 +21,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import * as ImagePicker from "expo-image-picker";
 import {
+  API_URL,
   ChatMessage,
   Conversation,
   getConversation,
   getMessages,
   markConversationAsRead,
+  sendImageMessage,
   sendMessage,
 } from "../../services/api";
 import { getCurrentUserId } from "../../services/auth";
-
 const avatarColors = [
   "#2563EB",
   "#7C3AED",
@@ -53,10 +50,7 @@ function getInitials(name: string) {
     return words[0].slice(0, 2).toUpperCase();
   }
 
-  return (
-    words[0].charAt(0) +
-    words[words.length - 1].charAt(0)
-  ).toUpperCase();
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
 }
 
 function formatTime(dateString: string) {
@@ -72,13 +66,8 @@ function formatTime(dateString: string) {
   });
 }
 
-function getOtherMember(
-  conversation: Conversation,
-  currentUserId: number
-) {
-  return conversation.members.find(
-    (member) => member.id !== currentUserId
-  );
+function getOtherMember(conversation: Conversation, currentUserId: number) {
+  return conversation.members.find((member) => member.id !== currentUserId);
 }
 
 /**
@@ -88,10 +77,7 @@ function getOtherMember(
  * isRead đã thay đổi từ false -> true,
  * object mới từ server sẽ được giữ lại.
  */
-function mergeMessages(
-  current: ChatMessage[],
-  incoming: ChatMessage[]
-) {
+function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
   const map = new Map<number, ChatMessage>();
 
   for (const message of current) {
@@ -103,59 +89,48 @@ function mergeMessages(
   }
 
   return Array.from(map.values()).sort(
-    (a, b) =>
-      new Date(a.createdAt).getTime() -
-      new Date(b.createdAt).getTime()
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 }
 
 export default function ChatDetailScreen() {
   const router = useRouter();
 
-  const { id } =
-    useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
 
   const conversationId = Number(id);
 
-  const scrollViewRef =
-    useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
 
   const firstLoadRef = useRef(true);
+  const isNearBottomRef = useRef(true);
 
-  const [currentUserId, setCurrentUserId] =
-    useState<number | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
 
-  const [conversation, setConversation] =
-    useState<Conversation | null>(null);
+  const [conversation, setConversation] = useState<Conversation | null>(null);
 
-  const [messages, setMessages] =
-    useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  const [messageText, setMessageText] =
-    useState("");
+  const [messageText, setMessageText] = useState("");
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [sending, setSending] =
-    useState(false);
+  const [sending, setSending] = useState(false);
 
-  const [loadingMessages, setLoadingMessages] =
-    useState(false);
+  const [sendingImage, setSendingImage] = useState(false);
+
+  const [loadingMessages, setLoadingMessages] = useState(false);
 
   /*
    * Cuộn xuống cuối.
    */
-  const scrollToBottom = useCallback(
-    (animated = true) => {
-      setTimeout(() => {
-        scrollViewRef.current?.scrollToEnd({
-          animated,
-        });
-      }, 100);
-    },
-    []
-  );
+  const scrollToBottom = useCallback((animated = true) => {
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({
+        animated,
+      });
+    }, 100);
+  }, []);
 
   /*
    * Lấy ID người dùng đang đăng nhập.
@@ -166,27 +141,19 @@ export default function ChatDetailScreen() {
         const userId = await getCurrentUserId();
 
         if (!userId) {
-          Alert.alert(
-            "Phiên đăng nhập",
-            "Vui lòng đăng nhập lại.",
-            [
-              {
-                text: "Đăng nhập",
-                onPress: () =>
-                  router.replace("/login"),
-              },
-            ]
-          );
+          Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.", [
+            {
+              text: "Đăng nhập",
+              onPress: () => router.replace("/login"),
+            },
+          ]);
 
           return;
         }
 
         setCurrentUserId(userId);
       } catch (error) {
-        console.error(
-          "Load current user error:",
-          error
-        );
+        console.error("Load current user error:", error);
 
         router.replace("/login");
       }
@@ -198,46 +165,26 @@ export default function ChatDetailScreen() {
   /*
    * Load conversation.
    */
-  const loadConversation = useCallback(
-    async () => {
-      if (
-        !Number.isInteger(conversationId) ||
-        !currentUserId
-      ) {
-        return;
-      }
+  const loadConversation = useCallback(async () => {
+    if (!Number.isInteger(conversationId) || !currentUserId) {
+      return;
+    }
 
-      try {
-        const data = await getConversation(
-          conversationId,
-          currentUserId
-        );
+    try {
+      const data = await getConversation(conversationId, currentUserId);
 
-        setConversation(data);
-      } catch (error) {
-        console.error(
-          "Load conversation error:",
-          error
-        );
+      setConversation(data);
+    } catch (error) {
+      console.error("Load conversation error:", error);
 
-        Alert.alert(
-          "Lỗi",
-          "Không thể tải cuộc trò chuyện.",
-          [
-            {
-              text: "Quay lại",
-              onPress: () => router.back(),
-            },
-          ]
-        );
-      }
-    },
-    [
-      conversationId,
-      currentUserId,
-      router,
-    ]
-  );
+      Alert.alert("Lỗi", "Không thể tải cuộc trò chuyện.", [
+        {
+          text: "Quay lại",
+          onPress: () => router.back(),
+        },
+      ]);
+    }
+  }, [conversationId, currentUserId, router]);
 
   /*
    * Đánh dấu các tin nhắn người khác gửi
@@ -247,64 +194,41 @@ export default function ChatDetailScreen() {
    * để UI chuyển từ ✓? sang ✓✓ ở phía người gửi
    * sau lần polling tiếp theo.
    */
-  const markMessagesAsRead = useCallback(
-    async () => {
-      if (
-        !Number.isInteger(conversationId) ||
-        !currentUserId
-      ) {
-        return;
-      }
+  const markMessagesAsRead = useCallback(async () => {
+    if (!Number.isInteger(conversationId) || !currentUserId) {
+      return;
+    }
 
-      const hasUnreadIncoming =
-        messages.some(
-          (message) =>
-            message.senderId !== currentUserId &&
-            !message.isRead
-        );
+    const hasUnreadIncoming = messages.some(
+      (message) => message.senderId !== currentUserId && !message.isRead,
+    );
 
-      if (!hasUnreadIncoming) {
-        return;
-      }
+    if (!hasUnreadIncoming) {
+      return;
+    }
 
-      try {
-        await markConversationAsRead(
-          conversationId,
-          currentUserId
-        );
+    try {
+      await markConversationAsRead(conversationId, currentUserId);
 
-        /*
-         * Cập nhật local state ngay.
-         */
-        setMessages((current) =>
-          current.map((message) => {
-            if (
-              message.senderId !==
-                currentUserId &&
-              !message.isRead
-            ) {
-              return {
-                ...message,
-                isRead: true,
-              };
-            }
+      /*
+       * Cập nhật local state ngay.
+       */
+      setMessages((current) =>
+        current.map((message) => {
+          if (message.senderId !== currentUserId && !message.isRead) {
+            return {
+              ...message,
+              isRead: true,
+            };
+          }
 
-            return message;
-          })
-        );
-      } catch (error) {
-        console.error(
-          "Mark messages as read error:",
-          error
-        );
-      }
-    },
-    [
-      conversationId,
-      currentUserId,
-      messages,
-    ]
-  );
+          return message;
+        }),
+      );
+    } catch (error) {
+      console.error("Mark messages as read error:", error);
+    }
+  }, [conversationId, currentUserId, messages]);
 
   /*
    * Load messages.
@@ -315,10 +239,7 @@ export default function ChatDetailScreen() {
    */
   const loadMessages = useCallback(
     async (showLoading = false) => {
-      if (
-        !Number.isInteger(conversationId) ||
-        !currentUserId
-      ) {
+      if (!Number.isInteger(conversationId) || !currentUserId) {
         return;
       }
 
@@ -327,153 +248,133 @@ export default function ChatDetailScreen() {
           setLoadingMessages(true);
         }
 
-        const data = await getMessages(
-          conversationId,
-          currentUserId
-        );
+        const data = await getMessages(conversationId, currentUserId);
 
         setMessages((current) => {
-          const oldIds = new Set(
-            current.map(
-              (message) => message.id
-            )
-          );
+          const oldIds = new Set(current.map((message) => message.id));
 
-          const merged = mergeMessages(
-            current,
-            data
-          );
+          const merged = mergeMessages(current, data);
 
-          const hasNewMessage = data.some(
-            (message) =>
-              !oldIds.has(message.id)
-          );
+          const hasNewMessage = data.some((message) => !oldIds.has(message.id));
 
-          if (hasNewMessage) {
+          if (hasNewMessage && isNearBottomRef.current) {
+            isNearBottomRef.current = true;
+
             scrollToBottom(true);
           }
 
           return merged;
         });
       } catch (error) {
-        console.error(
-          "Load messages error:",
-          error
-        );
+        const message =
+          error instanceof Error ? error.message : "Không thể tải tin nhắn.";
+
+        // User đã bị kick hoặc đã rời nhóm
+        if (
+          message.toLowerCase().includes("không phải thành viên") ||
+          message.toLowerCase().includes("không còn là thành viên")
+        ) {
+          router.replace("/(tabs)/messages");
+
+          return;
+        }
+
+        // Nhóm đã bị giải tán
+        if (message.toLowerCase().includes("không tồn tại")) {
+          router.replace("/(tabs)/messages");
+
+          return;
+        }
+
+        console.error("Load messages error:", error);
 
         if (showLoading) {
-          Alert.alert(
-            "Lỗi",
-            "Không thể tải tin nhắn."
-          );
+          Alert.alert("Lỗi", message);
         }
       } finally {
         setLoadingMessages(false);
       }
     },
-    [
-      conversationId,
-      currentUserId,
-      scrollToBottom,
-    ]
+    [conversationId, currentUserId, router, scrollToBottom],
   );
 
   /*
    * Load toàn bộ chat lần đầu.
    */
-      const loadChat = useCallback(
-      async (showLoading = true) => {
-        if (
-          !Number.isInteger(conversationId) ||
-          !currentUserId
-        ) {
-          console.log("CHAT: thiếu conversationId hoặc currentUserId", {
-            conversationId,
-            currentUserId,
-          });
+  const loadChat = useCallback(
+    async (showLoading = true) => {
+      if (!Number.isInteger(conversationId) || !currentUserId) {
+        console.log("CHAT: thiếu conversationId hoặc currentUserId", {
+          conversationId,
+          currentUserId,
+        });
 
-          setLoading(false);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        if (showLoading) {
+          setLoading(true);
+        }
+
+        console.log("CHAT: bắt đầu tải", {
+          conversationId,
+          currentUserId,
+        });
+
+        const conversationData = await getConversation(
+          conversationId,
+          currentUserId,
+        );
+
+        console.log("CHAT: conversation =", conversationData);
+
+        setConversation(conversationData);
+
+        const messagesData = await getMessages(conversationId, currentUserId);
+
+        console.log("CHAT: messages =", messagesData);
+
+        setMessages(messagesData);
+
+        setLoading(false);
+      } catch (error) {
+        console.error("CHAT LOAD ERROR:", error);
+
+        setLoading(false);
+
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Không thể tải cuộc trò chuyện.";
+
+        if (
+          message.toLowerCase().includes("không phải thành viên") ||
+          message.toLowerCase().includes("không còn là thành viên") ||
+          message.toLowerCase().includes("không tồn tại")
+        ) {
+          router.replace("/(tabs)/messages");
+
           return;
         }
 
-        try {
-          if (showLoading) {
-            setLoading(true);
-          }
-
-          console.log("CHAT: bắt đầu tải", {
-            conversationId,
-            currentUserId,
-          });
-
-          const conversationData =
-            await getConversation(
-              conversationId,
-              currentUserId
-            );
-
-          console.log(
-            "CHAT: conversation =",
-            conversationData
-          );
-
-          setConversation(conversationData);
-
-          const messagesData =
-            await getMessages(
-              conversationId,
-              currentUserId
-            );
-
-          console.log(
-            "CHAT: messages =",
-            messagesData
-          );
-
-          setMessages(messagesData);
-
-          setLoading(false);
-        } catch (error) {
-          console.error(
-            "CHAT LOAD ERROR:",
-            error
-          );
-
-          setLoading(false);
-
-          Alert.alert(
-            "Lỗi tải cuộc trò chuyện",
-            error instanceof Error
-              ? error.message
-              : "Không thể tải cuộc trò chuyện.",
-            [
-              {
-                text: "Quay lại",
-                onPress: () => router.back(),
-              },
-            ]
-          );
-        }
-      },
-      [
-        conversationId,
-        currentUserId,
-        router,
-      ]
-    );
+        Alert.alert("Lỗi tải cuộc trò chuyện", message, [
+          {
+            text: "Quay lại",
+            onPress: () => router.back(),
+          },
+        ]);
+      }
+    },
+    [conversationId, currentUserId, router],
+  );
 
   useEffect(() => {
-  if (
-    currentUserId &&
-    Number.isInteger(conversationId)
-  ) {
-    loadChat(true);
-  }
-}, [
-  currentUserId,
-  conversationId,
-  loadChat,
-]);
+    if (currentUserId && Number.isInteger(conversationId)) {
+      loadChat(true);
+    }
+  }, [currentUserId, conversationId, loadChat]);
 
   /*
    * Khi quay lại màn hình chat:
@@ -481,24 +382,14 @@ export default function ChatDetailScreen() {
    */
   useFocusEffect(
     useCallback(() => {
-      if (
-        !loading &&
-        currentUserId &&
-        Number.isInteger(conversationId)
-      ) {
+      if (!loading && currentUserId && Number.isInteger(conversationId)) {
         loadConversation();
 
         loadMessages(false);
 
-        /*
-         * Chờ messages được load rồi mới
-         * đánh dấu unread thành read.
-         */
         setTimeout(() => {
           markMessagesAsRead();
         }, 100);
-
-        scrollToBottom(false);
       }
     }, [
       conversationId,
@@ -507,8 +398,7 @@ export default function ChatDetailScreen() {
       loadMessages,
       loading,
       markMessagesAsRead,
-      scrollToBottom,
-    ])
+    ]),
   );
 
   /*
@@ -517,34 +407,21 @@ export default function ChatDetailScreen() {
    * Không gọi PUT /read liên tục.
    * Chỉ gọi khi thực sự có unread message.
    */
-  useEffect(() => {
-    if (
-      loading ||
-      !currentUserId ||
-      !Number.isInteger(conversationId)
-    ) {
-      return;
-    }
+  useFocusEffect(
+    useCallback(() => {
+      if (loading || !currentUserId || !Number.isInteger(conversationId)) {
+        return;
+      }
 
-    const interval = setInterval(async () => {
-      await loadMessages(false);
+      const interval = setInterval(() => {
+        loadMessages(false);
+      }, 4000);
 
-      /*
-       * loadMessages cập nhật state bất đồng bộ.
-       * markMessagesAsRead ở lần render tiếp theo
-       * sẽ xử lý unread nếu có.
-       */
-    }, 4000);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [
-    conversationId,
-    currentUserId,
-    loadMessages,
-    loading,
-  ]);
+      return () => {
+        clearInterval(interval);
+      };
+    }, [conversationId, currentUserId, loadMessages, loading]),
+  );
 
   /*
    * Khi messages thay đổi và có unread message,
@@ -555,30 +432,18 @@ export default function ChatDetailScreen() {
    * - polling nhận được tin mới
    */
   useEffect(() => {
-    if (
-      loading ||
-      !currentUserId ||
-      messages.length === 0
-    ) {
+    if (loading || !currentUserId || messages.length === 0) {
       return;
     }
 
-    const hasUnreadIncoming =
-      messages.some(
-        (message) =>
-          message.senderId !== currentUserId &&
-          !message.isRead
-      );
+    const hasUnreadIncoming = messages.some(
+      (message) => message.senderId !== currentUserId && !message.isRead,
+    );
 
     if (hasUnreadIncoming) {
       markMessagesAsRead();
     }
-  }, [
-    messages,
-    currentUserId,
-    loading,
-    markMessagesAsRead,
-  ]);
+  }, [messages, currentUserId, loading, markMessagesAsRead]);
 
   const chatInfo = useMemo(() => {
     if (!conversation || !currentUserId) {
@@ -586,69 +451,53 @@ export default function ChatDetailScreen() {
         name: "Cuộc trò chuyện",
         major: "",
         avatar: "??",
+        avatarUrl: null,
         avatarColor: "#2563EB",
         online: false,
         isGroup: false,
       };
     }
 
-    const otherMember =
-      getOtherMember(
-        conversation,
-        currentUserId
-      );
+    const otherMember = getOtherMember(conversation, currentUserId);
 
     if (conversation.isGroup) {
-      const online =
-        conversation.members.some(
-          (member) =>
-            member.id !== currentUserId &&
-            member.isOnline
-        );
+      const online = conversation.members.some(
+        (member) => member.id !== currentUserId && member.isOnline,
+      );
 
       return {
-        name:
-          conversation.name ||
-          "Nhóm trò chuyện",
+        name: conversation.name || "Nhóm trò chuyện",
+
         major: `${conversation.members.length} thành viên`,
-        avatar: getInitials(
-          conversation.name ||
-            "Nhóm trò chuyện"
-        ),
-        avatarColor:
-          avatarColors[
-            conversation.id %
-              avatarColors.length
-          ],
+
+        avatar: getInitials(conversation.name || "Nhóm trò chuyện"),
+
+        avatarUrl: conversation.avatarUrl ?? null,
+
+        avatarColor: avatarColors[conversation.id % avatarColors.length],
+
         online,
+
         isGroup: true,
       };
     }
 
     return {
-      name:
-        otherMember?.fullName ||
-        conversation.name,
-      major:
-        otherMember?.major ||
-        "Sinh viên UPT",
-      avatar: getInitials(
-        otherMember?.fullName ||
-          conversation.name
-      ),
-      avatarColor:
-        avatarColors[
-          conversation.id %
-            avatarColors.length
-        ],
-      online:
-        otherMember?.isOnline ?? false,
+      name: otherMember?.fullName || conversation.name,
+
+      major: otherMember?.major || "Sinh viên UPT",
+
+      avatar: getInitials(otherMember?.fullName || conversation.name),
+
+      avatarUrl: otherMember?.avatarUrl ?? null,
+
+      avatarColor: avatarColors[conversation.id % avatarColors.length],
+
+      online: otherMember?.isOnline ?? false,
+
       isGroup: false,
     };
-  }, [
-    conversation,
-    currentUserId,
-  ]);
+  }, [conversation, currentUserId]);
 
   /*
    * Gửi tin nhắn.
@@ -660,14 +509,8 @@ export default function ChatDetailScreen() {
       return;
     }
 
-    if (
-      !Number.isInteger(conversationId) ||
-      !currentUserId
-    ) {
-      Alert.alert(
-        "Phiên đăng nhập",
-        "Không xác định được tài khoản hiện tại."
-      );
+    if (!Number.isInteger(conversationId) || !currentUserId) {
+      Alert.alert("Phiên đăng nhập", "Không xác định được tài khoản hiện tại.");
 
       return;
     }
@@ -675,93 +518,122 @@ export default function ChatDetailScreen() {
     try {
       setSending(true);
 
-      const newMessage =
-        await sendMessage(
-          conversationId,
-          text,
-          currentUserId
-        );
+      const newMessage = await sendMessage(conversationId, text, currentUserId);
 
       /*
        * Merge thay vì append trực tiếp.
        */
       setMessages((current) => {
-        return mergeMessages(
-          current,
-          [newMessage]
-        );
+        return mergeMessages(current, [newMessage]);
       });
 
       setMessageText("");
+      isNearBottomRef.current = true;
 
       scrollToBottom(true);
     } catch (error) {
-      console.error(
-        "Send message error:",
-        error
-      );
+      console.error("Send message error:", error);
 
       Alert.alert(
         "Lỗi",
-        error instanceof Error
-          ? error.message
-          : "Không thể gửi tin nhắn."
+        error instanceof Error ? error.message : "Không thể gửi tin nhắn.",
       );
     } finally {
       setSending(false);
     }
   };
 
+  const handlePickImages = async () => {
+    if (sendingImage || !currentUserId || !Number.isInteger(conversationId)) {
+      return;
+    }
+
+    try {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        Alert.alert(
+          "Quyền truy cập",
+          "UPT Life cần quyền truy cập thư viện ảnh để gửi ảnh.",
+        );
+
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+
+        allowsMultipleSelection: true,
+
+        selectionLimit: 6,
+
+        quality: 0.85,
+      });
+
+      if (result.canceled || result.assets.length === 0) {
+        return;
+      }
+
+      const imageUris = result.assets.map((asset) => asset.uri);
+
+      setSendingImage(true);
+
+      const newMessage = await sendImageMessage(
+        conversationId,
+        imageUris,
+        currentUserId,
+      );
+
+      setMessages((current) => mergeMessages(current, [newMessage]));
+
+      isNearBottomRef.current = true;
+
+      scrollToBottom(true);
+    } catch (error) {
+      console.error("SEND IMAGE MESSAGE ERROR:", error);
+
+      Alert.alert(
+        "Không thể gửi ảnh",
+        error instanceof Error ? error.message : "Đã xảy ra lỗi khi gửi ảnh.",
+      );
+    } finally {
+      setSendingImage(false);
+    }
+  };
+
   const handleMore = () => {
-    Alert.alert(
-      "Tùy chọn",
-      "",
-      [
-        {
-          text: "Xem trang cá nhân",
-          onPress: () => {
-            if (chatInfo.isGroup) {
-              Alert.alert(
-                "Nhóm",
-                "Đây là cuộc trò chuyện nhóm."
-              );
+    if (!conversation || !currentUserId) {
+      return;
+    }
 
-              return;
-            }
+    if (conversation.isGroup) {
+      router.push({
+        pathname: "/chat/group-settings",
 
-            router.push(
-              "/(tabs)/profile"
-            );
-          },
+        params: {
+          id: String(conversationId),
         },
-        {
-          text: "Tắt thông báo",
-          onPress: () => {
-            Alert.alert(
-              "Đã tắt",
-              "Thông báo cuộc trò chuyện đã được tắt."
-            );
-          },
-        },
-        {
-          text: "Hủy",
-          style: "cancel",
-        },
-      ]
-    );
+      });
+
+      return;
+    }
+
+    router.push({
+      pathname: "/chat/personal-settings",
+
+      params: {
+        id: String(conversationId),
+      },
+    });
   };
 
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingScreen}>
-        <ActivityIndicator
-          size="large"
-          color="#2563EB"
-        />
+        <ActivityIndicator size="large" color="#2563EB" />
 
-        <Text style={styles.loadingText}>
-          Đang tải cuộc trò chuyện...
-        </Text>
+        <Text style={styles.loadingText}>Đang tải cuộc trò chuyện...</Text>
       </SafeAreaView>
     );
   }
@@ -774,78 +646,62 @@ export default function ChatDetailScreen() {
         }}
       />
 
-      <SafeAreaView
-        style={styles.safeArea}
-        edges={["top", "bottom"]}
-      >
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <KeyboardAvoidingView
           style={styles.container}
-          behavior={
-            Platform.OS === "ios"
-              ? "padding"
-              : undefined
-          }
-          keyboardVerticalOffset={
-            Platform.OS === "ios" ? 8 : 0
-          }
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={0}
         >
           {/* HEADER */}
+
           <View style={styles.header}>
             <TouchableOpacity
               style={styles.backButton}
               activeOpacity={0.7}
               onPress={() => router.back()}
             >
-              <Ionicons
-                name="arrow-back"
-                size={24}
-                color="#111827"
-              />
+              <Ionicons name="arrow-back" size={24} color="#111827" />
             </TouchableOpacity>
 
             <View style={styles.headerUser}>
-              <View
-                style={[
-                  styles.headerAvatar,
-                  {
-                    backgroundColor:
-                      chatInfo.avatarColor,
-                  },
-                ]}
-              >
-                <Text
-                  style={
-                    styles.headerAvatarText
-                  }
-                >
-                  {chatInfo.avatar}
-                </Text>
-
-                {chatInfo.online && (
-                  <View
-                    style={styles.onlineDot}
+              <View style={styles.headerAvatarWrapper}>
+                {chatInfo.avatarUrl ? (
+                  <Image
+                    source={{
+                      uri: `${API_URL}${chatInfo.avatarUrl}`,
+                    }}
+                    style={styles.headerAvatar}
                   />
+                ) : (
+                  <View
+                    style={[
+                      styles.headerAvatar,
+                      {
+                        backgroundColor: chatInfo.avatarColor,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.headerAvatarText}>
+                      {chatInfo.avatar}
+                    </Text>
+                  </View>
                 )}
+
+                {chatInfo.online && <View style={styles.onlineDot} />}
               </View>
 
               <View style={styles.headerInfo}>
-                <Text
-                  style={styles.headerName}
-                  numberOfLines={1}
-                >
+                <Text style={styles.headerName} numberOfLines={1}>
                   {chatInfo.name}
                 </Text>
 
                 <Text
                   style={[
                     styles.headerStatus,
-                    !chatInfo.online &&
-                      styles.headerStatusOffline,
+                    !chatInfo.online && styles.headerStatusOffline,
                   ]}
                 >
-                  {chatInfo.online
-                    ? "Đang hoạt động"
-                    : "Ngoại tuyến"}
+                  {chatInfo.online ? "Đang hoạt động" : "Ngoại tuyến"}
                 </Text>
               </View>
             </View>
@@ -855,11 +711,7 @@ export default function ChatDetailScreen() {
               activeOpacity={0.7}
               onPress={handleMore}
             >
-              <Ionicons
-                name="ellipsis-horizontal"
-                size={23}
-                color="#374151"
-              />
+              <Ionicons name="ellipsis-horizontal" size={23} color="#374151" />
             </TouchableOpacity>
           </View>
 
@@ -867,49 +719,66 @@ export default function ChatDetailScreen() {
           <ScrollView
             ref={scrollViewRef}
             style={styles.chat}
-            contentContainerStyle={
-              styles.chatContent
-            }
+            contentContainerStyle={styles.chatContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={({ nativeEvent }) => {
+              const { contentOffset, contentSize, layoutMeasurement } =
+                nativeEvent;
+
+              const distanceFromBottom =
+                contentSize.height -
+                (contentOffset.y + layoutMeasurement.height);
+
+              /*
+               * Cách cuối dưới 120px
+               * thì xem như đang ở cuối chat.
+               */
+              isNearBottomRef.current = distanceFromBottom < 120;
+            }}
             onContentSizeChange={() => {
+              /*
+               * Chỉ tự xuống cuối DUY NHẤT
+               * ở lần load đầu tiên.
+               */
               if (firstLoadRef.current) {
+                firstLoadRef.current = false;
+
                 scrollToBottom(false);
+
+                isNearBottomRef.current = true;
               }
             }}
           >
             <View style={styles.todayBadge}>
-              <Text style={styles.todayText}>
-                Hôm nay
-              </Text>
+              <Text style={styles.todayText}>Hôm nay</Text>
             </View>
 
             <View style={styles.profileIntro}>
-              <View
-                style={[
-                  styles.largeAvatar,
-                  {
-                    backgroundColor:
-                      chatInfo.avatarColor,
-                  },
-                ]}
-              >
-                <Text
-                  style={
-                    styles.largeAvatarText
-                  }
+              {chatInfo.avatarUrl ? (
+                <Image
+                  source={{
+                    uri: `${API_URL}${chatInfo.avatarUrl}`,
+                  }}
+                  style={styles.largeAvatar}
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.largeAvatar,
+                    {
+                      backgroundColor: chatInfo.avatarColor,
+                    },
+                  ]}
                 >
-                  {chatInfo.avatar}
-                </Text>
-              </View>
+                  <Text style={styles.largeAvatarText}>{chatInfo.avatar}</Text>
+                </View>
+              )}
 
-              <Text style={styles.introName}>
-                {chatInfo.name}
-              </Text>
+              <Text style={styles.introName}>{chatInfo.name}</Text>
 
-              <Text style={styles.introMajor}>
-                {chatInfo.major}
-              </Text>
+              <Text style={styles.introMajor}>{chatInfo.major}</Text>
 
               <Text style={styles.introText}>
                 {chatInfo.isGroup
@@ -918,76 +787,55 @@ export default function ChatDetailScreen() {
               </Text>
             </View>
 
-            {loadingMessages &&
-            messages.length === 0 ? (
-              <View
-                style={styles.messagesLoading}
-              >
-                <ActivityIndicator
-                  size="small"
-                  color="#2563EB"
-                />
+            {loadingMessages && messages.length === 0 ? (
+              <View style={styles.messagesLoading}>
+                <ActivityIndicator size="small" color="#2563EB" />
 
-                <Text
-                  style={
-                    styles.messagesLoadingText
-                  }
-                >
+                <Text style={styles.messagesLoadingText}>
                   Đang tải tin nhắn...
                 </Text>
               </View>
             ) : messages.length === 0 ? (
               <View style={styles.noMessages}>
-                <Ionicons
-                  name="chatbubble-outline"
-                  size={30}
-                  color="#9CA3AF"
-                />
+                <Ionicons name="chatbubble-outline" size={30} color="#9CA3AF" />
 
-                <Text
-                  style={
-                    styles.noMessagesText
-                  }
-                >
-                  Chưa có tin nhắn
-                </Text>
+                <Text style={styles.noMessagesText}>Chưa có tin nhắn</Text>
               </View>
             ) : (
               messages.map((message) => {
-                const isMine =
-                  message.senderId ===
-                  currentUserId;
+                const isMine = message.senderId === currentUserId;
 
                 return (
                   <View
                     key={message.id}
                     style={[
                       styles.messageRow,
-                      isMine
-                        ? styles.messageRowMine
-                        : styles.messageRowOther,
+                      isMine ? styles.messageRowMine : styles.messageRowOther,
                     ]}
                   >
                     {!isMine && (
-                      <View
-                        style={[
-                          styles.smallAvatar,
-                          {
-                            backgroundColor:
-                              chatInfo.avatarColor,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={
-                            styles.smallAvatarText
-                          }
-                        >
-                          {getInitials(
-                            message.sender
-                              .fullName
-                          )}
-                        </Text>
+                      <View style={styles.smallAvatarWrapper}>
+                        {message.sender.avatarUrl ? (
+                          <Image
+                            source={{
+                              uri: `${API_URL}${message.sender.avatarUrl}`,
+                            }}
+                            style={styles.smallAvatar}
+                          />
+                        ) : (
+                          <View
+                            style={[
+                              styles.smallAvatar,
+                              {
+                                backgroundColor: chatInfo.avatarColor,
+                              },
+                            ]}
+                          >
+                            <Text style={styles.smallAvatarText}>
+                              {getInitials(message.sender.fullName)}
+                            </Text>
+                          </View>
+                        )}
                       </View>
                     )}
 
@@ -999,38 +847,85 @@ export default function ChatDetailScreen() {
                           : styles.messageGroupOther,
                       ]}
                     >
-                      {chatInfo.isGroup &&
-                        !isMine && (
-                          <Text
-                            style={
-                              styles.senderName
-                            }
-                          >
-                            {
-                              message.sender
-                                .fullName
-                            }
-                          </Text>
-                        )}
+                      {chatInfo.isGroup && !isMine && (
+                        <Text style={styles.senderName}>
+                          {message.sender.fullName}
+                        </Text>
+                      )}
 
                       <View
                         style={[
-                          styles.messageBubble,
-                          isMine
-                            ? styles.messageBubbleMine
-                            : styles.messageBubbleOther,
+                          message.images?.length > 0
+                            ? styles.imageMessageContainer
+                            : styles.messageBubble,
+
+                          message.images?.length === 0 &&
+                            (isMine
+                              ? styles.messageBubbleMine
+                              : styles.messageBubbleOther),
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.messageText,
-                            isMine
-                              ? styles.messageTextMine
-                              : styles.messageTextOther,
-                          ]}
-                        >
-                          {message.content}
-                        </Text>
+                        {/* ẢNH */}
+
+                        {message.images?.length > 0 && (
+                          <View
+                            style={[
+                              styles.messageImagesGrid,
+
+                              message.images.length === 1 &&
+                                styles.messageImagesGridSingle,
+                            ]}
+                          >
+                            {message.images.map((image) => (
+                              <TouchableOpacity
+                                key={image.id}
+                                activeOpacity={0.9}
+                              >
+                                <Image
+                                  source={{
+                                    uri: `${API_URL}${image.imageUrl}`,
+                                  }}
+                                  style={[
+                                    styles.messageImage,
+
+                                    message.images.length === 1 &&
+                                      styles.messageImageSingle,
+                                  ]}
+                                  resizeMode="cover"
+                                />
+                              </TouchableOpacity>
+                            ))}
+                          </View>
+                        )}
+
+                        {/* TEXT */}
+
+                        {message.content.trim().length > 0 && (
+                          <View
+                            style={[
+                              styles.messageBubble,
+
+                              isMine
+                                ? styles.messageBubbleMine
+                                : styles.messageBubbleOther,
+
+                              message.images?.length > 0 &&
+                                styles.messageTextWithImages,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.messageText,
+
+                                isMine
+                                  ? styles.messageTextMine
+                                  : styles.messageTextOther,
+                              ]}
+                            >
+                              {message.content}
+                            </Text>
+                          </View>
+                        )}
                       </View>
 
                       <View
@@ -1041,34 +936,18 @@ export default function ChatDetailScreen() {
                             : styles.messageMetaOther,
                         ]}
                       >
-                        <Text
-                          style={
-                            styles.messageTime
-                          }
-                        >
-                          {formatTime(
-                            message.createdAt
-                          )}
+                        <Text style={styles.messageTime}>
+                          {formatTime(message.createdAt)}
                         </Text>
 
                         {isMine && (
-                          <View
-                            style={
-                              styles.messageStatus
-                            }
-                          >
+                          <View style={styles.messageStatus}>
                             <Ionicons
                               name={
-                                message.isRead
-                                  ? "checkmark-done"
-                                  : "checkmark"
+                                message.isRead ? "checkmark-done" : "checkmark"
                               }
                               size={14}
-                              color={
-                                message.isRead
-                                  ? "#2563EB"
-                                  : "#9CA3AF"
-                              }
+                              color={message.isRead ? "#2563EB" : "#9CA3AF"}
                             />
                           </View>
                         )}
@@ -1085,23 +964,17 @@ export default function ChatDetailScreen() {
             <TouchableOpacity
               style={styles.attachButton}
               activeOpacity={0.7}
-              onPress={() =>
-                Alert.alert(
-                  "Đính kèm",
-                  "Tính năng gửi ảnh và tệp sẽ được kết nối với server sau."
-                )
-              }
+              disabled={sendingImage}
+              onPress={handlePickImages}
             >
-              <Ionicons
-                name="add-circle-outline"
-                size={28}
-                color="#2563EB"
-              />
+              {sendingImage ? (
+                <ActivityIndicator size="small" color="#2563EB" />
+              ) : (
+                <Ionicons name="images-outline" size={25} color="#2563EB" />
+              )}
             </TouchableOpacity>
 
-            <View
-              style={styles.inputWrapper}
-            >
+            <View style={styles.inputWrapper}>
               <TextInput
                 value={messageText}
                 onChangeText={setMessageText}
@@ -1114,42 +987,26 @@ export default function ChatDetailScreen() {
               />
 
               {messageText.length > 0 && (
-                <Text
-                  style={styles.inputCount}
-                >
-                  {messageText.length}/2000
-                </Text>
+                <Text style={styles.inputCount}>{messageText.length}/2000</Text>
               )}
             </View>
 
             <TouchableOpacity
               style={[
                 styles.sendButton,
-                (!messageText.trim() ||
-                  sending) &&
-                  styles.sendButtonDisabled,
+                (!messageText.trim() || sending) && styles.sendButtonDisabled,
               ]}
               activeOpacity={0.8}
               onPress={handleSend}
-              disabled={
-                !messageText.trim() ||
-                sending
-              }
+              disabled={!messageText.trim() || sending}
             >
               {sending ? (
-                <ActivityIndicator
-                  size="small"
-                  color="#fff"
-                />
+                <ActivityIndicator size="small" color="#fff" />
               ) : (
                 <Ionicons
                   name="send"
                   size={19}
-                  color={
-                    messageText.trim()
-                      ? "#fff"
-                      : "#9CA3AF"
-                  }
+                  color={messageText.trim() ? "#fff" : "#9CA3AF"}
                 />
               )}
             </TouchableOpacity>
@@ -1168,24 +1025,48 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
+    backgroundColor: "#F5F7FB",
   },
+
+  /* =========================
+     LOADING
+  ========================= */
 
   loadingScreen: {
     flex: 1,
+    backgroundColor: "#F5F7FB",
     alignItems: "center",
     justifyContent: "center",
   },
 
+  loadingText: {
+    marginTop: 12,
+    color: "#64748B",
+    fontSize: 14,
+    fontWeight: "500",
+  },
 
+  /* =========================
+     HEADER
+  ========================= */
 
   header: {
-    height: 68,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
+    minHeight: 68,
+    backgroundColor: "#FFFFFF",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E8ECF3",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
   },
 
   backButton: {
@@ -1194,57 +1075,66 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#F5F7FB",
   },
 
   headerUser: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    marginLeft: 3,
+    marginLeft: 10,
   },
 
-  headerAvatar: {
-    width: 43,
-    height: 43,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
+  headerAvatarWrapper: {
+    width: 44,
+    height: 44,
     position: "relative",
   },
 
+  headerAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   headerAvatarText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "800",
   },
 
   onlineDot: {
     position: "absolute",
-    width: 11,
-    height: 11,
+    width: 12,
+    height: 12,
     borderRadius: 6,
-    backgroundColor: "#22C55E",
     right: -1,
     bottom: 1,
+    backgroundColor: "#22C55E",
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: "#FFFFFF",
   },
 
   headerInfo: {
-    marginLeft: 10,
     flex: 1,
+    marginLeft: 10,
+    justifyContent: "center",
   },
 
   headerName: {
     fontSize: 15,
     fontWeight: "700",
     color: "#111827",
+    maxWidth: "95%",
   },
 
   headerStatus: {
+    marginTop: 3,
     fontSize: 12,
     color: "#16A34A",
-    marginTop: 2,
+    fontWeight: "500",
   },
 
   headerStatusOffline: {
@@ -1257,97 +1147,131 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#F5F7FB",
+    marginLeft: 6,
   },
+
+  /* =========================
+     CHAT
+  ========================= */
 
   chat: {
     flex: 1,
+    backgroundColor: "#F5F7FB",
   },
 
   chatContent: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     paddingTop: 18,
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
+
+  /* =========================
+     TODAY
+  ========================= */
 
   todayBadge: {
     alignSelf: "center",
-    backgroundColor: "#E5E7EB",
+    backgroundColor: "#E9EDF5",
     borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    marginBottom: 18,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    marginBottom: 20,
   },
 
   todayText: {
+    color: "#64748B",
     fontSize: 11,
-    color: "#6B7280",
     fontWeight: "600",
   },
+
+  /* =========================
+     PROFILE INTRO
+  ========================= */
 
   profileIntro: {
     alignItems: "center",
     marginBottom: 25,
+    paddingHorizontal: 20,
   },
 
   largeAvatar: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 9,
+    marginBottom: 10,
   },
 
   largeAvatarText: {
-    color: "#fff",
-    fontSize: 19,
+    color: "#FFFFFF",
+    fontSize: 20,
     fontWeight: "800",
   },
 
   introName: {
-    fontSize: 15,
-    fontWeight: "700",
     color: "#111827",
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
   },
 
   introMajor: {
+    color: "#64748B",
     fontSize: 12,
-    color: "#6B7280",
-    marginTop: 3,
+    marginTop: 4,
+    textAlign: "center",
   },
 
   introText: {
+    color: "#94A3B8",
     fontSize: 11,
-    color: "#9CA3AF",
-    marginTop: 6,
+    marginTop: 7,
+    textAlign: "center",
   },
+
+  /* =========================
+     MESSAGE LOADING
+  ========================= */
 
   messagesLoading: {
     alignItems: "center",
-    paddingVertical: 20,
+    justifyContent: "center",
+    paddingVertical: 25,
   },
 
   messagesLoadingText: {
-    fontSize: 11,
-    color: "#9CA3AF",
-    marginTop: 7,
+    marginTop: 8,
+    color: "#94A3B8",
+    fontSize: 12,
   },
+
+  /* =========================
+     NO MESSAGE
+  ========================= */
 
   noMessages: {
     alignItems: "center",
-    paddingVertical: 30,
+    justifyContent: "center",
+    paddingVertical: 35,
   },
 
   noMessagesText: {
+    marginTop: 9,
+    color: "#94A3B8",
     fontSize: 12,
-    color: "#9CA3AF",
-    marginTop: 8,
+    fontWeight: "500",
   },
+
+  /* =========================
+     MESSAGE ROW
+  ========================= */
 
   messageRow: {
     width: "100%",
     flexDirection: "row",
-    marginBottom: 13,
+    marginBottom: 14,
   },
 
   messageRowMine: {
@@ -1358,21 +1282,34 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
 
-  smallAvatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 7,
+  /* =========================
+     SMALL AVATAR
+  ========================= */
+
+  smallAvatarWrapper: {
+    width: 32,
+    height: 32,
+    marginRight: 8,
     marginTop: 2,
   },
 
+  smallAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   smallAvatarText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontSize: 9,
     fontWeight: "800",
   },
+
+  /* =========================
+     MESSAGE GROUP
+  ========================= */
 
   messageGroup: {
     maxWidth: "78%",
@@ -1387,42 +1324,69 @@ const styles = StyleSheet.create({
   },
 
   senderName: {
+    color: "#64748B",
     fontSize: 10,
-    color: "#6B7280",
-    marginBottom: 3,
-    marginLeft: 4,
+    fontWeight: "600",
+    marginBottom: 4,
+    marginLeft: 5,
   },
 
+  /* =========================
+     MESSAGE BUBBLE
+  ========================= */
+
   messageBubble: {
-    borderRadius: 18,
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     paddingVertical: 10,
+    borderRadius: 18,
   },
 
   messageBubbleMine: {
     backgroundColor: "#2563EB",
     borderBottomRightRadius: 5,
+
+    shadowColor: "#2563EB",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
   },
 
   messageBubbleOther: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderBottomLeftRadius: 5,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#E7EAF0",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+    elevation: 1,
   },
 
   messageText: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
   },
 
   messageTextMine: {
-    color: "#fff",
+    color: "#FFFFFF",
   },
 
   messageTextOther: {
     color: "#1F2937",
   },
+
+  /* =========================
+     MESSAGE META
+  ========================= */
 
   messageMeta: {
     flexDirection: "row",
@@ -1440,80 +1404,134 @@ const styles = StyleSheet.create({
   },
 
   messageTime: {
+    color: "#94A3B8",
     fontSize: 10,
-    color: "#9CA3AF",
   },
 
   messageStatus: {
-    marginLeft: 4,
-    justifyContent: "center",
+    marginLeft: 3,
     alignItems: "center",
+    justifyContent: "center",
   },
 
+  /* =========================
+     INPUT AREA
+  ========================= */
+
   inputArea: {
-    minHeight: 68,
-    backgroundColor: "#fff",
+    minHeight: 70,
+    backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: "#E8ECF3",
     flexDirection: "row",
     alignItems: "flex-end",
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 10,
     gap: 7,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: -2,
+    },
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+    elevation: 3,
   },
 
   attachButton: {
-    width: 38,
-    height: 42,
+    width: 40,
+    height: 43,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#EEF3FF",
   },
 
   inputWrapper: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 43,
     maxHeight: 110,
-    borderRadius: 21,
-    backgroundColor: "#F3F4F6",
+    borderRadius: 22,
+    backgroundColor: "#F3F5F8",
+    borderWidth: 1,
+    borderColor: "#E7EAF0",
     paddingLeft: 15,
     paddingRight: 10,
     justifyContent: "center",
   },
 
   input: {
-    minHeight: 42,
+    minHeight: 43,
     maxHeight: 90,
-    fontSize: 14,
     color: "#111827",
+    fontSize: 14,
+    lineHeight: 20,
     paddingTop: 10,
     paddingBottom: 10,
+    paddingRight: 3,
   },
 
   inputCount: {
-    fontSize: 9,
-    color: "#9CA3AF",
     position: "absolute",
     right: 10,
     bottom: 2,
+    color: "#94A3B8",
+    fontSize: 9,
   },
 
   sendButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 43,
+    height: 43,
+    borderRadius: 22,
     backgroundColor: "#2563EB",
     alignItems: "center",
     justifyContent: "center",
+
+    shadowColor: "#2563EB",
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 3,
   },
 
   sendButtonDisabled: {
     backgroundColor: "#E5E7EB",
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  imageMessageContainer: {
+    maxWidth: 250,
   },
 
+  messageImagesGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+    maxWidth: 230,
+  },
 
-loadingText: {
-  marginTop: 12,
-  color: "#64748B",
-  fontSize: 15,
-},
+  messageImagesGridSingle: {
+    maxWidth: 230,
+  },
+
+  messageImage: {
+    width: 110,
+    height: 110,
+    borderRadius: 12,
+    backgroundColor: "#E5E7EB",
+  },
+
+  messageImageSingle: {
+    width: 220,
+    height: 220,
+    borderRadius: 16,
+  },
+
+  messageTextWithImages: {
+    marginTop: 5,
+  },
 });

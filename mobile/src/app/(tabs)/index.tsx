@@ -1,10 +1,10 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   Dimensions,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,29 +14,45 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { COLORS } from "../../constants/colors";
 import {
+  API_URL,
   Post as ApiPost,
   createComment,
+  deletePost,
   getNotifications,
   getPosts,
   toggleLike,
 } from "../../services/api";
-
 import { getCurrentUserId } from "../../services/auth";
-import { showLocalNotification } from "../../services/notifications";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const isSmallScreen = SCREEN_WIDTH < 380;
 
+type PostImage = {
+  id: number;
+  imageUrl: string;
+  createdAt: string;
+};
+
 type Post = {
   id: number;
+
+  authorId: number;
+
   name: string;
   time: string;
   major: string;
   text: string;
+
+  images?: PostImage[];
+
   likes: number;
   comments: number;
+
   avatarColor: string;
+  avatarUrl: string | null;
+
   liked: boolean;
 };
 
@@ -48,6 +64,18 @@ const avatarColors = [
   "#FEF3C7",
   "#CFFAFE",
 ];
+
+function getInitials(name: string) {
+  const words = name.trim().split(/\s+/);
+
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+
+  return (
+    words[words.length - 2][0] + words[words.length - 1][0]
+  ).toUpperCase();
+}
 
 function formatTime(dateString: string) {
   const createdAt = new Date(dateString);
@@ -80,17 +108,196 @@ function formatTime(dateString: string) {
 }
 
 function mapApiPost(post: ApiPost, index: number): Post {
+  const authorName = post.author?.fullName || "Sinh viên UPT";
+
   return {
     id: post.id,
-    name: post.author?.fullName || "Sinh viên UPT",
+
+    authorId: post.author.id,
+
+    name: authorName,
+
     time: formatTime(post.createdAt),
+
     major: post.author?.major || "Sinh viên UPT",
-    text: post.content,
-    likes: post.likes,
-    comments: post.comments,
+
+    text: post.content || "",
+
+    images: Array.isArray(post.images) ? post.images : [],
+
+    likes: post.likes || 0,
+
+    comments: post.comments || 0,
+
     avatarColor: avatarColors[index % avatarColors.length],
-    liked: post.liked,
+
+    avatarUrl: post.author?.avatarUrl ?? null,
+
+    liked: Boolean(post.liked),
   };
+}
+
+function getPostImageUrl(imageUrl: string) {
+  if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
+    return imageUrl;
+  }
+
+  return `${API_URL}${imageUrl}`;
+}
+
+function PostImages({
+  images,
+  postId,
+}: {
+  images?: PostImage[];
+  postId: number;
+}) {
+  // Chống undefined/null/dữ liệu cũ
+  const safeImages = Array.isArray(images) ? images : [];
+
+  if (safeImages.length === 0) {
+    return null;
+  }
+
+  const openPost = () => {
+    router.push({
+      pathname: "/post/[id]",
+      params: {
+        id: String(postId),
+      },
+    });
+  };
+
+  // =================================================
+  // 1 ẢNH
+  // =================================================
+
+  if (safeImages.length === 1) {
+    return (
+      <TouchableOpacity
+        activeOpacity={0.9}
+        style={styles.singleImageContainer}
+        onPress={openPost}
+      >
+        <Image
+          source={{
+            uri: getPostImageUrl(safeImages[0].imageUrl),
+          }}
+          style={styles.singlePostImage}
+          resizeMode="cover"
+        />
+      </TouchableOpacity>
+    );
+  }
+
+  // =================================================
+  // 2 ẢNH
+  // =================================================
+
+  if (safeImages.length === 2) {
+    return (
+      <View style={styles.twoImagesContainer}>
+        {safeImages.map((image) => (
+          <TouchableOpacity
+            key={image.id}
+            activeOpacity={0.9}
+            style={styles.twoImageItem}
+            onPress={openPost}
+          >
+            <Image
+              source={{
+                uri: getPostImageUrl(image.imageUrl),
+              }}
+              style={styles.gridImage}
+              resizeMode="cover"
+            />
+          </TouchableOpacity>
+        ))}
+      </View>
+    );
+  }
+
+  // =================================================
+  // 3 ẢNH
+  // =================================================
+
+  if (safeImages.length === 3) {
+    return (
+      <View style={styles.threeImagesContainer}>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.threeMainImage}
+          onPress={openPost}
+        >
+          <Image
+            source={{
+              uri: getPostImageUrl(safeImages[0].imageUrl),
+            }}
+            style={styles.gridImage}
+            resizeMode="cover"
+          />
+        </TouchableOpacity>
+
+        <View style={styles.threeBottomRow}>
+          {safeImages.slice(1).map((image) => (
+            <TouchableOpacity
+              key={image.id}
+              activeOpacity={0.9}
+              style={styles.threeBottomItem}
+              onPress={openPost}
+            >
+              <Image
+                source={{
+                  uri: getPostImageUrl(image.imageUrl),
+                }}
+                style={styles.gridImage}
+                resizeMode="cover"
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  }
+
+  // =================================================
+  // 4+ ẢNH
+  // =================================================
+
+  const visibleImages = safeImages.slice(0, 4);
+
+  const remaining = safeImages.length - 4;
+
+  return (
+    <View style={styles.fourImagesContainer}>
+      {visibleImages.map((image, index) => {
+        const showMore = index === 3 && remaining > 0;
+
+        return (
+          <TouchableOpacity
+            key={image.id}
+            activeOpacity={0.9}
+            style={styles.fourImageItem}
+            onPress={openPost}
+          >
+            <Image
+              source={{
+                uri: getPostImageUrl(image.imageUrl),
+              }}
+              style={styles.gridImage}
+              resizeMode="cover"
+            />
+
+            {showMore && (
+              <View style={styles.moreImagesOverlay}>
+                <Text style={styles.moreImagesText}>+{remaining}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 }
 
 export default function HomeScreen() {
@@ -100,251 +307,319 @@ export default function HomeScreen() {
 
   const [loading, setLoading] = useState(true);
 
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
+
   const [error, setError] = useState("");
 
-  const [commentVisible, setCommentVisible] =
-    useState<number | null>(null);
+  const [commentVisible, setCommentVisible] = useState<number | null>(null);
 
   // Comment
   const [commentText, setCommentText] = useState("");
-  const [commentLoading, setCommentLoading] =
-    useState(false);
+  const [commentLoading, setCommentLoading] = useState(false);
 
-  const [sharedPosts, setSharedPosts] =
-    useState<number[]>([]);
+  const [sharedPosts, setSharedPosts] = useState<number[]>([]);
 
-    const loadUnreadNotifications = useCallback(async () => {
-      try {
-        const userId = await getCurrentUserId();
+  const loadUnreadNotifications = useCallback(async () => {
+    try {
+      const userId = await getCurrentUserId();
 
-        if (!userId) {
-          setUnreadCount(0);
-          return;
-        }
-
-        const result = await getNotifications(userId);
-        setUnreadCount(result.unreadCount);
-      } catch (error) {
-        console.error("Không thể lấy số thông báo chưa đọc:", error);
+      if (!userId) {
+        setUnreadCount(0);
+        return;
       }
-    }, []);
-    useEffect(() => {
+
+      const result = await getNotifications(userId);
+      setUnreadCount(result.unreadCount);
+    } catch (error) {
+      console.error("Không thể lấy số thông báo chưa đọc:", error);
+    }
+  }, []);
+  useEffect(() => {
+    loadUnreadNotifications();
+
+    const interval = setInterval(() => {
       loadUnreadNotifications();
+    }, 4000);
 
-      const interval = setInterval(() => {
-        loadUnreadNotifications();
-      }, 4000);
-
-      return () => clearInterval(interval);
-    }, [loadUnreadNotifications]);
+    return () => clearInterval(interval);
+  }, [loadUnreadNotifications]);
   // =========================
   // LOAD POSTS FROM API
   // =========================
-const loadPosts = async () => {
-  try {
-    setLoading(true);
-    setError("");
+  const loadPosts = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    const userId = await getCurrentUserId();
+      const userId = await getCurrentUserId();
 
-    if (!userId) {
-      router.replace("/login");
-      return;
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
+
+      const data = await getPosts(userId);
+
+      const formattedPosts = data.map((post, index) => mapApiPost(post, index));
+
+      setPosts(formattedPosts);
+    } catch (error) {
+      console.error("Load posts error:", error);
+      setError("Không thể tải bảng tin.");
+    } finally {
+      setLoading(false);
     }
-
-    const data = await getPosts(userId);
-
-    const formattedPosts = data.map((post, index) =>
-      mapApiPost(post, index)
-    );
-
-    setPosts(formattedPosts);
-  } catch (error) {
-    console.error("Load posts error:", error);
-    setError("Không thể tải bảng tin.");
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   useFocusEffect(
-  useCallback(() => {
-    loadPosts();
-  }, [])
-);
+    useCallback(() => {
+      loadPosts();
+    }, []),
+  );
 
   // =========================
   // LIKE
   // =========================
-const handleLike = async (postId: number) => {
-  try {
-    setPosts((currentPosts) =>
-      currentPosts.map((post) => {
-        if (post.id !== postId) {
-          return post;
-        }
+  const handleLike = async (postId: number) => {
+    try {
+      setPosts((currentPosts) =>
+        currentPosts.map((post) => {
+          if (post.id !== postId) {
+            return post;
+          }
 
-        return {
-          ...post,
-          liked: !post.liked,
-          likes: post.liked
-            ? post.likes - 1
-            : post.likes + 1,
-        };
-      })
-    );
+          return {
+            ...post,
+            liked: !post.liked,
+            likes: post.liked ? post.likes - 1 : post.likes + 1,
+          };
+        }),
+      );
 
-    const userId = await getCurrentUserId();
+      const userId = await getCurrentUserId();
 
-    if (!userId) {
-      router.replace("/login");
-      return;
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
+
+      const result = await toggleLike(postId, userId);
+
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                liked: result.liked,
+                likes: result.likes,
+              }
+            : post,
+        ),
+      );
+    } catch (error) {
+      console.error("Like error:", error);
+
+      await loadPosts();
+
+      Alert.alert("Lỗi", "Không thể cập nhật lượt thích. Vui lòng thử lại.");
     }
-
-    const result = await toggleLike(
-      postId,
-      userId
-    );
-
-    setPosts((currentPosts) =>
-      currentPosts.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              liked: result.liked,
-              likes: result.likes,
-            }
-          : post
-      )
-    );
-  } catch (error) {
-    console.error("Like error:", error);
-
-    await loadPosts();
-
-    Alert.alert(
-      "Lỗi",
-      "Không thể cập nhật lượt thích. Vui lòng thử lại."
-    );
-  }
-};
+  };
 
   // =========================
   // COMMENT
   // =========================
   const handleComment = (postId: number) => {
-    setCommentVisible((current) =>
-      current === postId ? null : postId
-    );
+    setCommentVisible((current) => (current === postId ? null : postId));
   };
 
-  const handleSubmitComment = async (
-  postId: number
-) => {
-  const text = commentText.trim();
+  const handleSubmitComment = async (postId: number) => {
+    const text = commentText.trim();
 
-  if (!text) {
-    Alert.alert(
-      "Chưa có nội dung",
-      "Vui lòng nhập bình luận."
-    );
-    return;
-  }
-
-  try {
-    setCommentLoading(true);
-
-    const userId = await getCurrentUserId();
-
-    if (!userId) {
-      router.replace("/login");
+    if (!text) {
+      Alert.alert("Chưa có nội dung", "Vui lòng nhập bình luận.");
       return;
     }
 
-    const comment = await createComment(
-      postId,
-      text,
-      userId
-    );
+    try {
+      setCommentLoading(true);
 
-    setPosts((currentPosts) =>
-      currentPosts.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              comments: post.comments + 1,
-            }
-          : post
-      )
-    );
+      const userId = await getCurrentUserId();
 
-    setCommentText("");
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
 
-    console.log(
-      "Created comment:",
-      comment
-    );
-  } catch (error) {
-    console.error(
-      "Create comment error:",
-      error
-    );
+      const comment = await createComment(postId, text, userId);
 
-    Alert.alert(
-      "Lỗi",
-      "Không thể gửi bình luận. Vui lòng thử lại."
-    );
-  } finally {
-    setCommentLoading(false);
-  }
-};
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                comments: post.comments + 1,
+              }
+            : post,
+        ),
+      );
+
+      setCommentText("");
+
+      console.log("Created comment:", comment);
+    } catch (error) {
+      console.error("Create comment error:", error);
+
+      Alert.alert("Lỗi", "Không thể gửi bình luận. Vui lòng thử lại.");
+    } finally {
+      setCommentLoading(false);
+    }
+  };
 
   // =========================
   // SHARE
   // =========================
   const handleShare = (postId: number) => {
     setSharedPosts((current) =>
-      current.includes(postId)
-        ? current
-        : [...current, postId]
+      current.includes(postId) ? current : [...current, postId],
     );
 
-    Alert.alert(
-      "Chia sẻ bài viết",
-      "Bài viết đã được chia sẻ thành công!"
-    );
+    Alert.alert("Chia sẻ bài viết", "Bài viết đã được chia sẻ thành công!");
+  };
+
+  // =========================
+  // DELETE POST
+  // =========================
+
+  const handleDeletePost = async (postId: number) => {
+    if (deletingPostId !== null) {
+      return;
+    }
+
+    try {
+      setDeletingPostId(postId);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
+
+      await deletePost(postId, userId);
+
+      // Xóa bài khỏi giao diện ngay
+      setPosts((currentPosts) =>
+        currentPosts.filter((post) => post.id !== postId),
+      );
+
+      Alert.alert("Đã xóa", "Bài viết của bạn đã được xóa.");
+    } catch (error) {
+      console.error("DELETE POST ERROR:", error);
+
+      Alert.alert(
+        "Không thể xóa",
+        error instanceof Error ? error.message : "Không thể xóa bài viết.",
+      );
+    } finally {
+      setDeletingPostId(null);
+    }
   };
 
   // =========================
   // POST MENU
   // =========================
-  const handlePostMenu = () => {
-    Alert.alert(
-      "Bài viết",
-      "Bạn muốn thực hiện thao tác nào?",
-      [
+
+  const handlePostMenu = async (post: Post) => {
+    const userId = await getCurrentUserId();
+
+    if (!userId) {
+      router.replace("/login");
+      return;
+    }
+
+    const isMyPost = post.authorId === userId;
+
+    // =====================================
+    // BÀI CỦA MÌNH
+    // =====================================
+
+    if (isMyPost) {
+      Alert.alert("Bài viết của bạn", "Bạn muốn thực hiện thao tác nào?", [
         {
           text: "Lưu bài viết",
-          onPress: () =>
-            Alert.alert(
-              "Đã lưu",
-              "Bài viết đã được lưu."
-            ),
+
+          onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
         },
+
         {
-          text: "Ẩn bài viết",
-          onPress: () =>
+          text: "Xóa bài viết",
+
+          style: "destructive",
+
+          onPress: () => {
             Alert.alert(
-              "Đã ẩn",
-              "Bài viết sẽ không hiển thị trong bảng tin."
-            ),
+              "Xóa bài viết?",
+              "Bài viết, hình ảnh, lượt thích và bình luận liên quan sẽ bị xóa. Hành động này không thể hoàn tác.",
+              [
+                {
+                  text: "Hủy",
+
+                  style: "cancel",
+                },
+
+                {
+                  text: "Xóa",
+
+                  style: "destructive",
+
+                  onPress: () => handleDeletePost(post.id),
+                },
+              ],
+            );
+          },
         },
+
         {
           text: "Hủy",
+
           style: "cancel",
         },
-      ]
-    );
+      ]);
+
+      return;
+    }
+
+    // =====================================
+    // BÀI NGƯỜI KHÁC
+    // =====================================
+
+    Alert.alert("Bài viết", "Bạn muốn thực hiện thao tác nào?", [
+      {
+        text: "Lưu bài viết",
+
+        onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
+      },
+
+      {
+        text: "Ẩn bài viết",
+
+        onPress: () =>
+          Alert.alert("Đã ẩn", "Bài viết sẽ không hiển thị trong bảng tin."),
+      },
+
+      {
+        text: "Báo cáo",
+
+        onPress: () =>
+          Alert.alert("Báo cáo", "Cảm ơn bạn đã báo cáo bài viết."),
+      },
+
+      {
+        text: "Hủy",
+
+        style: "cancel",
+      },
+    ]);
   };
 
   return (
@@ -357,23 +632,27 @@ const handleLike = async (postId: number) => {
             HEADER
         ========================= */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.logo}>UPT Life</Text>
+          <View style={styles.brandContainer}>
+            <Image
+              source={require("../../../assets/images/upt-logo.png")}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
 
-            <Text style={styles.subtitle}>
-              Kết nối – Chia sẻ – Trải nghiệm
-            </Text>
+            <View style={styles.brandText}>
+              <Text style={styles.logo}>UPT Life</Text>
+
+              <Text style={styles.subtitle}>
+                Kết nối – Chia sẻ – Trải nghiệm
+              </Text>
+            </View>
           </View>
 
           <Pressable
             style={styles.notificationButton}
             onPress={() => router.push("/notifications")}
           >
-            <Ionicons
-              name="notifications-outline"
-              size={25}
-              color="#111827"
-            />
+            <Ionicons name="notifications-outline" size={25} color="#111827" />
 
             {unreadCount > 0 && (
               <View style={styles.notificationBadge}>
@@ -390,20 +669,14 @@ const handleLike = async (postId: number) => {
         ========================= */}
         <View style={styles.welcome}>
           <View style={styles.welcomeContent}>
-            <Text style={styles.welcomeTitle}>
-              Xin chào! 👋
-            </Text>
+            <Text style={styles.welcomeTitle}>Xin chào! 👋</Text>
 
             <Text style={styles.welcomeText}>
               Chào mừng bạn đến với UPT Life
             </Text>
           </View>
 
-          <Ionicons
-            name="people"
-            size={40}
-            color="#fff"
-          />
+          <Ionicons name="people" size={42} color={COLORS.yellow} />
         </View>
 
         {/* =========================
@@ -412,166 +685,40 @@ const handleLike = async (postId: number) => {
         <TouchableOpacity
           style={styles.search}
           activeOpacity={0.8}
-          onPress={() =>
-            router.push("/(tabs)/students")
-          }
+          onPress={() => router.push("/(tabs)/students")}
         >
-          <Ionicons
-            name="search-outline"
-            size={21}
-            color="#777"
-          />
+          <Ionicons name="search-outline" size={21} color={COLORS.primary} />
 
-          <Text style={styles.searchText}>
-            Tìm kiếm sinh viên...
-          </Text>
+          <Text style={styles.searchText}>Tìm kiếm sinh viên...</Text>
         </TouchableOpacity>
 
         {/* =========================
-            KHÁM PHÁ
-        ========================= */}
-        <Text style={styles.sectionTitle}>
-          Khám phá
-        </Text>
-
-        <View style={styles.cards}>
-          {/* SINH VIÊN */}
+    CREATE POST
+========================= */}
+        <View style={styles.createPostContainer}>
           <TouchableOpacity
-            style={styles.card}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push("/(tabs)/students")
-            }
+            style={styles.createPost}
+            activeOpacity={0.8}
+            onPress={() => router.push("/create-post")}
           >
-            <View style={styles.cardIcon}>
-              <Ionicons
-                name="people-outline"
-                size={28}
-                color="#2563EB"
-              />
+            <View style={styles.createPostAvatar}>
+              <Ionicons name="person" size={20} color={COLORS.textSecondary} />
             </View>
 
-            <Text style={styles.cardText}>
-              Sinh viên
-            </Text>
-          </TouchableOpacity>
+            <Text style={styles.createPostPlaceholder}>Bạn đang nghĩ gì?</Text>
 
-          {/* TIN NHẮN */}
-          <TouchableOpacity
-            style={styles.card}
-            activeOpacity={0.7}
-            onPress={() =>
-              router.push("/(tabs)/messages")
-            }
-          >
-            <View style={styles.cardIcon}>
-              <Ionicons
-                name="chatbubbles-outline"
-                size={28}
-                color="#2563EB"
-              />
-            </View>
-
-            <Text style={styles.cardText}>
-              Tin nhắn
-            </Text>
-          </TouchableOpacity>
-
-          {/* SỰ KIỆN */}
-          <TouchableOpacity
-            style={styles.card}
-            activeOpacity={0.7}
-            onPress={() =>
-              Alert.alert(
-                "Sự kiện",
-                "Tính năng sự kiện sẽ được phát triển ở bước tiếp theo."
-              )
-            }
-          >
-            <View style={styles.cardIcon}>
-              <Ionicons
-                name="calendar-outline"
-                size={28}
-                color="#2563EB"
-              />
-            </View>
-
-            <Text style={styles.cardText}>
-              Sự kiện
-            </Text>
+            <Ionicons name="image-outline" size={23} color="#16A34A" />
           </TouchableOpacity>
         </View>
-
-                {/* =========================
-            TEST NOTIFICATION
-        ========================= */}
-        <TouchableOpacity
-          style={styles.testNotificationButton}
-          activeOpacity={0.8}
-          onPress={async () => {
-            console.log("TEST NOTIFICATION");
-
-            await showLocalNotification(
-              "UPT Life 🔔",
-              "Đây là thông báo test từ UPT Life.",
-              {
-                test: true,
-              }
-            );
-          }}
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={20}
-            color="#2563EB"
-          />
-
-          <Text style={styles.testNotificationText}>
-            TEST THÔNG BÁO
-          </Text>
-        </TouchableOpacity>
-
-        {/* =========================
-            CREATE POST
-        ========================= */}
-        <TouchableOpacity
-          style={styles.createPost}
-          activeOpacity={0.8}
-          onPress={() => router.push("/create-post")}
-        >
-          <View style={styles.createPostAvatar}>
-            <Ionicons
-              name="person"
-              size={20}
-              color="#777"
-            />
-          </View>
-
-          <Text style={styles.createPostPlaceholder}>
-            Bạn đang nghĩ gì?
-          </Text>
-
-          <Ionicons
-            name="image-outline"
-            size={23}
-            color="#16A34A"
-          />
-        </TouchableOpacity>
 
         {/* =========================
             BẢNG TIN HEADER
         ========================= */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            Bảng tin
-          </Text>
+          <Text style={styles.sectionTitle}>Bảng tin</Text>
 
-          <TouchableOpacity
-            onPress={loadPosts}
-          >
-            <Text style={styles.viewAll}>
-              Làm mới
-            </Text>
+          <TouchableOpacity onPress={loadPosts}>
+            <Text style={styles.viewAll}>Làm mới</Text>
           </TouchableOpacity>
         </View>
 
@@ -580,15 +727,9 @@ const handleLike = async (postId: number) => {
         ========================= */}
         {loading && (
           <View style={styles.statusBox}>
-            <Ionicons
-              name="sync-outline"
-              size={25}
-              color="#2563EB"
-            />
+            <Ionicons name="sync-outline" size={25} color={COLORS.primary} />
 
-            <Text style={styles.statusText}>
-              Đang tải bài viết...
-            </Text>
+            <Text style={styles.statusText}>Đang tải bài viết...</Text>
           </View>
         )}
 
@@ -597,23 +738,12 @@ const handleLike = async (postId: number) => {
         ========================= */}
         {!loading && error !== "" && (
           <View style={styles.statusBox}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={28}
-              color="#EF4444"
-            />
+            <Ionicons name="alert-circle-outline" size={28} color="#EF4444" />
 
-            <Text style={styles.statusText}>
-              {error}
-            </Text>
+            <Text style={styles.statusText}>{error}</Text>
 
-            <TouchableOpacity
-              style={styles.retryButton}
-              onPress={loadPosts}
-            >
-              <Text style={styles.retryText}>
-                Thử lại
-              </Text>
+            <TouchableOpacity style={styles.retryButton} onPress={loadPosts}>
+              <Text style={styles.retryText}>Thử lại</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -621,21 +751,13 @@ const handleLike = async (postId: number) => {
         {/* =========================
             EMPTY
         ========================= */}
-        {!loading &&
-          error === "" &&
-          posts.length === 0 && (
-            <View style={styles.statusBox}>
-              <Ionicons
-                name="document-text-outline"
-                size={30}
-                color="#9CA3AF"
-              />
+        {!loading && error === "" && posts.length === 0 && (
+          <View style={styles.statusBox}>
+            <Ionicons name="document-text-outline" size={30} color="#9CA3AF" />
 
-              <Text style={styles.statusText}>
-                Chưa có bài viết nào.
-              </Text>
-            </View>
-          )}
+            <Text style={styles.statusText}>Chưa có bài viết nào.</Text>
+          </View>
+        )}
 
         {/* =========================
             POSTS
@@ -643,48 +765,58 @@ const handleLike = async (postId: number) => {
         {!loading &&
           error === "" &&
           posts.map((post) => (
-            <View
-              key={post.id}
-              style={styles.post}
-            >
+            <View key={post.id} style={styles.post}>
+              {/* POST HEADER */}
               {/* POST HEADER */}
               <View style={styles.postHeader}>
                 <TouchableOpacity
-                  style={[
-                    styles.avatar,
-                    {
-                      backgroundColor:
-                        post.avatarColor,
-                    },
-                  ]}
+                  style={styles.avatarWrapper}
                   activeOpacity={0.7}
                   onPress={() =>
-                    Alert.alert(
-                      "Sinh viên",
-                      `Xem trang cá nhân của ${post.name}`
-                    )
+                    router.push({
+                      pathname: "/students/[id]",
+                      params: {
+                        id: String(post.authorId),
+                      },
+                    })
                   }
                 >
-                  <Ionicons
-                    name="person"
-                    size={22}
-                    color="#777"
-                  />
+                  {post.avatarUrl ? (
+                    <Image
+                      source={{
+                        uri: `${API_URL}${post.avatarUrl}`,
+                      }}
+                      style={styles.avatar}
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.avatar,
+                        {
+                          backgroundColor: post.avatarColor,
+                        },
+                      ]}
+                    >
+                      <Text style={styles.avatarText}>
+                        {getInitials(post.name)}
+                      </Text>
+                    </View>
+                  )}
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   style={styles.userInfo}
                   activeOpacity={0.7}
                   onPress={() =>
-                    Alert.alert(
-                      "Sinh viên",
-                      `Xem trang cá nhân của ${post.name}`
-                    )
+                    router.push({
+                      pathname: "/students/[id]",
+                      params: {
+                        id: String(post.authorId),
+                      },
+                    })
                   }
                 >
-                  <Text style={styles.userName}>
-                    {post.name}
-                  </Text>
+                  <Text style={styles.userName}>{post.name}</Text>
 
                   <Text style={styles.time}>
                     {post.time} • {post.major}
@@ -693,32 +825,41 @@ const handleLike = async (postId: number) => {
 
                 <TouchableOpacity
                   style={styles.moreButton}
-                  onPress={handlePostMenu}
+                  activeOpacity={0.7}
+                  disabled={deletingPostId === post.id}
+                  onPress={() => handlePostMenu(post)}
                 >
-                  <Ionicons
-                    name="ellipsis-horizontal"
-                    size={20}
-                    color="#777"
-                  />
+                  {deletingPostId === post.id ? (
+                    <Ionicons name="hourglass-outline" size={20} color="#999" />
+                  ) : (
+                    <Ionicons
+                      name="ellipsis-horizontal"
+                      size={20}
+                      color="#777"
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
 
               {/* POST CONTENT */}
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() =>
-                  router.push({
-                    pathname: "/post/[id]",
-                    params: {
-                      id: String(post.id),
-                    },
-                  })
-                }
-              >
-                <Text style={styles.postText}>
-                  {post.text}
-                </Text>
-              </TouchableOpacity>
+              {post.text.trim().length > 0 && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/post/[id]",
+                      params: {
+                        id: String(post.id),
+                      },
+                    })
+                  }
+                >
+                  <Text style={styles.postText}>{post.text}</Text>
+                </TouchableOpacity>
+              )}
+
+              {/* POST IMAGES */}
+              <PostImages images={post.images ?? []} postId={post.id} />
 
               {/* ACTIONS */}
               <View style={styles.actions}>
@@ -726,30 +867,16 @@ const handleLike = async (postId: number) => {
                 <TouchableOpacity
                   style={styles.actionButton}
                   activeOpacity={0.7}
-                  onPress={() =>
-                    handleLike(post.id)
-                  }
+                  onPress={() => handleLike(post.id)}
                 >
                   <Ionicons
-                    name={
-                      post.liked
-                        ? "heart"
-                        : "heart-outline"
-                    }
+                    name={post.liked ? "heart" : "heart-outline"}
                     size={20}
-                    color={
-                      post.liked
-                        ? "#EF4444"
-                        : "#555"
-                    }
+                    color={post.liked ? "#EF4444" : "#555"}
                   />
 
                   <Text
-                    style={[
-                      styles.actionText,
-                      post.liked &&
-                        styles.likedText,
-                    ]}
+                    style={[styles.actionText, post.liked && styles.likedText]}
                   >
                     {post.likes}
                   </Text>
@@ -768,24 +895,16 @@ const handleLike = async (postId: number) => {
                     })
                   }
                 >
-                  <Ionicons
-                    name="chatbubble-outline"
-                    size={19}
-                    color="#555"
-                  />
+                  <Ionicons name="chatbubble-outline" size={19} color="#555" />
 
-                  <Text style={styles.actionText}>
-                    {post.comments}
-                  </Text>
+                  <Text style={styles.actionText}>{post.comments}</Text>
                 </TouchableOpacity>
 
                 {/* SHARE */}
                 <TouchableOpacity
                   style={styles.actionButton}
                   activeOpacity={0.7}
-                  onPress={() =>
-                    handleShare(post.id)
-                  }
+                  onPress={() => handleShare(post.id)}
                 >
                   <Ionicons
                     name={
@@ -794,23 +913,16 @@ const handleLike = async (postId: number) => {
                         : "share-social-outline"
                     }
                     size={19}
-                    color={
-                      sharedPosts.includes(post.id)
-                        ? "#2563EB"
-                        : "#555"
-                    }
+                    color={sharedPosts.includes(post.id) ? "#2563EB" : "#555"}
                   />
 
                   <Text
                     style={[
                       styles.actionText,
-                      sharedPosts.includes(post.id) &&
-                        styles.sharedText,
+                      sharedPosts.includes(post.id) && styles.sharedText,
                     ]}
                   >
-                    {sharedPosts.includes(post.id)
-                      ? "Đã chia sẻ"
-                      : "Chia sẻ"}
+                    {sharedPosts.includes(post.id) ? "Đã chia sẻ" : "Chia sẻ"}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -820,11 +932,7 @@ const handleLike = async (postId: number) => {
                 <View style={styles.commentArea}>
                   <View style={styles.commentInputRow}>
                     <View style={styles.commentAvatar}>
-                      <Ionicons
-                        name="person"
-                        size={16}
-                        color="#777"
-                      />
+                      <Ionicons name="person" size={16} color="#777" />
                     </View>
 
                     <TextInput
@@ -840,17 +948,11 @@ const handleLike = async (postId: number) => {
 
                     <TouchableOpacity
                       style={styles.commentSend}
-                      onPress={() =>
-                        handleSubmitComment(post.id)
-                      }
+                      onPress={() => handleSubmitComment(post.id)}
                       disabled={commentLoading}
                     >
                       <Ionicons
-                        name={
-                          commentLoading
-                            ? "hourglass-outline"
-                            : "send"
-                        }
+                        name={commentLoading ? "hourglass-outline" : "send"}
                         size={19}
                         color="#fff"
                       />
@@ -864,21 +966,17 @@ const handleLike = async (postId: number) => {
         {/* =========================
             END FEED
         ========================= */}
-        {!loading &&
-          error === "" &&
-          posts.length > 0 && (
-            <View style={styles.endFeed}>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={22}
-                color="#9CA3AF"
-              />
+        {!loading && error === "" && posts.length > 0 && (
+          <View style={styles.endFeed}>
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={22}
+              color="#9CA3AF"
+            />
 
-              <Text style={styles.endFeedText}>
-                Bạn đã xem hết bài viết mới
-              </Text>
-            </View>
-          )}
+            <Text style={styles.endFeedText}>Bạn đã xem hết bài viết mới</Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -887,7 +985,7 @@ const handleLike = async (postId: number) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FB",
+    backgroundColor: COLORS.background,
   },
 
   content: {
@@ -905,20 +1003,6 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
 
-  logo: {
-    fontSize: isSmallScreen ? 21 : 22,
-    fontWeight: "800",
-    color: "#2563EB",
-  },
-
-  subtitle: {
-    fontSize: isSmallScreen ? 11 : 12,
-    color: "#777",
-    marginTop: 3,
-  },
-
- 
-
   notificationDot: {
     position: "absolute",
     width: 8,
@@ -932,12 +1016,22 @@ const styles = StyleSheet.create({
   /* WELCOME */
 
   welcome: {
-    backgroundColor: "#2563EB",
-    borderRadius: 18,
-    padding: isSmallScreen ? 17 : 20,
+    marginTop: 18,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
   },
 
   welcomeContent: {
@@ -959,13 +1053,26 @@ const styles = StyleSheet.create({
   /* SEARCH */
 
   search: {
-    height: 50,
-    backgroundColor: "#fff",
-    borderRadius: 12,
     marginTop: 16,
-    paddingHorizontal: 15,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
     flexDirection: "row",
     alignItems: "center",
+
+    paddingHorizontal: 16,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
   },
 
   searchText: {
@@ -980,7 +1087,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     color: "#222",
-    marginTop: 24,
+    marginTop: 14,
     marginBottom: 12,
   },
 
@@ -997,39 +1104,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
 
-  /* DISCOVER CARDS */
-
-  cards: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-
-  card: {
-    width: "31.5%",
-    minHeight: isSmallScreen ? 98 : 105,
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingVertical: 10,
-  },
-
-  cardIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: "#EFF6FF",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  cardText: {
-    fontSize: isSmallScreen ? 12 : 13,
-    fontWeight: "600",
-    color: "#333",
-    marginTop: 8,
-  },
-
   /* CREATE POST */
 
   createPost: {
@@ -1039,7 +1113,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 18,
   },
 
   createPostAvatar: {
@@ -1072,13 +1145,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
+  avatarWrapper: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    marginRight: 10,
+    position: "relative",
+  },
+
   avatar: {
     width: 42,
     height: 42,
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 10,
+    overflow: "hidden",
+  },
+
+  avatarText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "800",
   },
 
   userInfo: {
@@ -1214,89 +1301,267 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   commentArea: {
-  marginTop: 12,
-},
-
-commentInputRow: {
-  flexDirection: "row",
-  alignItems: "flex-end",
-  backgroundColor: "#F5F7FB",
-  borderRadius: 14,
-  padding: 8,
-},
-
-commentInput: {
-  flex: 1,
-  minHeight: 38,
-  maxHeight: 90,
-  fontSize: 13,
-  color: "#333",
-  paddingHorizontal: 10,
-  paddingVertical: 8,
-},
-
-commentSend: {
-  width: 38,
-  height: 38,
-  borderRadius: 19,
-  backgroundColor: "#2563EB",
-  alignItems: "center",
-  justifyContent: "center",
-},
-
-commentAvatar: {
-  width: 30,
-  height: 30,
-  borderRadius: 15,
-  backgroundColor: "#E5E7EB",
-  alignItems: "center",
-  justifyContent: "center",
-},
-notificationButton: {
-  width: 44,
-  height: 44,
-  borderRadius: 22,
-  alignItems: "center",
-  justifyContent: "center",
-  position: "relative",
-},
-
-notificationBadge: {
-  position: "absolute",
-  top: 1,
-  right: 0,
-  minWidth: 18,
-  height: 18,
-  borderRadius: 9,
-  backgroundColor: "#EF4444",
-  alignItems: "center",
-  justifyContent: "center",
-  paddingHorizontal: 4,
-  borderWidth: 2,
-  borderColor: "#F5F7FB",
-},
-
-notificationBadgeText: {
-  color: "#FFFFFF",
-  fontSize: 10,
-  fontWeight: "700",
-},
-  testNotificationButton: {
-    height: 48,
-    backgroundColor: "#EFF6FF",
-    borderRadius: 12,
     marginTop: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
   },
 
-  testNotificationText: {
-    marginLeft: 8,
-    color: "#2563EB",
+  commentInputRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    backgroundColor: "#F5F7FB",
+    borderRadius: 14,
+    padding: 8,
+  },
+
+  commentInput: {
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 90,
     fontSize: 13,
+    color: "#333",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+
+  commentSend: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#2563EB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  commentAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#E5E7EB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 10,
     fontWeight: "700",
+  },
+
+  brandContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  logoImage: {
+    width: 52,
+    height: 52,
+    marginRight: 10,
+  },
+
+  brandText: {
+    justifyContent: "center",
+  },
+
+  logo: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: COLORS.primary,
+  },
+
+  subtitle: {
+    marginTop: 2,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    fontWeight: "500",
+  },
+  exploreCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
+    padding: 16,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  postCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    marginTop: 12,
+    padding: 16,
+
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  notificationBadge: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+
+    minWidth: 19,
+    height: 19,
+    borderRadius: 10,
+
+    backgroundColor: COLORS.red,
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    borderWidth: 2,
+    borderColor: COLORS.background,
+  },
+  createPostContainer: {
+    marginTop: 10,
+  },
+  /* POST IMAGES */
+
+  singleImageContainer: {
+    marginTop: 12,
+
+    width: "100%",
+
+    borderRadius: 14,
+
+    overflow: "hidden",
+
+    backgroundColor: "#F1F5F9",
+  },
+
+  singlePostImage: {
+    width: "100%",
+
+    height: isSmallScreen ? 230 : 280,
+  },
+
+  gridImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  /* 2 IMAGES */
+
+  twoImagesContainer: {
+    marginTop: 12,
+
+    flexDirection: "row",
+
+    gap: 4,
+
+    height: isSmallScreen ? 190 : 220,
+
+    borderRadius: 14,
+
+    overflow: "hidden",
+  },
+
+  twoImageItem: {
+    flex: 1,
+
+    backgroundColor: "#F1F5F9",
+  },
+
+  /* 3 IMAGES */
+
+  threeImagesContainer: {
+    marginTop: 12,
+
+    gap: 4,
+
+    borderRadius: 14,
+
+    overflow: "hidden",
+  },
+
+  threeMainImage: {
+    width: "100%",
+
+    height: isSmallScreen ? 190 : 220,
+
+    backgroundColor: "#F1F5F9",
+  },
+
+  threeBottomRow: {
+    flexDirection: "row",
+
+    gap: 4,
+
+    height: isSmallScreen ? 120 : 145,
+  },
+
+  threeBottomItem: {
+    flex: 1,
+
+    backgroundColor: "#F1F5F9",
+  },
+
+  /* 4+ IMAGES */
+
+  fourImagesContainer: {
+    marginTop: 12,
+
+    flexDirection: "row",
+
+    flexWrap: "wrap",
+
+    gap: 4,
+
+    borderRadius: 14,
+
+    overflow: "hidden",
+  },
+
+  fourImageItem: {
+    width: "49.3%",
+
+    height: isSmallScreen ? 150 : 175,
+
+    position: "relative",
+
+    backgroundColor: "#F1F5F9",
+  },
+
+  moreImagesOverlay: {
+    position: "absolute",
+
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+
+    backgroundColor: "rgba(0,0,0,0.52)",
+
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  moreImagesText: {
+    color: "#FFFFFF",
+
+    fontSize: 28,
+
+    fontWeight: "800",
   },
 });

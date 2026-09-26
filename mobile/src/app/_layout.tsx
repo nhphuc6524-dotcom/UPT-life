@@ -1,27 +1,20 @@
-import * as Notifications from "expo-notifications";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import {
-  getAuthSession,
-  getCurrentUser,
-} from "../services/auth";
+import { getAuthSession, getCurrentUser } from "../services/auth";
 
-import {
-  handleNotificationResponse,
-  setupNotifications,
-} from "../services/notifications";
+import { updateActivityStatus } from "../services/api";
+
+import { setupNotifications } from "../services/notifications";
 
 import {
   startNotificationWatcher,
@@ -29,82 +22,54 @@ import {
 } from "../services/notificationWatcher";
 
 export default function RootLayout() {
-  const [checkingAuth, setCheckingAuth] =
-    useState(true);
+  const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // =====================================================
-  // Chống xử lý notification khởi động nhiều lần
-  // =====================================================
-  const initialNotificationHandled =
-    useRef(false);
+  const initialNotificationHandled = useRef(false);
 
-  // =====================================================
-  // AUTH + NOTIFICATION SETUP
-  // =====================================================
+  // ============================================================
+  // CHECK AUTH + NOTIFICATIONS
+  // ============================================================
+
   useEffect(() => {
     let mounted = true;
 
     const checkAuth = async () => {
       try {
-        // -------------------------------------------------
-        // Khởi tạo notification
-        // -------------------------------------------------
         await setupNotifications();
 
-        // -------------------------------------------------
-        // Lấy session
-        // -------------------------------------------------
-        const session =
-          await getAuthSession();
+        const session = await getAuthSession();
 
-        // -------------------------------------------------
-        // Chưa đăng nhập
-        // -------------------------------------------------
         if (!session?.token) {
           if (mounted) {
             setCheckingAuth(false);
           }
 
           router.replace("/login");
+
           return;
         }
 
-        // -------------------------------------------------
-        // Có token → kiểm tra backend
-        // -------------------------------------------------
         try {
-          const currentUser =
-            await getCurrentUser();
+          const currentUser = await getCurrentUser();
 
           if (!mounted) {
             return;
           }
 
-          // ------------------------------------------------
-          // Bắt đầu theo dõi notification
-          // ------------------------------------------------
           startNotificationWatcher({
             userId: currentUser.id,
             interval: 5000,
           });
 
-          if (mounted) {
-            setCheckingAuth(false);
-          }
+          setCheckingAuth(false);
 
-          // ------------------------------------------------
-          // Vào trang chính
-          // ------------------------------------------------
           setTimeout(() => {
             if (mounted) {
               router.replace("/(tabs)");
             }
           }, 100);
         } catch (error) {
-          console.log(
-            "AUTH CHECK FAILED:",
-            error
-          );
+          console.log("AUTH CHECK FAILED:", error);
 
           stopNotificationWatcher();
 
@@ -115,10 +80,7 @@ export default function RootLayout() {
           router.replace("/login");
         }
       } catch (error) {
-        console.log(
-          "CHECK AUTH ERROR:",
-          error
-        );
+        console.log("CHECK AUTH ERROR:", error);
 
         stopNotificationWatcher();
 
@@ -134,157 +96,169 @@ export default function RootLayout() {
 
     return () => {
       mounted = false;
+
       stopNotificationWatcher();
     };
   }, []);
 
-  // =====================================================
-  // NOTIFICATION CLICK LISTENER
-  // =====================================================
+  // ============================================================
+  // ONLINE / OFFLINE STATUS
+  // ============================================================
+
   useEffect(() => {
-    if (checkingAuth) {
-      return;
-    }
+    const updateStatus = async (isOnline: boolean) => {
+      try {
+        // Lấy session hiện tại
+        const session = await getAuthSession();
 
-    console.log(
-      "NOTIFICATION LISTENER READY"
-    );
-
-    // -----------------------------------------------------
-    // Người dùng bấm notification khi app đang chạy
-    // hoặc app đang ở background
-    // -----------------------------------------------------
-    const subscription =
-      Notifications.addNotificationResponseReceivedListener(
-        (response) => {
-          console.log(
-            "NOTIFICATION CLICKED:",
-            response.notification.request.content.data
-          );
-
-          setTimeout(() => {
-            handleNotificationResponse(
-              response
-            );
-          }, 300);
-        }
-      );
-
-    // -----------------------------------------------------
-    // App được mở từ notification
-    // -----------------------------------------------------
-    const checkInitialNotification =
-      async () => {
-        // Chỉ xử lý notification khởi động 1 lần
-        if (
-          initialNotificationHandled.current
-        ) {
+        // Chưa login thì không gọi API activity
+        if (!session?.token) {
           return;
         }
 
-        initialNotificationHandled.current =
-          true;
+        await updateActivityStatus(isOnline, session.token);
 
-        try {
-          const response =
-            await Notifications.getLastNotificationResponseAsync();
+        console.log("ACTIVITY STATUS:", isOnline ? "ONLINE" : "OFFLINE");
+      } catch (error) {
+        console.error("UPDATE APP ACTIVITY ERROR:", error);
+      }
+    };
 
-          if (!response) {
-            console.log(
-              "NO INITIAL NOTIFICATION"
-            );
+    // ==========================================================
+    // APP ĐANG MỞ
+    // ==========================================================
 
-            return;
-          }
+    if (AppState.currentState === "active") {
+      updateStatus(true);
+    }
 
-          console.log(
-            "INITIAL NOTIFICATION:",
-            response.notification.request.content
-              .data
-          );
+    // ==========================================================
+    // THEO DÕI APP STATE
+    // ==========================================================
 
-          // ------------------------------------------------
-          // Xóa notification response đã xử lý
-          // tránh xử lý lặp lại khi app render lại
-          // ------------------------------------------------
-          await Notifications.clearLastNotificationResponseAsync();
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      console.log("APP STATE:", nextState);
 
-          // ------------------------------------------------
-          // Đợi Router ổn định rồi mới điều hướng
-          // ------------------------------------------------
-          setTimeout(() => {
-            handleNotificationResponse(
-              response
-            );
-          }, 500);
-        } catch (error) {
-          console.log(
-            "INITIAL NOTIFICATION ERROR:",
-            error
-          );
-        }
-      };
+      if (nextState === "active") {
+        updateStatus(true);
 
-    checkInitialNotification();
+        return;
+      }
+
+      if (nextState === "background" || nextState === "inactive") {
+        updateStatus(false);
+      }
+    });
+
+    // ==========================================================
+    // HEARTBEAT
+    //
+    // Giúp trường hợp user vừa login sau khi RootLayout đã mount.
+    // Đồng thời giữ trạng thái online được cập nhật.
+    // ==========================================================
+
+    const heartbeat = setInterval(() => {
+      if (AppState.currentState === "active") {
+        updateStatus(true);
+      }
+    }, 30000);
 
     return () => {
       subscription.remove();
-    };
-  }, [checkingAuth]);
 
-  // =====================================================
+      clearInterval(heartbeat);
+    };
+  }, []);
+
+  // ============================================================
   // LOADING
-  // =====================================================
+  // ============================================================
+
   if (checkingAuth) {
     return (
       <SafeAreaProvider>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator
-            size="large"
-            color="#2563EB"
-          />
+          <View style={styles.loadingCard}>
+            <ActivityIndicator size="large" color="#2563EB" />
 
-          <StatusBar style="auto" />
+            <Text style={styles.loadingText}>Đang khởi động UPT Life...</Text>
+          </View>
+
+          <StatusBar style="dark" />
         </View>
       </SafeAreaProvider>
     );
   }
 
-  // =====================================================
+  // ============================================================
   // ROUTER
-  // =====================================================
+  // ============================================================
+
   return (
     <SafeAreaProvider>
+      <StatusBar style="dark" />
+
       <Stack
         screenOptions={{
           headerShown: false,
+
+          contentStyle: {
+            backgroundColor: "#F8FAFC",
+          },
+
+          animation: "slide_from_right",
         }}
       >
         <Stack.Screen name="index" />
+
         <Stack.Screen name="login" />
+
         <Stack.Screen name="register" />
+
         <Stack.Screen name="create-post" />
+
         <Stack.Screen name="post/[id]" />
+
         <Stack.Screen name="chat/[id]" />
+
+        <Stack.Screen name="students/[id]" />
+
         <Stack.Screen name="edit-profile" />
+
         <Stack.Screen name="notifications" />
+
         <Stack.Screen name="(tabs)" />
       </Stack>
-
-      <StatusBar style="auto" />
     </SafeAreaProvider>
   );
 }
 
-// =======================================================
-// STYLES
-// =======================================================
-
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: "#F5F7FB",
+
+    backgroundColor: "#F8FAFC",
+
     alignItems: "center",
+
     justifyContent: "center",
+  },
+
+  loadingCard: {
+    padding: 24,
+
+    borderRadius: 20,
+
+    alignItems: "center",
+
+    gap: 12,
+  },
+
+  loadingText: {
+    fontSize: 13,
+
+    color: "#64748B",
+
+    fontWeight: "600",
   },
 });

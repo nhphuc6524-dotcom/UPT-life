@@ -1,10 +1,10 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
   Dimensions,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -23,12 +23,35 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } =
 const isSmallScreen = SCREEN_WIDTH < 380;
 const isShortScreen = SCREEN_HEIGHT < 700;
 
+// =========================
+// UPT LIFE COLORS
+// =========================
+
+const COLORS = {
+  primary: "#1238F5",
+  primaryDark: "#0A2CC7",
+  primaryLight: "#E8EDFF",
+
+  yellow: "#FFE51C",
+  yellowLight: "#FFFBE6",
+
+  red: "#C91F2E",
+
+  background: "#FFFDF2",
+  white: "#FFFFFF",
+
+  text: "#171717",
+  textSecondary: "#6B7280",
+  textLight: "#9CA3AF",
+
+  border: "#E5E7EB",
+};
+
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Trạng thái đang đăng nhập
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
@@ -95,13 +118,17 @@ export default function LoginScreen() {
         >
           <View style={styles.wrapper}>
 
-            {/* Logo */}
+            {/* =========================
+                UPT LOGO
+            ========================= */}
+
             <View style={styles.logoContainer}>
-              <View style={styles.logo}>
-                <Ionicons
-                  name="people"
-                  size={isSmallScreen ? 32 : 36}
-                  color="#fff"
+
+              <View style={styles.logoWrapper}>
+                <Image
+                  source={require("../../assets/images/upt-logo.png")}
+                  style={styles.logoImage}
+                  resizeMode="contain"
                 />
               </View>
 
@@ -110,12 +137,23 @@ export default function LoginScreen() {
               </Text>
 
               <Text style={styles.tagline}>
-                Kết nối sinh viên Đại học Phan Thiết
+                Kết nối – Chia sẻ – Trải nghiệm
               </Text>
+
+              <View style={styles.brandLine}>
+                <View style={styles.brandLineBlue} />
+                <View style={styles.brandLineYellow} />
+                <View style={styles.brandLineRed} />
+              </View>
+
             </View>
 
-            {/* Login Card */}
+            {/* =========================
+                LOGIN CARD
+            ========================= */}
+
             <View style={styles.card}>
+
               <Text style={styles.title}>
                 Đăng nhập
               </Text>
@@ -124,16 +162,20 @@ export default function LoginScreen() {
                 Đăng nhập để kết nối với cộng đồng sinh viên UPT
               </Text>
 
-              {/* Email */}
+              {/* =========================
+                  EMAIL
+              ========================= */}
+
               <Text style={styles.label}>
                 Email sinh viên
               </Text>
 
               <View style={styles.inputContainer}>
+
                 <Ionicons
                   name="mail-outline"
                   size={19}
-                  color="#777"
+                  color={COLORS.primary}
                 />
 
                 <TextInput
@@ -147,18 +189,23 @@ export default function LoginScreen() {
                   autoCorrect={false}
                   editable={!loading}
                 />
+
               </View>
 
-              {/* Password */}
+              {/* =========================
+                  PASSWORD
+              ========================= */}
+
               <Text style={styles.label}>
                 Mật khẩu
               </Text>
 
               <View style={styles.inputContainer}>
+
                 <Ionicons
                   name="lock-closed-outline"
                   size={19}
-                  color="#777"
+                  color={COLORS.primary}
                 />
 
                 <TextInput
@@ -187,27 +234,38 @@ export default function LoginScreen() {
                         : "eye-off-outline"
                     }
                     size={19}
-                    color="#777"
+                    color={COLORS.textSecondary}
                   />
                 </TouchableOpacity>
+
               </View>
 
-              {/* Forgot password */}
+              {/* =========================
+                  FORGOT PASSWORD
+              ========================= */}
+
               <TouchableOpacity
                 style={styles.forgotButton}
                 activeOpacity={0.7}
                 disabled={loading}
+                onPress={() =>
+                  router.push("/forgot-password")
+                }
               >
                 <Text style={styles.forgotText}>
                   Quên mật khẩu?
                 </Text>
               </TouchableOpacity>
 
-              {/* Login */}
+              {/* =========================
+                  LOGIN BUTTON
+              ========================= */}
+
               <TouchableOpacity
                 style={[
                   styles.loginButton,
-                  loading && styles.loginButtonDisabled,
+                  loading &&
+                    styles.loginButtonDisabled,
                 ]}
                 onPress={handleLogin}
                 activeOpacity={0.8}
@@ -226,15 +284,19 @@ export default function LoginScreen() {
                     <Ionicons
                       name="arrow-forward"
                       size={19}
-                      color="#fff"
+                      color={COLORS.white}
                       style={styles.arrow}
                     />
                   </>
                 )}
               </TouchableOpacity>
 
-              {/* Register */}
+              {/* =========================
+                  REGISTER
+              ========================= */}
+
               <View style={styles.registerContainer}>
+
                 <Text style={styles.registerText}>
                   Chưa có tài khoản?
                 </Text>
@@ -250,13 +312,28 @@ export default function LoginScreen() {
                     Đăng ký ngay
                   </Text>
                 </TouchableOpacity>
+
               </View>
+
             </View>
 
-            {/* Footer */}
-            <Text style={styles.footer}>
-              Dành riêng cho sinh viên Đại học Phan Thiết
-            </Text>
+            {/* =========================
+                FOOTER
+            ========================= */}
+
+            <View style={styles.footerContainer}>
+
+              <Ionicons
+                name="school-outline"
+                size={14}
+                color={COLORS.primary}
+              />
+
+              <Text style={styles.footer}>
+                Dành riêng cho sinh viên Đại học Phan Thiết
+              </Text>
+
+            </View>
 
           </View>
         </ScrollView>
@@ -266,9 +343,14 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+
+  // =========================
+  // CONTAINER
+  // =========================
+
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FB",
+    backgroundColor: COLORS.background,
   },
 
   keyboard: {
@@ -289,93 +371,162 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 
-  /* =========================
-     LOGO
-  ========================= */
+  // =========================
+  // LOGO
+  // =========================
 
   logoContainer: {
     alignItems: "center",
     marginBottom: isShortScreen ? 20 : 26,
   },
 
-  logo: {
-    width: isSmallScreen ? 64 : 70,
-    height: isSmallScreen ? 64 : 70,
-    borderRadius: isSmallScreen ? 19 : 21,
-    backgroundColor: "#2563EB",
-    justifyContent: "center",
+  logoWrapper: {
+    width: isSmallScreen ? 100 : 115,
+    height: isSmallScreen ? 100 : 115,
+
+    borderRadius: isSmallScreen ? 50 : 57.5,
+
+    backgroundColor: COLORS.white,
+
     alignItems: "center",
+    justifyContent: "center",
+
     marginBottom: 10,
-  },
-
-  appName: {
-    fontSize: isSmallScreen ? 25 : 28,
-    fontWeight: "800",
-    color: "#2563EB",
-  },
-
-  tagline: {
-    fontSize: isSmallScreen ? 11 : 12,
-    color: "#777",
-    marginTop: 5,
-    textAlign: "center",
-    paddingHorizontal: 10,
-  },
-
-  /* =========================
-     LOGIN CARD
-  ========================= */
-
-  card: {
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    paddingHorizontal: isSmallScreen ? 18 : 21,
-    paddingVertical: isShortScreen ? 18 : 21,
 
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
       height: 3,
     },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
+    shadowOpacity: 0.10,
+    shadowRadius: 7,
 
-    elevation: 3,
+    elevation: 4,
+  },
+
+  logoImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  appName: {
+    fontSize: isSmallScreen ? 26 : 30,
+    fontWeight: "900",
+    color: COLORS.primary,
+    letterSpacing: 0.3,
+  },
+
+  tagline: {
+    fontSize: isSmallScreen ? 11 : 12,
+    color: COLORS.textSecondary,
+    marginTop: 5,
+    textAlign: "center",
+    paddingHorizontal: 10,
+  },
+
+  // =========================
+  // BRAND LINE
+  // =========================
+
+  brandLine: {
+    flexDirection: "row",
+    height: 4,
+    width: isSmallScreen ? 95 : 110,
+    borderRadius: 10,
+    overflow: "hidden",
+    marginTop: 10,
+  },
+
+  brandLineBlue: {
+    flex: 2,
+    backgroundColor: COLORS.primary,
+  },
+
+  brandLineYellow: {
+    flex: 2,
+    backgroundColor: COLORS.yellow,
+  },
+
+  brandLineRed: {
+    flex: 1,
+    backgroundColor: COLORS.red,
+  },
+
+  // =========================
+  // LOGIN CARD
+  // =========================
+
+  card: {
+    width: "100%",
+
+    backgroundColor: COLORS.white,
+
+    borderRadius: 20,
+
+    paddingHorizontal:
+      isSmallScreen ? 18 : 21,
+
+    paddingVertical:
+      isShortScreen ? 18 : 21,
+
+    borderWidth: 1,
+    borderColor: "#F0F0F0",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+
+    elevation: 4,
   },
 
   title: {
     fontSize: isSmallScreen ? 22 : 24,
-    fontWeight: "700",
-    color: "#222",
+    fontWeight: "800",
+    color: COLORS.text,
   },
 
   description: {
     fontSize: isSmallScreen ? 11 : 12,
-    color: "#777",
+    color: COLORS.textSecondary,
+
     marginTop: 5,
-    marginBottom: isShortScreen ? 17 : 21,
+
+    marginBottom:
+      isShortScreen ? 17 : 21,
+
     lineHeight: 18,
   },
 
-  /* =========================
-     INPUT
-  ========================= */
+  // =========================
+  // INPUT
+  // =========================
 
   label: {
     fontSize: 12,
-    fontWeight: "600",
-    color: "#333",
+    fontWeight: "700",
+    color: COLORS.text,
+
     marginBottom: 6,
     marginTop: 10,
   },
 
   inputContainer: {
     width: "100%",
-    height: isSmallScreen ? 48 : 50,
+
+    height:
+      isSmallScreen ? 48 : 50,
+
     borderWidth: 1,
-    borderColor: "#E2E5EA",
-    borderRadius: 11,
+
+    borderColor: COLORS.border,
+
+    borderRadius: 12,
+
+    backgroundColor: "#FAFAFA",
 
     flexDirection: "row",
     alignItems: "center",
@@ -385,24 +536,31 @@ const styles = StyleSheet.create({
 
   input: {
     flex: 1,
+
     minWidth: 0,
+
     fontSize: 13,
-    color: "#222",
+
+    color: COLORS.text,
+
     marginLeft: 9,
+
     paddingVertical: 0,
   },
 
   eyeButton: {
     width: 30,
     height: 40,
+
     alignItems: "center",
     justifyContent: "center",
+
     marginLeft: 5,
   },
 
-  /* =========================
-     FORGOT PASSWORD
-  ========================= */
+  // =========================
+  // FORGOT PASSWORD
+  // =========================
 
   forgotButton: {
     alignSelf: "flex-end",
@@ -410,26 +568,47 @@ const styles = StyleSheet.create({
   },
 
   forgotText: {
-    color: "#2563EB",
+    color: COLORS.primary,
+
     fontSize: 12,
-    fontWeight: "500",
+
+    fontWeight: "600",
   },
 
-  /* =========================
-     LOGIN BUTTON
-  ========================= */
+  // =========================
+  // LOGIN BUTTON
+  // =========================
 
   loginButton: {
     width: "100%",
-    height: isSmallScreen ? 49 : 51,
-    borderRadius: 11,
-    backgroundColor: "#2563EB",
 
-    marginTop: isShortScreen ? 17 : 20,
+    height:
+      isSmallScreen ? 49 : 51,
+
+    borderRadius: 12,
+
+    backgroundColor: COLORS.primary,
+
+    marginTop:
+      isShortScreen ? 17 : 20,
 
     flexDirection: "row",
+
     alignItems: "center",
     justifyContent: "center",
+
+    shadowColor: COLORS.primary,
+
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+
+    shadowOpacity: 0.20,
+
+    shadowRadius: 7,
+
+    elevation: 4,
   },
 
   loginButtonDisabled: {
@@ -437,48 +616,70 @@ const styles = StyleSheet.create({
   },
 
   loginText: {
-    color: "#FFFFFF",
+    color: COLORS.white,
+
     fontSize: 14,
-    fontWeight: "700",
+
+    fontWeight: "800",
   },
 
   arrow: {
     marginLeft: 7,
   },
 
-  /* =========================
-     REGISTER
-  ========================= */
+  // =========================
+  // REGISTER
+  // =========================
 
   registerContainer: {
     flexDirection: "row",
+
     justifyContent: "center",
     alignItems: "center",
+
     marginTop: 18,
+
     flexWrap: "wrap",
   },
 
   registerText: {
-    color: "#777",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
 
   registerLink: {
-    color: "#2563EB",
+    color: COLORS.primary,
+
     fontSize: 12,
-    fontWeight: "700",
+
+    fontWeight: "800",
+
     marginLeft: 5,
   },
 
-  /* =========================
-     FOOTER
-  ========================= */
+  // =========================
+  // FOOTER
+  // =========================
+
+  footerContainer: {
+    flexDirection: "row",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginTop:
+      isShortScreen ? 16 : 20,
+
+    paddingHorizontal: 10,
+  },
 
   footer: {
     textAlign: "center",
-    color: "#999",
+
+    color: COLORS.textLight,
+
     fontSize: 10,
-    marginTop: isShortScreen ? 16 : 20,
-    paddingHorizontal: 10,
+
+    marginLeft: 5,
   },
 });

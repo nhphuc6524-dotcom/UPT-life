@@ -1,8 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useState } from "react";
+import * as ImagePicker from "expo-image-picker";
+import { Stack, router } from "expo-router";
+import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,382 +16,649 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { createPost } from "../services/api";
-import { getCurrentUserId } from "../services/auth";
-const MAX_LENGTH = 500;
+
+import { COLORS } from "../constants/colors";
+import { API_URL, createPost, uploadPostImages } from "../services/api";
+import { AuthUser, getCurrentUser, getCurrentUserId } from "../services/auth";
+
+const MAX_IMAGES = 10;
+const MAX_LENGTH = 2000;
+
+type SelectedImage = {
+  uri: string;
+  name?: string;
+  type?: string;
+};
 
 export default function CreatePostScreen() {
   const [content, setContent] = useState("");
-  const [privacy, setPrivacy] = useState<"public" | "friends">(
-    "public"
-  );
 
-  const handlePost = async () => {
-  const text = content.trim();
+  const [user, setUser] = useState<AuthUser | null>(null);
 
-  if (!text) {
-    Alert.alert(
-      "Chưa có nội dung",
-      "Vui lòng nhập nội dung bài viết."
-    );
-    return;
-  }
+  const [loadingUser, setLoadingUser] = useState(true);
 
-  try {
-    const userId = await getCurrentUserId();
+  const [posting, setPosting] = useState(false);
 
-    if (!userId) {
+  const [images, setImages] = useState<SelectedImage[]>([]);
+
+  // ============================================================
+  // LOAD USER
+  // ============================================================
+
+  useEffect(() => {
+    loadCurrentUser();
+  }, []);
+
+  const loadCurrentUser = async () => {
+    try {
+      const currentUser = await getCurrentUser();
+
+      setUser(currentUser);
+    } catch (error) {
+      console.error("LOAD CURRENT USER ERROR:", error);
+
       router.replace("/login");
+    } finally {
+      setLoadingUser(false);
+    }
+  };
+
+  // ============================================================
+  // PICK IMAGES
+  // ============================================================
+
+  const handlePickImages = async () => {
+    try {
+      if (posting) {
+        return;
+      }
+
+      if (images.length >= MAX_IMAGES) {
+        Alert.alert(
+          "Đã đạt giới hạn",
+          `Bạn chỉ có thể chọn tối đa ${MAX_IMAGES} ảnh cho một bài viết.`,
+        );
+
+        return;
+      }
+
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        Alert.alert(
+          "Cần quyền truy cập",
+          "Vui lòng cho phép UPT Life truy cập thư viện ảnh để chọn ảnh.",
+        );
+
+        return;
+      }
+
+      const remaining = MAX_IMAGES - images.length;
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: remaining,
+        quality: 0.8,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      const selectedImages: SelectedImage[] = result.assets.map((asset) => ({
+        uri: asset.uri,
+
+        name: asset.fileName || `post-${Date.now()}.jpg`,
+
+        type: asset.mimeType || "image/jpeg",
+      }));
+
+      setImages((current) => [...current, ...selectedImages]);
+    } catch (error) {
+      console.error("PICK IMAGES ERROR:", error);
+
+      Alert.alert("Lỗi", "Không thể chọn ảnh. Vui lòng thử lại.");
+    }
+  };
+
+  // ============================================================
+  // REMOVE IMAGE
+  // ============================================================
+
+  const handleRemoveImage = (index: number) => {
+    if (posting) {
       return;
     }
 
-    const post = await createPost(
-      {
-        content: text,
-        privacy:
-          privacy === "public"
-            ? "PUBLIC"
-            : "FRIENDS",
-      },
-      userId
+    setImages((current) =>
+      current.filter((_, imageIndex) => imageIndex !== index),
     );
+  };
 
-    Alert.alert(
-      "Đăng bài thành công 🎉",
-      "Bài viết của bạn đã được lưu.",
-      [
+  // ============================================================
+  // CREATE POST
+  // ============================================================
+
+  const handlePost = async () => {
+    const text = content.trim();
+
+    if (!text) {
+      Alert.alert("Chưa có nội dung", "Vui lòng nhập nội dung bài viết.");
+      return;
+    }
+
+    if (text.length > MAX_LENGTH) {
+      Alert.alert(
+        "Nội dung quá dài",
+        `Nội dung không được vượt quá ${MAX_LENGTH} ký tự.`,
+      );
+      return;
+    }
+
+    try {
+      setPosting(true);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
+
+      // ========================================================
+      // 1. TẠO BÀI VIẾT
+      // ========================================================
+
+      const post = await createPost(
         {
-          text: "OK",
-          onPress: () => router.back(),
+          content: text,
+          privacy: "PUBLIC",
         },
-      ]
-    );
+        userId,
+      );
 
-    console.log("Created post:", post);
-  } catch (error) {
-    console.error("Create post error:", error);
+      console.log("CREATED POST:", post);
 
-    Alert.alert(
-      "Đăng bài thất bại",
-      "Không thể kết nối đến máy chủ. Vui lòng thử lại."
-    );
-  }
-};
+      // ========================================================
+      // 2. UPLOAD ẢNH
+      // ========================================================
+
+      if (images.length > 0) {
+        try {
+          const uploadedImages = await uploadPostImages(post.id, images);
+
+          console.log("UPLOADED POST IMAGES:", uploadedImages);
+        } catch (imageError) {
+          console.error("UPLOAD POST IMAGES ERROR:", imageError);
+
+          /**
+           * Bài viết đã được tạo rồi.
+           * Vì vậy không báo "đăng bài thất bại",
+           * tránh người dùng bấm đăng lại gây duplicate post.
+           */
+          Alert.alert(
+            "Bài viết đã được đăng",
+            imageError instanceof Error
+              ? `Bài viết đã được tạo nhưng tải ảnh thất bại.\n\n${imageError.message}`
+              : "Bài viết đã được tạo nhưng một số ảnh không thể tải lên.",
+            [
+              {
+                text: "OK",
+                onPress: () => {
+                  setContent("");
+                  setImages([]);
+
+                  router.back();
+                },
+              },
+            ],
+          );
+
+          return;
+        }
+      }
+
+      // ========================================================
+      // 3. THÀNH CÔNG
+      // ========================================================
+
+      Alert.alert(
+        "Đăng bài thành công 🎉",
+        images.length > 0
+          ? `Bài viết cùng ${images.length} ảnh đã được đăng thành công.`
+          : "Bài viết của bạn đã được đăng thành công.",
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              setContent("");
+              setImages([]);
+
+              router.back();
+            },
+          },
+        ],
+      );
+    } catch (error) {
+      console.error("CREATE POST ERROR:", error);
+
+      Alert.alert(
+        "Đăng bài thất bại",
+        error instanceof Error
+          ? error.message
+          : "Không thể kết nối đến máy chủ. Vui lòng thử lại.",
+      );
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  // ============================================================
+  // COMPUTED
+  // ============================================================
 
   const remaining = MAX_LENGTH - content.length;
 
+  // Backend hiện chưa hỗ trợ bài chỉ có ảnh.
+  const canPost = content.trim().length > 0;
+
+  // ============================================================
+  // UI
+  // ============================================================
+
   return (
-    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView
-        style={styles.keyboard}
-        behavior={
-          Platform.OS === "ios" ? "padding" : undefined
-        }
-      >
-        {/* HEADER */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.7}
-            onPress={() => router.back()}
-          >
-            <Ionicons
-              name="arrow-back"
-              size={24}
-              color="#222"
-            />
-          </TouchableOpacity>
+    <>
+      <Stack.Screen
+        options={{
+          headerShown: false,
+        }}
+      />
 
-          <Text style={styles.headerTitle}>
-            Tạo bài viết
-          </Text>
-
-          <TouchableOpacity
-            style={[
-              styles.postButton,
-              !content.trim() && styles.postButtonDisabled,
-            ]}
-            activeOpacity={0.8}
-            onPress={handlePost}
-          >
-            <Text
-              style={[
-                styles.postButtonText,
-                !content.trim() &&
-                  styles.postButtonTextDisabled,
-              ]}
-            >
-              Đăng
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <KeyboardAvoidingView
+          style={styles.keyboard}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {/* USER */}
-          <View style={styles.userSection}>
-            <View style={styles.avatar}>
-              <Ionicons
-                name="person"
-                size={25}
-                color="#777"
+          {/* ================================================== */}
+          {/* HEADER */}
+          {/* ================================================== */}
+
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.backButton}
+              activeOpacity={0.7}
+              disabled={posting}
+              onPress={() => router.back()}
+            >
+              <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+            </TouchableOpacity>
+
+            <View style={styles.headerTitleBox}>
+              <Text style={styles.headerTitle}>Tạo bài viết</Text>
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.postButton,
+
+                (!canPost || posting) && styles.postButtonDisabled,
+              ]}
+              activeOpacity={0.8}
+              disabled={!canPost || posting}
+              onPress={handlePost}
+            >
+              {posting ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Text
+                  style={[
+                    styles.postButtonText,
+
+                    !canPost && styles.postButtonTextDisabled,
+                  ]}
+                >
+                  Đăng
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.content}
+          >
+            {/* ================================================== */}
+            {/* USER */}
+            {/* ================================================== */}
+
+            <View style={styles.userSection}>
+              <View style={styles.avatar}>
+                {user?.avatarUrl ? (
+                  <Image
+                    source={{
+                      uri: `${API_URL}${user.avatarUrl}`,
+                    }}
+                    style={styles.avatarImage}
+                  />
+                ) : (
+                  <Ionicons
+                    name="person"
+                    size={22}
+                    color={COLORS.textSecondary}
+                  />
+                )}
+              </View>
+
+              <View style={styles.userInfo}>
+                <Text style={styles.userName}>
+                  {loadingUser
+                    ? "Đang tải..."
+                    : user?.fullName || "Sinh viên UPT"}
+                </Text>
+
+                <Text style={styles.studentInfo}>
+                  {user?.studentId
+                    ? `${user.studentId}${user.major ? ` • ${user.major}` : ""}`
+                    : "Sinh viên UPT"}
+                </Text>
+              </View>
+            </View>
+
+            {/* ================================================== */}
+            {/* CONTENT */}
+            {/* ================================================== */}
+
+            <View style={styles.textCard}>
+              <TextInput
+                style={styles.input}
+                placeholder="Bạn đang nghĩ gì?"
+                placeholderTextColor={COLORS.textLight}
+                multiline
+                maxLength={MAX_LENGTH}
+                value={content}
+                onChangeText={setContent}
+                textAlignVertical="top"
+                editable={!posting}
+                autoFocus
               />
+
+              <View style={styles.inputFooter}>
+                <Text
+                  style={[
+                    styles.characterCount,
+
+                    remaining < 50 && styles.characterCountWarning,
+                  ]}
+                >
+                  {content.length}/{MAX_LENGTH}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.userInfo}>
-              <Text style={styles.userName}>
-                Nguyễn Hoàng Phúc
+            {/* ================================================== */}
+            {/* IMAGE */}
+            {/* ================================================== */}
+
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Hình ảnh</Text>
+
+              <Text style={styles.imageLimit}>
+                {images.length}/{MAX_IMAGES}
               </Text>
+            </View>
 
-              <Text style={styles.studentInfo}>
-                SV20220001 • Công nghệ thông tin
+            <View style={styles.imageCard}>
+              {images.length === 0 ? (
+                <TouchableOpacity
+                  style={styles.imagePicker}
+                  activeOpacity={0.75}
+                  disabled={posting}
+                  onPress={handlePickImages}
+                >
+                  <View style={styles.imagePickerIcon}>
+                    <Ionicons
+                      name="images-outline"
+                      size={28}
+                      color={COLORS.primary}
+                    />
+                  </View>
+
+                  <Text style={styles.imagePickerTitle}>Thêm hình ảnh</Text>
+
+                  <Text style={styles.imagePickerText}>
+                    Có thể chọn nhiều ảnh, tối đa {MAX_IMAGES} ảnh
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <>
+                  <View style={styles.imageGrid}>
+                    {images.map((image, index) => (
+                      <View
+                        key={`${image.uri}-${index}`}
+                        style={styles.imageItem}
+                      >
+                        <Image
+                          source={{
+                            uri: image.uri,
+                          }}
+                          style={styles.previewImage}
+                        />
+
+                        <TouchableOpacity
+                          style={styles.removeImageButton}
+                          activeOpacity={0.8}
+                          disabled={posting}
+                          onPress={() => handleRemoveImage(index)}
+                        >
+                          <Ionicons
+                            name="close"
+                            size={16}
+                            color={COLORS.white}
+                          />
+                        </TouchableOpacity>
+
+                        {index === 0 && (
+                          <View style={styles.mainImageBadge}>
+                            <Text style={styles.mainImageText}>Ảnh đầu</Text>
+                          </View>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+
+                  {images.length < MAX_IMAGES && (
+                    <TouchableOpacity
+                      style={styles.addMoreButton}
+                      activeOpacity={0.75}
+                      disabled={posting}
+                      onPress={handlePickImages}
+                    >
+                      <Ionicons name="add" size={20} color={COLORS.primary} />
+
+                      <Text style={styles.addMoreText}>Thêm ảnh</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+            </View>
+
+            {/* ================================================== */}
+            {/* INFO */}
+            {/* ================================================== */}
+
+            <View style={styles.infoBox}>
+              <Ionicons
+                name="information-circle-outline"
+                size={20}
+                color={COLORS.primary}
+              />
+
+              <Text style={styles.infoText}>
+                Hãy chia sẻ những nội dung tích cực, hữu ích và phù hợp với cộng
+                đồng sinh viên UPT.
               </Text>
             </View>
-          </View>
 
-          {/* PRIVACY */}
-          <TouchableOpacity
-            style={styles.privacyButton}
-            activeOpacity={0.7}
-            onPress={() => {
-              setPrivacy(
-                privacy === "public"
-                  ? "friends"
-                  : "public"
-              );
-            }}
-          >
-            <Ionicons
-              name={
-                privacy === "public"
-                  ? "globe-outline"
-                  : "people-outline"
-              }
-              size={17}
-              color="#555"
-            />
+            {/* ================================================== */}
+            {/* SUBMIT */}
+            {/* ================================================== */}
 
-            <Text style={styles.privacyText}>
-              {privacy === "public"
-                ? "Công khai"
-                : "Bạn bè"}
-            </Text>
+            <TouchableOpacity
+              style={[
+                styles.submitButton,
 
-            <Ionicons
-              name="chevron-down"
-              size={16}
-              color="#777"
-            />
-          </TouchableOpacity>
+                (!canPost || posting) && styles.submitButtonDisabled,
+              ]}
+              activeOpacity={0.8}
+              disabled={!canPost || posting}
+              onPress={handlePost}
+            >
+              {posting ? (
+                <>
+                  <ActivityIndicator size="small" color={COLORS.white} />
 
-          {/* TEXT INPUT */}
-          <TextInput
-            style={styles.input}
-            placeholder="Bạn đang nghĩ gì?"
-            placeholderTextColor="#9CA3AF"
-            multiline
-            maxLength={MAX_LENGTH}
-            value={content}
-            onChangeText={setContent}
-            textAlignVertical="top"
-            autoFocus
-          />
-
-          {/* CHARACTER COUNT */}
-          <Text
-            style={[
-              styles.characterCount,
-              remaining < 50 &&
-                styles.characterCountWarning,
-            ]}
-          >
-            {content.length}/{MAX_LENGTH}
-          </Text>
-
-          {/* ADD TO POST */}
-          <View style={styles.addSection}>
-            <Text style={styles.addTitle}>
-              Thêm vào bài viết
-            </Text>
-
-            <View style={styles.addOptions}>
-              {/* PHOTO */}
-              <TouchableOpacity
-                style={styles.addOption}
-                activeOpacity={0.7}
-                onPress={() =>
-                  Alert.alert(
-                    "Thêm ảnh",
-                    "Tính năng chọn ảnh sẽ được thêm ở bước tiếp theo."
-                  )
-                }
-              >
-                <View
-                  style={[
-                    styles.addIcon,
-                    styles.photoIcon,
-                  ]}
-                >
+                  <Text style={styles.submitText}>Đang đăng...</Text>
+                </>
+              ) : (
+                <>
                   <Ionicons
-                    name="image-outline"
-                    size={24}
-                    color="#16A34A"
+                    name="paper-plane-outline"
+                    size={20}
+                    color={COLORS.white}
                   />
-                </View>
 
-                <Text style={styles.addText}>
-                  Ảnh
-                </Text>
-              </TouchableOpacity>
+                  <Text style={styles.submitText}>Đăng bài viết</Text>
+                </>
+              )}
+            </TouchableOpacity>
 
-              {/* LOCATION */}
-              <TouchableOpacity
-                style={styles.addOption}
-                activeOpacity={0.7}
-                onPress={() =>
-                  Alert.alert(
-                    "Vị trí",
-                    "Tính năng thêm vị trí sẽ được phát triển sau."
-                  )
-                }
-              >
-                <View
-                  style={[
-                    styles.addIcon,
-                    styles.locationIcon,
-                  ]}
-                >
-                  <Ionicons
-                    name="location-outline"
-                    size={24}
-                    color="#EF4444"
-                  />
-                </View>
-
-                <Text style={styles.addText}>
-                  Vị trí
-                </Text>
-              </TouchableOpacity>
-
-              {/* EVENT */}
-              <TouchableOpacity
-                style={styles.addOption}
-                activeOpacity={0.7}
-                onPress={() =>
-                  Alert.alert(
-                    "Sự kiện",
-                    "Tính năng gắn sự kiện sẽ được phát triển sau."
-                  )
-                }
-              >
-                <View
-                  style={[
-                    styles.addIcon,
-                    styles.eventIcon,
-                  ]}
-                >
-                  <Ionicons
-                    name="calendar-outline"
-                    size={24}
-                    color="#2563EB"
-                  />
-                </View>
-
-                <Text style={styles.addText}>
-                  Sự kiện
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* INFO */}
-          <View style={styles.infoBox}>
-            <Ionicons
-              name="information-circle-outline"
-              size={20}
-              color="#2563EB"
-            />
-
-            <Text style={styles.infoText}>
-              Hãy chia sẻ những nội dung tích cực,
-              hữu ích và phù hợp với cộng đồng sinh
-              viên UPT.
-            </Text>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            <TouchableOpacity
+              style={styles.cancelButton}
+              activeOpacity={0.7}
+              disabled={posting}
+              onPress={() => router.back()}
+            >
+              <Text style={styles.cancelText}>Hủy</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </>
   );
 }
+
+// ============================================================
+// STYLES
+// ============================================================
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FB",
+    backgroundColor: COLORS.background,
   },
 
   keyboard: {
     flex: 1,
   },
 
+  // ============================================================
+  // HEADER
+  // ============================================================
+
   header: {
-    height: 60,
-    backgroundColor: "#fff",
+    height: 64,
+
+    backgroundColor: COLORS.white,
+
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
+
+    paddingHorizontal: 12,
+
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: COLORS.border,
+
+    shadowColor: "#000",
+
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+
+    elevation: 2,
   },
 
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+
+    borderRadius: 21,
+
+    backgroundColor: COLORS.primaryLight,
+
     alignItems: "center",
     justifyContent: "center",
   },
 
+  headerTitleBox: {
+    flex: 1,
+    alignItems: "center",
+  },
+
   headerTitle: {
     fontSize: 17,
-    fontWeight: "700",
-    color: "#222",
+    fontWeight: "800",
+    color: COLORS.text,
   },
 
   postButton: {
     minWidth: 62,
     height: 36,
+
     paddingHorizontal: 15,
+
     borderRadius: 18,
-    backgroundColor: "#2563EB",
+
+    backgroundColor: COLORS.primary,
+
     alignItems: "center",
     justifyContent: "center",
   },
 
   postButtonDisabled: {
-    backgroundColor: "#E5E7EB",
+    backgroundColor: COLORS.border,
   },
 
   postButtonText: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: "700",
   },
 
   postButtonTextDisabled: {
-    color: "#9CA3AF",
+    color: COLORS.textLight,
   },
 
+  // ============================================================
+  // CONTENT
+  // ============================================================
+
   content: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
     paddingBottom: 40,
   },
 
-  /* USER */
+  // ============================================================
+  // USER
+  // ============================================================
 
   userSection: {
     flexDirection: "row",
@@ -398,11 +668,23 @@ const styles = StyleSheet.create({
   avatar: {
     width: 48,
     height: 48,
+
     borderRadius: 24,
-    backgroundColor: "#E5E7EB",
+
+    backgroundColor: COLORS.border,
+
     alignItems: "center",
     justifyContent: "center",
+
     marginRight: 12,
+
+    overflow: "hidden",
+  },
+
+  avatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
   },
 
   userInfo: {
@@ -412,128 +694,335 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#222",
+    color: COLORS.text,
   },
 
   studentInfo: {
     fontSize: 11,
-    color: "#888",
+
+    color: COLORS.textSecondary,
+
     marginTop: 4,
   },
 
-  /* PRIVACY */
+  // ============================================================
+  // TEXT
+  // ============================================================
 
-  privacyButton: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#E5E7EB",
-    borderRadius: 15,
-    paddingHorizontal: 10,
-    height: 30,
-    marginTop: 12,
+  textCard: {
+    backgroundColor: COLORS.white,
+
+    borderRadius: 18,
+
+    padding: 16,
+
+    marginTop: 14,
+
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
+    shadowColor: "#000",
+
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+
+    elevation: 1,
   },
-
-  privacyText: {
-    fontSize: 12,
-    color: "#555",
-    marginHorizontal: 5,
-    fontWeight: "600",
-  },
-
-  /* INPUT */
 
   input: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    minHeight: 180,
-    marginTop: 16,
-    padding: 16,
+    minHeight: 170,
+
+    padding: 0,
+
     fontSize: 16,
     lineHeight: 24,
-    color: "#222",
+
+    color: COLORS.text,
+  },
+
+  inputFooter: {
+    alignItems: "flex-end",
+
+    borderTopWidth: 1,
+    borderTopColor: "#F0F1F3",
+
+    paddingTop: 8,
   },
 
   characterCount: {
-    textAlign: "right",
     fontSize: 11,
-    color: "#9CA3AF",
-    marginTop: 7,
+
+    color: COLORS.textLight,
   },
 
   characterCountWarning: {
-    color: "#EF4444",
+    color: COLORS.red,
   },
 
-  /* ADD */
+  // ============================================================
+  // IMAGE
+  // ============================================================
 
-  addSection: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 16,
-    marginTop: 18,
-  },
-
-  addTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#333",
-    marginBottom: 14,
-  },
-
-  addOptions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-
-  addOption: {
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    width: "31%",
+    justifyContent: "space-between",
+
+    marginTop: 20,
+    marginBottom: 10,
   },
 
-  addIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: COLORS.text,
+  },
+
+  imageLimit: {
+    fontSize: 11,
+
+    color: COLORS.textSecondary,
+  },
+
+  imageCard: {
+    backgroundColor: COLORS.white,
+
+    borderRadius: 18,
+
+    padding: 14,
+
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
+    shadowColor: "#000",
+
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+
+    elevation: 1,
+  },
+
+  imagePicker: {
+    minHeight: 150,
+
+    borderRadius: 14,
+
+    borderWidth: 1.5,
+    borderColor: "#C7D2FE",
+    borderStyle: "dashed",
+
+    backgroundColor: COLORS.primaryLight,
+
     alignItems: "center",
     justifyContent: "center",
   },
 
-  photoIcon: {
-    backgroundColor: "#DCFCE7",
+  imagePickerIcon: {
+    width: 55,
+    height: 55,
+
+    borderRadius: 18,
+
+    backgroundColor: COLORS.white,
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginBottom: 9,
   },
 
-  locationIcon: {
-    backgroundColor: "#FEE2E2",
+  imagePickerTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: COLORS.primary,
   },
 
-  eventIcon: {
-    backgroundColor: "#DBEAFE",
+  imagePickerText: {
+    fontSize: 11,
+
+    color: COLORS.textSecondary,
+
+    marginTop: 4,
   },
 
-  addText: {
+  imageGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+
+    gap: 8,
+  },
+
+  imageItem: {
+    width: "31.8%",
+    aspectRatio: 1,
+
+    borderRadius: 13,
+
+    overflow: "hidden",
+
+    backgroundColor: "#F1F3F5",
+
+    position: "relative",
+  },
+
+  previewImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  removeImageButton: {
+    position: "absolute",
+
+    top: 6,
+    right: 6,
+
+    width: 27,
+    height: 27,
+
+    borderRadius: 14,
+
+    backgroundColor: "rgba(0,0,0,0.65)",
+
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  mainImageBadge: {
+    position: "absolute",
+
+    left: 6,
+    bottom: 6,
+
+    backgroundColor: COLORS.primary,
+
+    borderRadius: 7,
+
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+  },
+
+  mainImageText: {
+    color: COLORS.white,
+
+    fontSize: 9,
+    fontWeight: "700",
+  },
+
+  addMoreButton: {
+    height: 43,
+
+    borderRadius: 11,
+
+    backgroundColor: COLORS.primaryLight,
+
+    marginTop: 10,
+
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  addMoreText: {
+    marginLeft: 6,
+
     fontSize: 12,
-    color: "#555",
-    marginLeft: 7,
-    fontWeight: "600",
+    fontWeight: "700",
+
+    color: COLORS.primary,
   },
 
-  /* INFO */
+  // ============================================================
+  // INFO
+  // ============================================================
 
   infoBox: {
     flexDirection: "row",
+
     backgroundColor: "#EFF6FF",
+
     borderRadius: 12,
+
     padding: 13,
+
     marginTop: 18,
   },
 
   infoText: {
     flex: 1,
+
     fontSize: 12,
-    color: "#4B5563",
+
+    color: COLORS.textSecondary,
+
     lineHeight: 18,
+
     marginLeft: 8,
+  },
+
+  // ============================================================
+  // SUBMIT
+  // ============================================================
+
+  submitButton: {
+    height: 51,
+
+    borderRadius: 14,
+
+    backgroundColor: COLORS.primary,
+
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    gap: 8,
+
+    marginTop: 20,
+
+    shadowColor: COLORS.primary,
+
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+
+    shadowOpacity: 0.2,
+    shadowRadius: 7,
+
+    elevation: 3,
+  },
+
+  submitButtonDisabled: {
+    opacity: 0.55,
+  },
+
+  submitText: {
+    color: COLORS.white,
+
+    fontSize: 14,
+    fontWeight: "800",
+  },
+
+  cancelButton: {
+    height: 48,
+
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  cancelText: {
+    color: COLORS.textSecondary,
+
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

@@ -1,306 +1,792 @@
+import { File } from "expo-file-system";
+import { fetch as expoFetch } from "expo/fetch";
+const API_HOST = "192.168.1.24";
+const API_PORT = 3000;
 
-  const API_HOST = "192.168.14.115";
-  const API_PORT = 3000;
+export const API_URL = `http://${API_HOST}:${API_PORT}`;
 
-  export const API_URL = `http://${API_HOST}:${API_PORT}`;
+// ============================================================
+// STUDENTS
+// ============================================================
 
-  // ============================================================
-  // STUDENTS
-  // ============================================================
+export type Student = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  email: string;
+  major: string | null;
+  className: string | null;
+  phone: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  isOnline: boolean;
+  createdAt: string;
+};
 
-  export type Student = {
-    id: number;
-    fullName: string;
-    studentId: string;
-    email: string;
-    major: string | null;
-    className: string | null;
-    phone: string | null;
-    bio: string | null;
-    avatarUrl: string | null;
-    isOnline: boolean;
-    createdAt: string;
-  };
+type StudentsResponse = {
+  success: boolean;
+  count: number;
+  data: Student[];
+};
 
-  type StudentsResponse = {
-    success: boolean;
-    count: number;
-    data: Student[];
-  };
+export async function getStudents(search = "", major = ""): Promise<Student[]> {
+  const params = new URLSearchParams();
 
-  export async function getStudents(
-    search = "",
-    major = ""
-  ): Promise<Student[]> {
-    const params = new URLSearchParams();
-
-    if (search.trim()) {
-      params.append("search", search.trim());
-    }
-
-    if (major.trim()) {
-      params.append("major", major.trim());
-    }
-
-    const query = params.toString();
-
-    const url = query
-      ? `${API_URL}/api/students?${query}`
-      : `${API_URL}/api/students`;
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error(`API Error: ${response.status}`);
-    }
-
-    const result: StudentsResponse = await response.json();
-
-    if (!result.success) {
-      throw new Error(
-        "Không thể lấy danh sách sinh viên."
-      );
-    }
-
-    return result.data;
+  if (search.trim()) {
+    params.append("search", search.trim());
   }
 
-  // ============================================================
+  if (major.trim()) {
+    params.append("major", major.trim());
+  }
+
+  const query = params.toString();
+
+  const url = query
+    ? `${API_URL}/api/students?${query}`
+    : `${API_URL}/api/students`;
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`API Error: ${response.status}`);
+  }
+
+  const result: StudentsResponse = await response.json();
+
+  if (!result.success) {
+    throw new Error("Không thể lấy danh sách sinh viên.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
 // STUDENT DETAIL
 // ============================================================
 
 export type StudentDetail = {
-    id: number;
-    fullName: string;
-    studentId: string;
-    email: string;
+  id: number;
+  fullName: string;
+  studentId: string;
+  email: string;
 
-    // Thông tin học tập
-    major: string | null;
-    className: string | null;
-    cohort: string | null;
-    educationType: string | null;
+  // Thông tin học tập
+  major: string | null;
+  className: string | null;
+  cohort: string | null;
+  educationType: string | null;
 
-    // Liên hệ
-    phone: string | null;
+  // Liên hệ
+  phone: string | null;
 
-    // Hồ sơ
-    bio: string | null;
-    avatarUrl: string | null;
-    isOnline: boolean;
+  // Hồ sơ
+  bio: string | null;
+  avatarUrl: string | null;
+  isOnline: boolean;
 
-    // Thông tin cá nhân
-    address: string | null;
-    birthDate: string | null;
-    placeOfBirth: string | null;
+  // Thông tin cá nhân
+  address: string | null;
+  birthDate: string | null;
+  placeOfBirth: string | null;
 
-    createdAt: string;
-  };
+  createdAt: string;
+};
 
-  export async function getStudentById(
-    studentId: number
-  ): Promise<StudentDetail> {
-    const response = await fetch(
-      `${API_URL}/api/students/${studentId}`
+export async function getStudentById(
+  studentId: number,
+): Promise<StudentDetail> {
+  const response = await fetch(`${API_URL}/api/students/${studentId}`);
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message ||
+        `Không thể lấy thông tin sinh viên. API Error: ${response.status}`,
     );
+  }
 
-    const result = await response.json();
+  return result.data;
+}
 
-    if (!response.ok || !result.success) {
+// ============================================================
+// POSTS
+// ============================================================
+
+export type PostAuthor = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  major: string | null;
+  className: string | null;
+  avatarUrl: string | null;
+  isOnline: boolean;
+};
+
+export type PostImage = {
+  id: number;
+  imageUrl: string;
+  createdAt: string;
+};
+
+export type Post = {
+  id: number;
+
+  content: string;
+
+  privacy: "PUBLIC" | "FRIENDS";
+
+  // false = bài thường
+  // true = Confession
+  isAnonymous: boolean;
+
+  // null = bài thường
+  // 1, 2, 3... = #cfs1, #cfs2, #cfs3...
+  confessionNumber: number | null;
+
+  author: PostAuthor;
+
+  images: PostImage[];
+
+  likes: number;
+  comments: number;
+
+  liked: boolean;
+
+  createdAt: string;
+  updatedAt: string;
+};
+
+type PostsResponse = {
+  success: boolean;
+  message?: string;
+  count: number;
+  data: Post[];
+};
+
+// ============================================================
+// GET NORMAL POSTS
+// Trang chủ chỉ lấy bài viết thường
+// ============================================================
+
+export async function getPosts(userId: number): Promise<Post[]> {
+  const response = await fetch(`${API_URL}/api/posts?userId=${userId}`);
+
+  const result: PostsResponse = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message ||
+        `Không thể lấy danh sách bài viết. API Error: ${response.status}`,
+    );
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// GET CONFESSIONS
+// Chỉ dùng cho confession.tsx
+// ============================================================
+
+export async function getConfessions(userId: number): Promise<Post[]> {
+  const response = await fetch(
+    `${API_URL}/api/posts/confessions?userId=${userId}`,
+  );
+
+  const result: PostsResponse = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message ||
+        `Không thể lấy danh sách Confession. API Error: ${response.status}`,
+    );
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// POST DETAIL
+// ============================================================
+
+export type PostDetail = {
+  id: number;
+  content: string;
+  privacy: "PUBLIC" | "FRIENDS";
+  isAnonymous: boolean;
+  confessionNumber: number | null;
+
+  author: PostAuthor;
+  images: PostImage[];
+
+  likes: number;
+  liked: boolean;
+
+  comments: number;
+  commentList: PostComment[];
+
+  canDelete: boolean;
+
+  createdAt: string;
+  updatedAt: string;
+};
+
+// ============================================================
+// GET POST DETAIL
+// Dùng cho cả bài thường và Confession
+// ============================================================
+
+export async function getPost(
+  postId: number,
+  userId: number,
+): Promise<PostDetail> {
+  const response = await fetch(
+    `${API_URL}/api/posts/${postId}?userId=${userId}`,
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lấy bài viết.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// DELETE POST
+// ============================================================
+
+export async function deletePost(postId: number, userId: number) {
+  const response = await fetch(`${API_URL}/api/posts/${postId}`, {
+    method: "DELETE",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      userId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể xóa bài viết.");
+  }
+
+  return result;
+}
+// ============================================================
+// CREATE NORMAL POST
+// Chỉ tạo bài viết thường
+// ============================================================
+
+export type CreatePostData = {
+  content: string;
+
+  privacy?: "PUBLIC" | "FRIENDS";
+};
+
+export async function createPost(
+  data: CreatePostData,
+  authorId: number,
+): Promise<Post> {
+  const response = await fetch(`${API_URL}/api/posts`, {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      content: data.content,
+
+      privacy: data.privacy || "PUBLIC",
+
+      authorId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tạo bài viết.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// UPLOAD POST IMAGES
+// ============================================================
+
+export type UploadPostImage = {
+  uri: string;
+  name?: string;
+  type?: string;
+};
+
+export async function uploadPostImages(
+  postId: number,
+  images: UploadPostImage[],
+): Promise<PostImage[]> {
+  if (!Number.isInteger(postId) || postId <= 0) {
+    throw new Error("ID bài viết không hợp lệ.");
+  }
+
+  if (images.length === 0) {
+    return [];
+  }
+
+  if (images.length > 10) {
+    throw new Error("Một bài viết chỉ được tải tối đa 10 ảnh.");
+  }
+
+  try {
+    const formData = new FormData();
+
+    // ========================================================
+    // ADD FILES
+    // ========================================================
+
+    for (let index = 0; index < images.length; index++) {
+      const image = images[index];
+
+      // Expo File nhận trực tiếp URI từ ImagePicker
+      const file = new File(image.uri);
+
+      if (!file.exists) {
+        throw new Error(`Không tìm thấy ảnh số ${index + 1} trên thiết bị.`);
+      }
+
+      console.log(`POST IMAGE ${index + 1}:`, {
+        uri: file.uri,
+
+        name: file.name,
+
+        type: file.type,
+
+        size: file.size,
+      });
+
+      /**
+       * QUAN TRỌNG
+       *
+       * File của expo-file-system implements Blob,
+       * nên expo/fetch hiểu được trực tiếp.
+       *
+       * Backend Multer:
+       * upload.array("images", 10)
+       *
+       * => field bắt buộc là "images"
+       */
+      formData.append("images", file);
+    }
+
+    // ========================================================
+    // SEND REQUEST
+    // ========================================================
+
+    const response = await expoFetch(`${API_URL}/api/posts/${postId}/images`, {
+      method: "POST",
+
+      /**
+       * KHÔNG thêm Content-Type.
+       *
+       * expoFetch tự tạo:
+       * multipart/form-data; boundary=...
+       */
+      body: formData,
+    });
+
+    // ========================================================
+    // RESPONSE
+    // ========================================================
+
+    const responseText = await response.text();
+
+    console.log("UPLOAD POST IMAGES STATUS:", response.status);
+
+    console.log("UPLOAD POST IMAGES RESPONSE:", responseText);
+
+    let result: any;
+
+    try {
+      result = JSON.parse(responseText);
+    } catch {
       throw new Error(
-        result.message ||
-          `Không thể lấy thông tin sinh viên. API Error: ${response.status}`
+        `Server không trả JSON. Status: ${
+          response.status
+        }. Response: ${responseText.slice(0, 300)}`,
       );
     }
 
-    return result.data;
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Không thể tải ảnh bài viết.");
+    }
+
+    return Array.isArray(result.data) ? result.data : [];
+  } catch (error) {
+    console.error("UPLOAD POST IMAGES ERROR:", error);
+
+    throw error;
+  }
+}
+
+// ============================================================
+// CREATE CONFESSION
+// Chỉ dùng cho confession.tsx
+// Backend sẽ tự:
+// isAnonymous = true
+// privacy = PUBLIC
+// confessionNumber = tự tăng
+// ============================================================
+
+export async function createConfession(
+  content: string,
+  authorId: number,
+): Promise<Post> {
+  const response = await fetch(`${API_URL}/api/posts/confessions`, {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      content,
+      authorId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể đăng Confession.");
   }
 
-  // ============================================================
-  // POSTS
-  // ============================================================
+  return result.data;
+}
 
-  export type PostAuthor = {
-    id: number;
-    fullName: string;
-    studentId: string;
-    major: string | null;
-    className: string | null;
-    avatarUrl: string | null;
-    isOnline: boolean;
+// ============================================================
+// LIKE
+// Dùng cho cả bài thường và Confession
+// ============================================================
+
+export type LikeResponse = {
+  success: boolean;
+  message?: string;
+  liked: boolean;
+  likes: number;
+};
+
+export async function toggleLike(
+  postId: number,
+  userId: number,
+): Promise<{
+  liked: boolean;
+  likes: number;
+}> {
+  const response = await fetch(`${API_URL}/api/posts/${postId}/like`, {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      userId,
+    }),
+  });
+
+  const result: LikeResponse = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message ||
+        `Không thể thích bài viết. API Error: ${response.status}`,
+    );
+  }
+
+  return {
+    liked: result.liked,
+    likes: result.likes,
   };
+}
 
-  export type Post = {
-    id: number;
-    content: string;
-    privacy: "PUBLIC" | "FRIENDS";
-    author: PostAuthor;
-    likes: number;
+// ============================================================
+// COMMENTS
+// ============================================================
+
+export type CommentAuthor = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  avatarUrl: string | null;
+  isOnline: boolean;
+};
+
+export type PostComment = {
+  id: number;
+
+  content: string;
+
+  isAnonymous: boolean;
+
+  author: CommentAuthor;
+
+  postId: number;
+
+  // User hiện tại có quyền xóa comment không
+  canDelete: boolean;
+
+  createdAt: string;
+
+  updatedAt: string;
+};
+
+type CreateCommentResponse = {
+  success: boolean;
+  message: string;
+
+  data: PostComment & {
     comments: number;
-    liked: boolean;
-    createdAt: string;
-    updatedAt: string;
   };
+};
 
-  type PostsResponse = {
-    success: boolean;
-    message?: string;
-    count: number;
-    data: Post[];
-  };
+// ============================================================
+// CREATE COMMENT
+//
+// Bài thường:
+// isAnonymous dù gửi true thì backend cũng ép false.
+//
+// Confession:
+// có thể chọn bình luận thường hoặc ẩn danh.
+// ============================================================
 
-  export async function getPosts(
-    userId: number
-  ): Promise<Post[]> {
-    const response = await fetch(
-      `${API_URL}/api/posts?userId=${userId}`
-    );
-
-    const result: PostsResponse = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          `API Error: ${response.status}`
-      );
-    }
-
-    return result.data;
-  }
-
-  export async function getPost(
-    postId: number
-  ): Promise<{
-    id: number;
-    content: string;
-    privacy: "PUBLIC" | "FRIENDS";
-    author: PostAuthor;
-    likes: number;
+export async function createComment(
+  postId: number,
+  content: string,
+  userId: number,
+  isAnonymous: boolean = false,
+): Promise<
+  PostComment & {
     comments: number;
-    commentList: PostComment[];
-    createdAt: string;
-    updatedAt: string;
-  }> {
-    const response = await fetch(
-      `${API_URL}/api/posts/${postId}`
-    );
+  }
+> {
+  const response = await fetch(`${API_URL}/api/posts/${postId}/comments`, {
+    method: "POST",
 
-    if (!response.ok) {
-      throw new Error(
-        `API Error: ${response.status}`
-      );
-    }
+    headers: {
+      "Content-Type": "application/json",
+    },
 
-    const result = await response.json();
+    body: JSON.stringify({
+      content,
+      userId,
+      isAnonymous,
+    }),
+  });
 
-    if (!result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể lấy chi tiết bài viết."
-      );
-    }
+  const result: CreateCommentResponse = await response.json();
 
-    return result.data;
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể gửi bình luận.");
   }
 
-  // ============================================================
-  // CREATE POST
-  // ============================================================
+  return result.data;
+}
 
-  export type CreatePostData = {
-    content: string;
-    privacy?: "PUBLIC" | "FRIENDS";
-  };
+// ============================================================
+// DELETE COMMENT
+// ============================================================
 
-  export async function createPost(
-    data: CreatePostData,
-    authorId: number
-  ): Promise<Post> {
-    const response = await fetch(
-      `${API_URL}/api/posts`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content: data.content,
-          privacy: data.privacy || "PUBLIC",
-          authorId,
-        }),
-      }
-    );
+export async function deleteComment(
+  postId: number,
+  commentId: number,
+  userId: number,
+): Promise<{
+  id: number;
+  comments: number;
+}> {
+  const response = await fetch(
+    `${API_URL}/api/posts/${postId}/comments/${commentId}`,
+    {
+      method: "DELETE",
 
-    if (!response.ok) {
-      throw new Error(
-        `API Error: ${response.status}`
-      );
-    }
+      headers: {
+        "Content-Type": "application/json",
+      },
 
-    const result = await response.json();
+      body: JSON.stringify({
+        userId,
+      }),
+    },
+  );
 
-    if (!result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể tạo bài viết."
-      );
-    }
+  const result = await response.json();
 
-    return result.data;
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể xóa bình luận.");
   }
 
-  // ============================================================
-  // LIKE
-  // ============================================================
+  return result.data;
+}
 
-  export type LikeResponse = {
-    success: boolean;
-    message?: string;
-    liked: boolean;
-    likes: number;
-  };
+// ============================================================
+// CONNECTIONS
+// ============================================================
 
-  export async function toggleLike(
-    postId: number,
-    userId: number
-  ): Promise<{
-    liked: boolean;
-    likes: number;
-  }> {
-    const response = await fetch(
-      `${API_URL}/api/posts/${postId}/like`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-        }),
-      }
-    );
+export type ConnectionStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "BLOCKED";
 
-    const result: LikeResponse =
-      await response.json();
+export type ConnectionUser = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  major: string | null;
+  className: string | null;
+  avatarUrl: string | null;
+  isOnline: boolean;
+};
 
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          `API Error: ${response.status}`
-      );
-    }
+export type Connection = {
+  id: number;
 
-    return {
-      liked: result.liked,
-      likes: result.likes,
-    };
+  // Người gửi lời mời
+  senderId: number;
+
+  // Người nhận lời mời
+  receiverId: number;
+
+  status: ConnectionStatus;
+
+  createdAt: string;
+
+  // Người còn lại trong mối quan hệ
+  user: ConnectionUser;
+};
+
+type ConnectionsResponse = {
+  success: boolean;
+  count: number;
+  data: Connection[];
+};
+
+export async function getConnections(userId: number): Promise<Connection[]> {
+  const response = await fetch(`${API_URL}/api/connections?userId=${userId}`);
+
+  if (!response.ok) {
+    throw new Error(`API Error: ${response.status}`);
   }
 
-  // ============================================================
-  // COMMENTS
-  // ============================================================
+  const result: ConnectionsResponse = await response.json();
 
-  export type CommentAuthor = {
+  if (!result.success) {
+    throw new Error("Không thể lấy danh sách kết nối.");
+  }
+
+  return result.data;
+}
+
+export async function sendConnection(receiverId: number, senderId: number) {
+  const response = await fetch(`${API_URL}/api/connections`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      senderId,
+      receiverId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể gửi lời mời kết nối.");
+  }
+
+  return result.data;
+}
+
+export async function updateConnection(
+  connectionId: number,
+  status: "ACCEPTED" | "REJECTED",
+  userId: number,
+) {
+  const response = await fetch(`${API_URL}/api/connections/${connectionId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      userId,
+      status,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể cập nhật lời mời.");
+  }
+
+  return result.data;
+}
+
+export async function deleteConnection(connectionId: number, userId: number) {
+  const response = await fetch(`${API_URL}/api/connections/${connectionId}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      userId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể xóa kết nối.");
+  }
+
+  return result;
+}
+
+// ============================================================
+// MESSAGES
+// ============================================================
+
+export type MessageSender = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  avatarUrl: string | null;
+  isOnline: boolean;
+};
+
+export type MessageImage = {
+  id: number;
+  imageUrl: string;
+  messageId: number;
+  createdAt: string;
+};
+
+export type ChatMessage = {
+  id: number;
+
+  content: string;
+
+  conversationId: number;
+
+  senderId: number;
+
+  sender: {
     id: number;
     fullName: string;
     studentId: string;
@@ -308,461 +794,216 @@ export type StudentDetail = {
     isOnline: boolean;
   };
 
-  export type PostComment = {
+  images: MessageImage[];
+
+  isRead: boolean;
+
+  createdAt: string;
+};
+
+export type ConversationMember = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  major: string | null;
+  className: string | null;
+  avatarUrl: string | null;
+  isOnline: boolean;
+
+  // Quyền trong nhóm
+  isOwner?: boolean;
+  isAdmin?: boolean;
+  isMuted?: boolean;
+};
+
+export type Conversation = {
+  id: number;
+  name: string;
+  isGroup: boolean;
+
+  // Avatar của nhóm
+  avatarUrl?: string | null;
+
+  // Trạng thái tắt thông báo của user hiện tại
+  isMuted?: boolean;
+
+  members: ConversationMember[];
+
+  lastMessage: {
     id: number;
     content: string;
-    postId: number;
-    author: CommentAuthor;
-    createdAt: string;
-    updatedAt: string;
-  };
-
-  type CreateCommentResponse = {
-    success: boolean;
-    message: string;
-    data: PostComment & {
-      comments: number;
-    };
-  };
-
-  export async function createComment(
-    postId: number,
-    content: string,
-    userId: number
-  ): Promise<PostComment & { comments: number }> {
-    const response = await fetch(
-      `${API_URL}/api/posts/${postId}/comments`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-          content,
-        }),
-      }
-    );
-
-    const result: CreateCommentResponse =
-      await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          `API Error: ${response.status}`
-      );
-    }
-
-    return result.data;
-  }
-
-  // ============================================================
-  // CONNECTIONS
-  // ============================================================
-
-  export type ConnectionStatus =
-    | "PENDING"
-    | "ACCEPTED"
-    | "REJECTED"
-    | "BLOCKED";
-
-  export type ConnectionUser = {
-    id: number;
-    fullName: string;
-    studentId: string;
-    major: string | null;
-    className: string | null;
-    avatarUrl: string | null;
-    isOnline: boolean;
-  };
-
-  export type Connection = {
-    id: number;
-
-    // Người gửi lời mời
     senderId: number;
-
-    // Người nhận lời mời
-    receiverId: number;
-
-    status: ConnectionStatus;
-
-    createdAt: string;
-
-    // Người còn lại trong mối quan hệ
-    user: ConnectionUser;
-  };
-
-  type ConnectionsResponse = {
-    success: boolean;
-    count: number;
-    data: Connection[];
-  };
-
-  export async function getConnections(
-    userId: number
-  ): Promise<Connection[]> {
-    const response = await fetch(
-      `${API_URL}/api/connections?userId=${userId}`
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        `API Error: ${response.status}`
-      );
-    }
-
-    const result: ConnectionsResponse =
-      await response.json();
-
-    if (!result.success) {
-      throw new Error(
-        "Không thể lấy danh sách kết nối."
-      );
-    }
-
-    return result.data;
-  }
-
-  export async function sendConnection(
-    receiverId: number,
-    senderId: number
-  ) {
-    const response = await fetch(
-      `${API_URL}/api/connections`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          senderId,
-          receiverId,
-        }),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể gửi lời mời kết nối."
-      );
-    }
-
-    return result.data;
-  }
-
-  export async function updateConnection(
-    connectionId: number,
-    status: "ACCEPTED" | "REJECTED",
-    userId: number
-  ) {
-    const response = await fetch(
-      `${API_URL}/api/connections/${connectionId}`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-          status,
-        }),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể cập nhật lời mời."
-      );
-    }
-
-    return result.data;
-  }
-
-  export async function deleteConnection(
-    connectionId: number,
-    userId: number
-  ) {
-    const response = await fetch(
-      `${API_URL}/api/connections/${connectionId}`,
-      {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-        }),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể xóa kết nối."
-      );
-    }
-
-    return result;
-  }
-
-  // ============================================================
-  // MESSAGES
-  // ============================================================
-
-  export type MessageSender = {
-    id: number;
-    fullName: string;
-    studentId: string;
-    avatarUrl: string | null;
-    isOnline: boolean;
-  };
-
-  export type ChatMessage = {
-    id: number;
-    content: string;
-    conversationId: number;
-    senderId: number;
-    sender: MessageSender;
+    senderName: string;
     isRead: boolean;
     createdAt: string;
-  };
+  } | null;
 
-  export type ConversationMember = {
-    id: number;
-    fullName: string;
-    studentId: string;
-    major: string | null;
-    className: string | null;
-    avatarUrl: string | null;
-    isOnline: boolean;
-  };
+  unread: number;
 
-  export type Conversation = {
-    id: number;
-    name: string;
-    isGroup: boolean;
-    members: ConversationMember[];
-    lastMessage: {
-      id: number;
-      content: string;
-      senderId: number;
-      senderName: string;
-      isRead: boolean;
-      createdAt: string;
-    } | null;
-    unread: number;
-    createdAt: string;
-    updatedAt: string;
-  };
+  createdAt: string;
+  updatedAt: string;
+};
 
-  type ConversationsResponse = {
-    success: boolean;
-    count: number;
-    data: Conversation[];
-  };
+type ConversationsResponse = {
+  success: boolean;
+  count: number;
+  data: Conversation[];
+};
 
-  type MessagesResponse = {
-    success: boolean;
-    message?: string;
-    count: number;
-    data: ChatMessage[];
-  };
+type MessagesResponse = {
+  success: boolean;
+  message?: string;
+  count: number;
+  data: ChatMessage[];
+};
 
-  // ============================================================
-  // CONVERSATIONS
-  // ============================================================
+// ============================================================
+// CONVERSATIONS
+// ============================================================
 
-  export async function getConversations(
-    userId: number
-  ): Promise<Conversation[]> {
-    const response = await fetch(
-      `${API_URL}/api/conversations?userId=${userId}`
-    );
+export async function getConversations(
+  userId: number,
+): Promise<Conversation[]> {
+  const response = await fetch(`${API_URL}/api/conversations?userId=${userId}`);
 
-    if (!response.ok) {
-      throw new Error(
-        `API Error: ${response.status}`
-      );
-    }
-
-    const result: ConversationsResponse =
-      await response.json();
-
-    if (!result.success) {
-      throw new Error(
-        "Không thể lấy danh sách cuộc trò chuyện."
-      );
-    }
-
-    return result.data;
+  if (!response.ok) {
+    throw new Error(`API Error: ${response.status}`);
   }
 
-  export async function getConversation(
-    conversationId: number,
-    userId: number
-  ) {
-    const response = await fetch(
-      `${API_URL}/api/conversations/${conversationId}?userId=${userId}`
-    );
+  const result: ConversationsResponse = await response.json();
 
-    if (!response.ok) {
-      throw new Error(
-        `API Error: ${response.status}`
-      );
-    }
-
-    const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể lấy cuộc trò chuyện."
-      );
-    }
-
-    return result.data;
+  if (!result.success) {
+    throw new Error("Không thể lấy danh sách cuộc trò chuyện.");
   }
 
-  export async function getMessages(
-    conversationId: number,
-    userId: number
-  ): Promise<ChatMessage[]> {
-    const response = await fetch(
-      `${API_URL}/api/conversations/${conversationId}/messages?userId=${userId}`
-    );
+  return result.data;
+}
 
-    if (!response.ok) {
-      throw new Error(
-        `API Error: ${response.status}`
-      );
-    }
+export async function getConversation(conversationId: number, userId: number) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}?userId=${userId}`,
+  );
 
-    const result: MessagesResponse =
-      await response.json();
-
-    if (!result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể lấy danh sách tin nhắn."
-      );
-    }
-
-    return result.data;
+  if (!response.ok) {
+    throw new Error(`API Error: ${response.status}`);
   }
 
-  // ============================================================
-  // SEND MESSAGE
-  // ============================================================
+  const result = await response.json();
 
-  export async function sendMessage(
-    conversationId: number,
-    content: string,
-    senderId: number
-  ): Promise<ChatMessage> {
-    const response = await fetch(
-      `${API_URL}/api/conversations/${conversationId}/messages`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          senderId,
-          content,
-        }),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể gửi tin nhắn."
-      );
-    }
-
-    return result.data;
+  if (!result.success) {
+    throw new Error(result.message || "Không thể lấy cuộc trò chuyện.");
   }
 
-  // ============================================================
-  // MARK CONVERSATION AS READ
-  // ============================================================
+  return result.data;
+}
 
-  export async function markConversationAsRead(
-    conversationId: number,
-    userId: number
-  ) {
-    const response = await fetch(
-      `${API_URL}/api/conversations/${conversationId}/read`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-        }),
-      }
+export async function getMessages(
+  conversationId: number,
+  userId: number,
+): Promise<ChatMessage[]> {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/messages?userId=${userId}`,
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || `Không thể lấy tin nhắn. API Error: ${response.status}`,
     );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể đánh dấu tin nhắn đã đọc."
-      );
-    }
-
-    return result;
   }
 
-  // ============================================================
-  // CREATE CONVERSATION
-  // ============================================================
+  return Array.isArray(result.data) ? result.data : [];
+}
 
-  export async function createConversation(
-    receiverId: number,
-    userId: number
-  ) {
-    const response = await fetch(
-      `${API_URL}/api/conversations`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-          receiverId,
-        }),
-      }
-    );
+// ============================================================
+// SEND MESSAGE
+// ============================================================
 
-    const result = await response.json();
+export async function sendMessage(
+  conversationId: number,
+  content: string,
+  senderId: number,
+): Promise<ChatMessage> {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        senderId,
+        content,
+      }),
+    },
+  );
 
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message ||
-          "Không thể tạo cuộc trò chuyện."
-      );
-    }
+  const result = await response.json();
 
-    return result.data;
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể gửi tin nhắn.");
   }
 
-  // ======================================================
+  return result.data;
+}
+
+// ============================================================
+// MARK CONVERSATION AS READ
+// ============================================================
+
+export async function markConversationAsRead(
+  conversationId: number,
+  userId: number,
+) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/read`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể đánh dấu tin nhắn đã đọc.");
+  }
+
+  return result;
+}
+
+// ============================================================
+// CREATE CONVERSATION
+// ============================================================
+
+export async function createConversation(receiverId: number, userId: number) {
+  const response = await fetch(`${API_URL}/api/conversations`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      userId,
+      receiverId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tạo cuộc trò chuyện.");
+  }
+
+  return result.data;
+}
+
+// ======================================================
 // NOTIFICATIONS
 // ======================================================
 
@@ -799,19 +1040,14 @@ export type NotificationsResponse = {
 };
 
 export async function getNotifications(
-  userId: number
+  userId: number,
 ): Promise<NotificationsResponse> {
-  const response = await fetch(
-    `${API_URL}/api/notifications?userId=${userId}`
-  );
+  const response = await fetch(`${API_URL}/api/notifications?userId=${userId}`);
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(
-      result.message ||
-        "Không thể lấy danh sách thông báo."
-    );
+    throw new Error(result.message || "Không thể lấy danh sách thông báo.");
   }
 
   return {
@@ -822,7 +1058,7 @@ export async function getNotifications(
 
 export async function markNotificationAsRead(
   notificationId: number,
-  userId: number
+  userId: number,
 ) {
   const response = await fetch(
     `${API_URL}/api/notifications/${notificationId}/read`,
@@ -834,44 +1070,33 @@ export async function markNotificationAsRead(
       body: JSON.stringify({
         userId,
       }),
-    }
+    },
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(
-      result.message ||
-        "Không thể đánh dấu thông báo."
-    );
+    throw new Error(result.message || "Không thể đánh dấu thông báo.");
   }
 
   return result.data;
 }
 
-export async function markAllNotificationsAsRead(
-  userId: number
-) {
-  const response = await fetch(
-    `${API_URL}/api/notifications/read-all`,
-    {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId,
-      }),
-    }
-  );
+export async function markAllNotificationsAsRead(userId: number) {
+  const response = await fetch(`${API_URL}/api/notifications/read-all`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      userId,
+    }),
+  });
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(
-      result.message ||
-        "Không thể đánh dấu tất cả thông báo."
-    );
+    throw new Error(result.message || "Không thể đánh dấu tất cả thông báo.");
   }
 
   return result;
@@ -879,7 +1104,7 @@ export async function markAllNotificationsAsRead(
 
 export async function deleteNotification(
   notificationId: number,
-  userId: number
+  userId: number,
 ) {
   const response = await fetch(
     `${API_URL}/api/notifications/${notificationId}`,
@@ -891,16 +1116,13 @@ export async function deleteNotification(
       body: JSON.stringify({
         userId,
       }),
-    }
+    },
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(
-      result.message ||
-        "Không thể xóa thông báo."
-    );
+    throw new Error(result.message || "Không thể xóa thông báo.");
   }
 
   return result;
@@ -922,85 +1144,464 @@ export type UpdateProfileData = {
   cohort?: string;
 };
 
-export async function updateProfile(
-  data: UpdateProfileData,
-  token: string
-) {
-  const response = await fetch(
-    `${API_URL}/api/auth/me`,
-    {
-      method: "PUT",
+export async function updateProfile(data: UpdateProfileData, token: string) {
+  const response = await fetch(`${API_URL}/api/auth/me`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể cập nhật hồ sơ.");
+  }
+
+  return result.data;
+}
+
+export async function uploadAvatar(imageUri: string, token: string) {
+  try {
+    const filename = imageUri.split("/").pop() || `avatar-${Date.now()}.jpg`;
+
+    const extension = filename.split(".").pop()?.toLowerCase();
+
+    let mimeType = "image/jpeg";
+
+    if (extension === "png") {
+      mimeType = "image/png";
+    } else if (extension === "webp") {
+      mimeType = "image/webp";
+    }
+
+    const imageResponse = await fetch(imageUri);
+
+    if (!imageResponse.ok) {
+      throw new Error("Không thể đọc file ảnh từ thiết bị.");
+    }
+
+    const imageBlob = await imageResponse.blob();
+
+    const formData = new FormData();
+
+    formData.append("avatar", imageBlob, filename);
+
+    const response = await fetch(`${API_URL}/api/avatar`, {
+      method: "POST",
       headers: {
-        "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(data),
+      body: formData,
+    });
+
+    // Đọc response dưới dạng text trước
+    // để biết chính xác server trả về gì.
+    const responseText = await response.text();
+
+    console.log("AVATAR RESPONSE STATUS:", response.status);
+
+    console.log("AVATAR RESPONSE:", responseText);
+
+    let result: any;
+
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        `Server không trả JSON. Status: ${response.status}. Response: ${responseText.slice(
+          0,
+          300,
+        )}`,
+      );
     }
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Không thể tải ảnh đại diện.");
+    }
+
+    return result.data;
+  } catch (error) {
+    console.error("UPLOAD AVATAR ERROR:", error);
+
+    throw error;
+  }
+}
+
+// ============================================================
+// GET POSTS BY STUDENT
+// ============================================================
+
+export async function getUserPosts(
+  studentId: number,
+  userId: number,
+): Promise<Post[]> {
+  const response = await fetch(
+    `${API_URL}/api/posts/user/${studentId}?userId=${userId}`,
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lấy bài viết của sinh viên.");
+  }
+
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// ============================================================
+// UPDATE ACTIVITY STATUS
+// ============================================================
+
+export async function updateActivityStatus(isOnline: boolean, token: string) {
+  const response = await fetch(`${API_URL}/api/auth/activity`, {
+    method: "PATCH",
+
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+
+    body: JSON.stringify({
+      isOnline,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
     throw new Error(
-      result.message ||
-        "Không thể cập nhật hồ sơ."
+      result.message || "Không thể cập nhật trạng thái hoạt động.",
     );
   }
 
   return result.data;
 }
 
-export async function uploadAvatar(
-  imageUri: string,
-  token: string
-) {
-  const formData = new FormData();
+export async function createGroupConversation(
+  name: string,
+  memberIds: number[],
+  userId: number,
+): Promise<Conversation> {
+  const response = await fetch(`${API_URL}/api/conversations/group`, {
+    method: "POST",
 
-  const filename =
-    imageUri.split("/").pop() ||
-    `avatar-${Date.now()}.jpg`;
+    headers: {
+      "Content-Type": "application/json",
+    },
 
-  const extension =
-    filename.split(".").pop()?.toLowerCase();
+    body: JSON.stringify({
+      userId,
+      name,
+      memberIds,
+    }),
+  });
 
-  let mimeType = "image/jpeg";
+  const result = await response.json();
 
-  if (extension === "png") {
-    mimeType = "image/png";
-  } else if (extension === "webp") {
-    mimeType = "image/webp";
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tạo nhóm trò chuyện.");
   }
 
-  formData.append(
-    "avatar",
-    {
-      uri: imageUri,
-      name: filename,
-      type: mimeType,
-    } as any
-  );
+  return result.data;
+}
 
+export type ConversationMediaItem = {
+  id: number;
+
+  imageUrl: string;
+
+  createdAt: string;
+
+  sender: {
+    id: number;
+    fullName: string;
+  };
+};
+
+export async function renameGroup(
+  conversationId: number,
+  userId: number,
+  name: string,
+) {
   const response = await fetch(
-    `${API_URL}/api/avatar`,
+    `${API_URL}/api/conversations/${conversationId}/name`,
     {
-      method: "POST",
+      method: "PATCH",
 
       headers: {
-        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
       },
 
-      body: formData,
-    }
+      body: JSON.stringify({
+        userId,
+        name,
+      }),
+    },
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(
-      result.message ||
-        "Không thể tải ảnh đại diện."
-    );
+    throw new Error(result.message || "Không thể đổi tên nhóm.");
   }
 
   return result.data;
+}
+
+export async function removeGroupMember(
+  conversationId: number,
+  userId: number,
+  memberId: number,
+) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/members/${memberId}`,
+    {
+      method: "DELETE",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể xóa thành viên.");
+  }
+
+  return result.data;
+}
+
+export async function leaveGroup(conversationId: number, userId: number) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/leave`,
+    {
+      method: "DELETE",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể rời nhóm.");
+  }
+
+  return result.data;
+}
+
+export async function getConversationMedia(
+  conversationId: number,
+  userId: number,
+): Promise<ConversationMediaItem[]> {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/media?userId=${userId}`,
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tải ảnh đã gửi.");
+  }
+
+  return result.data;
+}
+
+export async function sendImageMessage(
+  conversationId: number,
+  imageUris: string[],
+  userId: number,
+): Promise<ChatMessage> {
+  const formData = new FormData();
+
+  formData.append("senderId", String(userId));
+
+  for (const uri of imageUris) {
+    formData.append("images", new File(uri));
+  }
+
+  const response = await expoFetch(
+    `${API_URL}/api/conversations/${conversationId}/messages/images`,
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể gửi ảnh.");
+  }
+
+  return result.data;
+}
+
+export async function updateGroupAvatar(
+  conversationId: number,
+  userId: number,
+  imageUri: string,
+) {
+  const formData = new FormData();
+
+  formData.append("userId", String(userId));
+
+  formData.append("image", new File(imageUri));
+
+  const response = await expoFetch(
+    `${API_URL}/api/conversations/${conversationId}/avatar`,
+    {
+      method: "PATCH",
+      body: formData,
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể đổi ảnh nhóm.");
+  }
+
+  return result.data;
+}
+
+export async function addGroupMembers(
+  conversationId: number,
+  userId: number,
+  memberIds: number[],
+) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/members`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId,
+        memberIds,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể thêm thành viên.");
+  }
+
+  return result.data;
+}
+
+export async function setConversationMuted(
+  conversationId: number,
+  userId: number,
+  isMuted: boolean,
+) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/mute`,
+    {
+      method: "PATCH",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId,
+        isMuted,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể cập nhật thông báo.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// SET / REMOVE GROUP DEPUTY
+// Nhóm trưởng bổ nhiệm hoặc gỡ phó nhóm
+// ============================================================
+
+export async function setGroupDeputy(
+  conversationId: number,
+  userId: number,
+  memberId: number,
+  isAdmin: boolean,
+) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/members/${memberId}/admin`,
+    {
+      method: "PATCH",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId,
+        isAdmin,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể cập nhật quyền phó nhóm.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// DISSOLVE GROUP
+// Chỉ nhóm trưởng được giải tán nhóm
+// ============================================================
+
+export async function dissolveGroup(conversationId: number, userId: number) {
+  const response = await fetch(
+    `${API_URL}/api/conversations/${conversationId}/dissolve`,
+    {
+      method: "DELETE",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể giải tán nhóm.");
+  }
+
+  return result;
 }

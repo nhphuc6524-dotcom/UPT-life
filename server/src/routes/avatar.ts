@@ -1,4 +1,9 @@
-import { Router } from "express";
+import {
+  Router,
+  Request,
+  Response,
+  NextFunction,
+} from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -26,7 +31,7 @@ fs.mkdirSync(uploadDir, {
 });
 
 /* =========================
-   MULTER
+   MULTER STORAGE
 ========================= */
 
 const storage = multer.diskStorage({
@@ -35,11 +40,37 @@ const storage = multer.diskStorage({
   },
 
   filename: (req, file, cb) => {
-    const authReq = req as AuthenticatedRequest;
+    const authReq =
+      req as AuthenticatedRequest;
 
-    const ext = path
+    let ext = path
       .extname(file.originalname)
       .toLowerCase();
+
+    /*
+     * Một số thiết bị / Expo có thể gửi
+     * filename không có extension.
+     *
+     * Khi đó dựa vào MIME type.
+     */
+    if (!ext) {
+      if (file.mimetype === "image/png") {
+        ext = ".png";
+      } else if (
+        file.mimetype === "image/webp"
+      ) {
+        ext = ".webp";
+      } else {
+        ext = ".jpg";
+      }
+    }
+
+    /*
+     * Chuẩn hóa jpeg -> jpg
+     */
+    if (ext === ".jpeg") {
+      ext = ".jpg";
+    }
 
     const filename =
       `avatar-${authReq.userId}-${Date.now()}${ext}`;
@@ -47,6 +78,10 @@ const storage = multer.diskStorage({
     cb(null, filename);
   },
 });
+
+/* =========================
+   MULTER
+========================= */
 
 const upload = multer({
   storage,
@@ -56,13 +91,46 @@ const upload = multer({
   },
 
   fileFilter: (_req, file, cb) => {
-    const allowedTypes = [
+    const allowedMimeTypes = [
       "image/jpeg",
       "image/png",
       "image/webp",
     ];
 
-    if (!allowedTypes.includes(file.mimetype)) {
+    const extension = path
+      .extname(file.originalname)
+      .toLowerCase();
+
+    const allowedExtensions = [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+    ];
+
+    /*
+     * Bình thường kiểm tra MIME type.
+     */
+    const validMimeType =
+      allowedMimeTypes.includes(
+        file.mimetype
+      );
+
+    /*
+     * Expo / React Native đôi khi gửi
+     * MIME type không chuẩn khi upload Blob.
+     *
+     * Vì vậy kiểm tra thêm extension.
+     */
+    const validExtension =
+      allowedExtensions.includes(
+        extension
+      );
+
+    if (
+      !validMimeType &&
+      !validExtension
+    ) {
       return cb(
         new Error(
           "Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP."
@@ -182,11 +250,10 @@ router.post(
         error
       );
 
-      /* =========================
-         DELETE UPLOADED FILE
-         IF DATABASE UPDATE FAILS
-      ========================= */
-
+      /*
+       * Nếu database update thất bại,
+       * xóa file vừa upload.
+       */
       if (req.file) {
         const uploadedFilePath =
           path.join(
@@ -211,6 +278,58 @@ router.post(
           "Không thể cập nhật ảnh đại diện.",
       });
     }
+  }
+);
+
+/* =========================
+   MULTER ERROR HANDLER
+========================= */
+
+router.use(
+  (
+    error: any,
+    _req: Request,
+    res: Response,
+    _next: NextFunction
+  ) => {
+    console.error(
+      "AVATAR MULTER ERROR:",
+      error
+    );
+
+    if (
+      error instanceof multer.MulterError
+    ) {
+      if (
+        error.code ===
+        "LIMIT_FILE_SIZE"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Ảnh không được vượt quá 5MB.",
+        });
+      }
+
+      return res.status(400).json({
+        success: false,
+        message:
+          "Không thể tải ảnh lên.",
+      });
+    }
+
+    if (error instanceof Error) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message:
+        "Không thể tải ảnh lên.",
+    });
   }
 );
 

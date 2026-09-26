@@ -1,44 +1,42 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
+  API_URL,
   Conversation as ApiConversation,
   Student,
   createConversation,
+  createGroupConversation,
+  getConnections,
   getConversations,
   getStudents,
   markConversationAsRead,
 } from "../../services/api";
 
 import { getCurrentUserId } from "../../services/auth";
+import { styles } from "../../style/messages.styles";
 
 type Conversation = {
   id: number;
   name: string;
   initials: string;
+  avatarUrl: string | null;
   color: string;
   message: string;
   time: string;
@@ -58,7 +56,6 @@ const avatarColors = [
   "#CA8A04",
 ];
 
-
 function getInitials(name: string) {
   const words = name.trim().split(/\s+/);
 
@@ -66,10 +63,7 @@ function getInitials(name: string) {
     return words[0].slice(0, 2).toUpperCase();
   }
 
-  return (
-    words[0].charAt(0) +
-    words[words.length - 1].charAt(0)
-  ).toUpperCase();
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
 }
 
 function formatMessageTime(dateString: string) {
@@ -114,7 +108,7 @@ function formatMessageTime(dateString: string) {
 function mapConversation(
   conversation: ApiConversation,
   index: number,
-  currentUserId: number
+  currentUserId: number,
 ): Conversation {
   const lastMessage = conversation.lastMessage;
 
@@ -122,11 +116,15 @@ function mapConversation(
     id: conversation.id,
     name: conversation.name,
     initials: getInitials(conversation.name),
+
+    avatarUrl: conversation.isGroup
+      ? (conversation.avatarUrl ?? null)
+      : (conversation.members.find((member) => member.id !== currentUserId)
+          ?.avatarUrl ?? null),
+
     color: avatarColors[index % avatarColors.length],
 
-    message: lastMessage
-      ? lastMessage.content
-      : "Chưa có tin nhắn.",
+    message: lastMessage ? lastMessage.content : "Chưa có tin nhắn.",
 
     time: lastMessage
       ? formatMessageTime(lastMessage.createdAt)
@@ -136,18 +134,13 @@ function mapConversation(
 
     online: conversation.isGroup
       ? conversation.members.some(
-          (member) =>
-            member.id !== currentUserId &&
-            member.isOnline
+          (member) => member.id !== currentUserId && member.isOnline,
         )
       : conversation.members.some(
-          (member) =>
-            member.id !== currentUserId &&
-            member.isOnline
+          (member) => member.id !== currentUserId && member.isOnline,
         ),
 
-    sentByMe:
-      lastMessage?.senderId === currentUserId,
+    sentByMe: lastMessage?.senderId === currentUserId,
 
     isGroup: conversation.isGroup,
   };
@@ -158,120 +151,132 @@ export default function MessagesScreen() {
 
   const [search, setSearch] = useState("");
 
-  const [conversations, setConversations] =
-    useState<Conversation[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
 
   const [loading, setLoading] = useState(true);
 
-  const [refreshing, setRefreshing] =
-    useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [markingRead, setMarkingRead] =
-    useState(false);
-  
-  const [showNewMessage, setShowNewMessage] =
-    useState(false);
+  const [markingRead, setMarkingRead] = useState(false);
 
-  const [students, setStudents] =
-    useState<Student[]>([]);
+  const [showNewMessage, setShowNewMessage] = useState(false);
 
-  const [studentSearch, setStudentSearch] =
-    useState("");
+  const [students, setStudents] = useState<Student[]>([]);
 
-  const [loadingStudents, setLoadingStudents] =
-    useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
 
-  const [creatingConversation, setCreatingConversation] =
-    useState(false);
+  const [loadingStudents, setLoadingStudents] = useState(false);
 
-  const loadConversations = useCallback(
-    async (showLoading = true) => {
-      try {
-        if (showLoading) {
-          setLoading(true);
-        }
+  const [creatingConversation, setCreatingConversation] = useState(false);
 
-        const currentUserId = await getCurrentUserId();
+  const [messageMode, setMessageMode] = useState<"direct" | "group">("direct");
 
-        if (!currentUserId) {
-          Alert.alert(
-            "Phiên đăng nhập",
-            "Vui lòng đăng nhập lại."
-          );
-          return;
-        }
+  const [groupName, setGroupName] = useState("");
 
-        const data = await getConversations(
-          currentUserId
-        );
+  const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
+  const [connectedStudentIds, setConnectedStudentIds] = useState<number[]>([]);
 
-        const mapped = data.map(
-          (conversation, index) =>
-            mapConversation(
-              conversation,
-              index,
-              currentUserId
-            )
-        );
-
-        setConversations(mapped);
-      } catch (error) {
-        console.error(
-          "Load conversations error:",
-          error
-        );
-
-        Alert.alert(
-          "Lỗi",
-          "Không thể tải danh sách tin nhắn."
-        );
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
+  const loadConversations = useCallback(async (showLoading = true) => {
+    try {
+      if (showLoading) {
+        setLoading(true);
       }
-    },
-    []
-  );
+
+      const currentUserId = await getCurrentUserId();
+
+      if (!currentUserId) {
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
+        return;
+      }
+
+      const data = await getConversations(currentUserId);
+
+      const mapped = data.map((conversation, index) =>
+        mapConversation(conversation, index, currentUserId),
+      );
+
+      setConversations(mapped);
+    } catch (error) {
+      console.error("Load conversations error:", error);
+
+      Alert.alert("Lỗi", "Không thể tải danh sách tin nhắn.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   const handleNewMessage = async () => {
     try {
       setShowNewMessage(true);
+
       setStudentSearch("");
+      setMessageMode("direct");
+      setGroupName("");
+      setSelectedStudentIds([]);
       setLoadingStudents(true);
 
-      const currentUserId =
-        await getCurrentUserId();
+      const currentUserId = await getCurrentUserId();
 
       if (!currentUserId) {
         setShowNewMessage(false);
 
-        Alert.alert(
-          "Phiên đăng nhập",
-          "Vui lòng đăng nhập lại."
-        );
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
 
         return;
       }
 
-      const data = await getStudents();
+      // Lấy sinh viên + danh sách kết nối cùng lúc
+      const [studentData, connectionData] = await Promise.all([
+        getStudents(),
 
-      // Không cho chọn chính mình
-      setStudents(
-        data.filter(
-          (student) =>
-            student.id !== currentUserId
-        )
+        getConnections(currentUserId).catch((error) => {
+          console.error("LOAD CONNECTIONS FOR MESSAGE ERROR:", error);
+
+          return [];
+        }),
+      ]);
+
+      // Chỉ lấy kết nối đã ACCEPTED
+      const friendIds = connectionData
+        .filter((connection) => connection.status === "ACCEPTED")
+        .map((connection) => connection.user.id);
+
+      setConnectedStudentIds(friendIds);
+
+      // Không hiện chính mình
+      const otherStudents = studentData.filter(
+        (student) => student.id !== currentUserId,
       );
+
+      // =====================================================
+      // SẮP XẾP:
+      // 1. Bạn bè / đã kết nối
+      // 2. Người đang online
+      // 3. Theo tên
+      // =====================================================
+
+      otherStudents.sort((a, b) => {
+        const aFriend = friendIds.includes(a.id);
+
+        const bFriend = friendIds.includes(b.id);
+
+        if (aFriend !== bFriend) {
+          return aFriend ? -1 : 1;
+        }
+
+        if (a.isOnline !== b.isOnline) {
+          return a.isOnline ? -1 : 1;
+        }
+
+        return a.fullName.localeCompare(b.fullName, "vi");
+      });
+
+      setStudents(otherStudents);
     } catch (error) {
-      console.error(
-        "Load students for new message error:",
-        error
-      );
+      console.error("Load students for new message error:", error);
 
-      Alert.alert(
-        "Lỗi",
-        "Không thể tải danh sách sinh viên."
-      );
+      Alert.alert("Lỗi", "Không thể tải danh sách sinh viên.");
 
       setShowNewMessage(false);
     } finally {
@@ -279,9 +284,7 @@ export default function MessagesScreen() {
     }
   };
 
-  const handleSelectStudent = async (
-    student: Student
-  ) => {
+  const handleSelectStudent = async (student: Student) => {
     if (creatingConversation) {
       return;
     }
@@ -289,22 +292,14 @@ export default function MessagesScreen() {
     try {
       setCreatingConversation(true);
 
-      const currentUserId =
-        await getCurrentUserId();
+      const currentUserId = await getCurrentUserId();
 
       if (!currentUserId) {
-        Alert.alert(
-          "Phiên đăng nhập",
-          "Vui lòng đăng nhập lại."
-        );
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
         return;
       }
 
-      const conversation =
-        await createConversation(
-          student.id,
-          currentUserId
-        );
+      const conversation = await createConversation(student.id, currentUserId);
 
       setShowNewMessage(false);
 
@@ -317,16 +312,97 @@ export default function MessagesScreen() {
         },
       });
     } catch (error) {
-      console.error(
-        "Create conversation error:",
-        error
-      );
+      console.error("Create conversation error:", error);
 
       Alert.alert(
         "Lỗi",
         error instanceof Error
           ? error.message
-          : "Không thể tạo cuộc trò chuyện."
+          : "Không thể tạo cuộc trò chuyện.",
+      );
+    } finally {
+      setCreatingConversation(false);
+    }
+  };
+
+  const handleToggleGroupMember = (studentId: number) => {
+    if (creatingConversation) {
+      return;
+    }
+
+    setSelectedStudentIds((current) => {
+      if (current.includes(studentId)) {
+        return current.filter((id) => id !== studentId);
+      }
+
+      return [...current, studentId];
+    });
+  };
+
+  const handleCreateGroup = async () => {
+    const name = groupName.trim();
+
+    if (!name) {
+      Alert.alert("Tên nhóm", "Vui lòng nhập tên nhóm.");
+
+      return;
+    }
+
+    if (selectedStudentIds.length < 2) {
+      Alert.alert(
+        "Thành viên",
+        "Vui lòng chọn ít nhất 2 sinh viên khác để tạo nhóm.",
+      );
+
+      return;
+    }
+
+    if (creatingConversation) {
+      return;
+    }
+
+    try {
+      setCreatingConversation(true);
+
+      const currentUserId = await getCurrentUserId();
+
+      if (!currentUserId) {
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
+
+        return;
+      }
+
+      const conversation = await createGroupConversation(
+        name,
+        selectedStudentIds,
+        currentUserId,
+      );
+
+      setShowNewMessage(false);
+
+      setStudentSearch("");
+
+      setGroupName("");
+
+      setSelectedStudentIds([]);
+
+      setMessageMode("direct");
+
+      await loadConversations(false);
+
+      router.push({
+        pathname: "/chat/[id]",
+
+        params: {
+          id: String(conversation.id),
+        },
+      });
+    } catch (error) {
+      console.error("CREATE GROUP ERROR:", error);
+
+      Alert.alert(
+        "Không thể tạo nhóm",
+        error instanceof Error ? error.message : "Đã xảy ra lỗi khi tạo nhóm.",
       );
     } finally {
       setCreatingConversation(false);
@@ -336,23 +412,21 @@ export default function MessagesScreen() {
   useFocusEffect(
     useCallback(() => {
       loadConversations();
-    }, [loadConversations])
+    }, [loadConversations]),
   );
 
   useEffect(() => {
-  const interval = setInterval(() => {
-    loadConversations(false);
-  }, 4000);
+    const interval = setInterval(() => {
+      loadConversations(false);
+    }, 4000);
 
-  return () => {
-    clearInterval(interval);
-  };
-}, [loadConversations]);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [loadConversations]);
 
   const filteredConversations = useMemo(() => {
-    const keyword = search
-      .toLowerCase()
-      .trim();
+    const keyword = search.toLowerCase().trim();
 
     if (!keyword) {
       return conversations;
@@ -360,29 +434,21 @@ export default function MessagesScreen() {
 
     return conversations.filter(
       (conversation) =>
-        conversation.name
-          .toLowerCase()
-          .includes(keyword) ||
-        conversation.message
-          .toLowerCase()
-          .includes(keyword)
+        conversation.name.toLowerCase().includes(keyword) ||
+        conversation.message.toLowerCase().includes(keyword),
     );
   }, [search, conversations]);
 
   const totalUnread = conversations.reduce(
-    (total, conversation) =>
-      total + conversation.unread,
-    0
+    (total, conversation) => total + conversation.unread,
+    0,
   );
 
-  const onlineConversations =
-    conversations.filter(
-      (conversation) => conversation.online
-    );
+  const onlineConversations = conversations.filter(
+    (conversation) => !conversation.isGroup && conversation.online,
+  );
 
-  const openChat = (
-    conversationId: number
-  ) => {
+  const openChat = (conversationId: number) => {
     router.push({
       pathname: "/chat/[id]",
       params: {
@@ -392,55 +458,40 @@ export default function MessagesScreen() {
   };
 
   const handleMarkAllRead = async () => {
-    const unreadConversations =
-      conversations.filter(
-        (conversation) =>
-          conversation.unread > 0
-      );
+    const unreadConversations = conversations.filter(
+      (conversation) => conversation.unread > 0,
+    );
 
     if (unreadConversations.length === 0) {
       return;
     }
 
     try {
-    setMarkingRead(true);
+      setMarkingRead(true);
 
-    const currentUserId = await getCurrentUserId();
+      const currentUserId = await getCurrentUserId();
 
-    if (!currentUserId) {
-      Alert.alert(
-        "Phiên đăng nhập",
-        "Vui lòng đăng nhập lại."
+      if (!currentUserId) {
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
+        return;
+      }
+
+      await Promise.all(
+        unreadConversations.map((conversation) =>
+          markConversationAsRead(conversation.id, currentUserId),
+        ),
       );
-      return;
-    }
-
-    await Promise.all(
-      unreadConversations.map(
-        (conversation) =>
-          markConversationAsRead(
-            conversation.id,
-            currentUserId
-          )
-      )
-    );
 
       setConversations((current) =>
         current.map((conversation) => ({
           ...conversation,
           unread: 0,
-        }))
+        })),
       );
     } catch (error) {
-      console.error(
-        "Mark all messages read error:",
-        error
-      );
+      console.error("Mark all messages read error:", error);
 
-      Alert.alert(
-        "Lỗi",
-        "Không thể đánh dấu tin nhắn đã đọc."
-      );
+      Alert.alert("Lỗi", "Không thể đánh dấu tin nhắn đã đọc.");
     } finally {
       setMarkingRead(false);
     }
@@ -452,36 +503,24 @@ export default function MessagesScreen() {
   };
 
   const filteredStudents = useMemo(() => {
-  const keyword =
-    studentSearch.trim().toLowerCase();
+    const keyword = studentSearch.trim().toLowerCase();
 
-  if (!keyword) {
-    return students;
-  }
+    if (!keyword) {
+      return students;
+    }
 
-  return students.filter((student) => {
+    return students.filter((student) => {
       return (
-        student.fullName
-          .toLowerCase()
-          .includes(keyword) ||
-        student.studentId
-          .toLowerCase()
-          .includes(keyword) ||
-        (student.major || "")
-          .toLowerCase()
-          .includes(keyword) ||
-        (student.className || "")
-          .toLowerCase()
-          .includes(keyword)
+        student.fullName.toLowerCase().includes(keyword) ||
+        student.studentId.toLowerCase().includes(keyword) ||
+        (student.major || "").toLowerCase().includes(keyword) ||
+        (student.className || "").toLowerCase().includes(keyword)
       );
     });
   }, [students, studentSearch]);
 
   return (
-    <SafeAreaView
-      style={styles.container}
-      edges={["top"]}
-    >
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -497,9 +536,7 @@ export default function MessagesScreen() {
         {/* HEADER */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>
-              Tin nhắn
-            </Text>
+            <Text style={styles.title}>Tin nhắn</Text>
 
             <Text style={styles.subtitle}>
               Trò chuyện và kết nối với bạn bè
@@ -511,21 +548,13 @@ export default function MessagesScreen() {
             activeOpacity={0.7}
             onPress={handleNewMessage}
           >
-            <Ionicons
-              name="create-outline"
-              size={22}
-              color="#FFFFFF"
-            />
+            <Ionicons name="create-outline" size={22} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 
         {/* SEARCH */}
         <View style={styles.search}>
-          <Ionicons
-            name="search-outline"
-            size={21}
-            color="#777"
-          />
+          <Ionicons name="search-outline" size={21} color="#777" />
 
           <TextInput
             value={search}
@@ -536,14 +565,8 @@ export default function MessagesScreen() {
           />
 
           {search.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setSearch("")}
-            >
-              <Ionicons
-                name="close-circle"
-                size={20}
-                color="#999"
-              />
+            <TouchableOpacity onPress={() => setSearch("")}>
+              <Ionicons name="close-circle" size={20} color="#999" />
             </TouchableOpacity>
           )}
         </View>
@@ -552,17 +575,11 @@ export default function MessagesScreen() {
         <View style={styles.summary}>
           <View style={styles.summaryLeft}>
             <View style={styles.messageIcon}>
-              <Ionicons
-                name="chatbubbles"
-                size={20}
-                color="#2563EB"
-              />
+              <Ionicons name="chatbubbles" size={20} color="#2563EB" />
             </View>
 
             <View>
-              <Text style={styles.summaryTitle}>
-                Tin nhắn
-              </Text>
+              <Text style={styles.summaryTitle}>Tin nhắn</Text>
 
               <Text style={styles.summaryText}>
                 {totalUnread} tin nhắn chưa đọc
@@ -571,22 +588,16 @@ export default function MessagesScreen() {
           </View>
 
           <TouchableOpacity
-            disabled={
-              markingRead || totalUnread === 0
-            }
+            disabled={markingRead || totalUnread === 0}
             onPress={handleMarkAllRead}
           >
             {markingRead ? (
-              <ActivityIndicator
-                size="small"
-                color="#2563EB"
-              />
+              <ActivityIndicator size="small" color="#2563EB" />
             ) : (
               <Text
                 style={[
                   styles.markRead,
-                  totalUnread === 0 &&
-                    styles.markReadDisabled,
+                  totalUnread === 0 && styles.markReadDisabled,
                 ]}
               >
                 Đánh dấu đã đọc
@@ -598,253 +609,188 @@ export default function MessagesScreen() {
         {/* LOADING */}
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator
-              size="large"
-              color="#2563EB"
-            />
+            <ActivityIndicator size="large" color="#2563EB" />
 
-            <Text style={styles.loadingText}>
-              Đang tải tin nhắn...
-            </Text>
+            <Text style={styles.loadingText}>Đang tải tin nhắn...</Text>
           </View>
         ) : (
           <>
             {/* ONLINE */}
             {onlineConversations.length > 0 && (
               <>
-                <Text style={styles.sectionTitle}>
-                  Đang hoạt động
-                </Text>
+                <Text style={styles.sectionTitle}>Đang hoạt động</Text>
 
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={
-                    styles.onlineList
-                  }
+                  contentContainerStyle={styles.onlineList}
                 >
-                  {onlineConversations.map(
-                    (conversation) => (
-                      <TouchableOpacity
-                        key={conversation.id}
-                        style={
-                          styles.onlinePerson
-                        }
-                        activeOpacity={0.7}
-                        onPress={() =>
-                          openChat(
-                            conversation.id
-                          )
-                        }
-                      >
-                        <View
-                          style={[
-                            styles.onlineAvatar,
-                            {
-                              backgroundColor:
-                                conversation.color,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={
-                              styles.avatarText
-                            }
-                          >
-                            {conversation.initials}
-                          </Text>
-
-                          <View
-                            style={
-                              styles.onlineDot
-                            }
+                  {onlineConversations.map((conversation) => (
+                    <TouchableOpacity
+                      key={conversation.id}
+                      style={styles.onlinePerson}
+                      activeOpacity={0.7}
+                      onPress={() => openChat(conversation.id)}
+                    >
+                      <View style={styles.onlineAvatarWrapper}>
+                        {conversation.avatarUrl ? (
+                          <Image
+                            source={{
+                              uri: `${API_URL}${conversation.avatarUrl}`,
+                            }}
+                            style={styles.onlineAvatar}
                           />
-                        </View>
+                        ) : (
+                          <View
+                            style={[
+                              styles.onlineAvatar,
+                              {
+                                backgroundColor: conversation.color,
+                              },
+                            ]}
+                          >
+                            <Text style={styles.avatarText}>
+                              {conversation.initials}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
 
-                        <Text
-                          style={
-                            styles.onlineName
-                          }
-                          numberOfLines={1}
-                        >
-                          {conversation.isGroup
-                            ? conversation.name
-                            : conversation.name
-                                .split(" ")
-                                .slice(-1)[0]}
-                        </Text>
-                      </TouchableOpacity>
-                    )
-                  )}
+                      <Text style={styles.onlineName} numberOfLines={1}>
+                        {conversation.isGroup
+                          ? conversation.name
+                          : conversation.name.split(" ").slice(-1)[0]}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
                 </ScrollView>
               </>
             )}
 
             {/* CONVERSATIONS */}
-            <View
-              style={styles.conversationHeader}
-            >
-              <Text style={styles.sectionTitle}>
-                Cuộc trò chuyện
-              </Text>
+            <View style={styles.conversationHeader}>
+              <Text style={styles.sectionTitle}>Cuộc trò chuyện</Text>
 
-              <TouchableOpacity
-                onPress={() => setSearch("")}
-              >
-                <Text style={styles.viewAll}>
-                  Xem tất cả
-                </Text>
+              <TouchableOpacity onPress={() => setSearch("")}>
+                <Text style={styles.viewAll}>Xem tất cả</Text>
               </TouchableOpacity>
             </View>
 
-            {filteredConversations.length >
-            0 ? (
-              filteredConversations.map(
-                (conversation) => (
-                  <TouchableOpacity
-                    key={conversation.id}
-                    style={[
-                      styles.conversation,
-                      conversation.unread > 0 &&
-                        styles.unreadConversation,
-                    ]}
-                    activeOpacity={0.7}
-                    onPress={() =>
-                      openChat(
-                        conversation.id
-                      )
-                    }
-                  >
-                    {/* AVATAR */}
-                    <View
-                      style={[
-                        styles.avatar,
-                        {
-                          backgroundColor:
-                            conversation.color,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={
-                          styles.avatarText
-                        }
-                      >
-                        {conversation.initials}
-                      </Text>
-
-                      {conversation.online && (
-                        <View
-                          style={
-                            styles.onlineDot
-                          }
-                        />
-                      )}
-                    </View>
-
-                    {/* MESSAGE INFO */}
-                    <View
-                      style={styles.messageInfo}
-                    >
+            {filteredConversations.length > 0 ? (
+              filteredConversations.map((conversation) => (
+                <TouchableOpacity
+                  key={conversation.id}
+                  style={[
+                    styles.conversation,
+                    conversation.unread > 0 && styles.unreadConversation,
+                  ]}
+                  activeOpacity={0.7}
+                  onPress={() => openChat(conversation.id)}
+                >
+                  <View style={styles.avatarWrapper}>
+                    {conversation.avatarUrl ? (
+                      <Image
+                        source={{
+                          uri: `${API_URL}${conversation.avatarUrl}`,
+                        }}
+                        style={styles.avatar}
+                      />
+                    ) : (
                       <View
-                        style={styles.nameRow}
+                        style={[
+                          styles.avatar,
+                          {
+                            backgroundColor: conversation.color,
+                          },
+                        ]}
                       >
+                        <Text style={styles.avatarText}>
+                          {conversation.initials}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* MESSAGE INFO */}
+                  <View style={styles.messageInfo}>
+                    {/* NAME + ONLINE + TIME */}
+                    <View style={styles.nameRow}>
+                      <View style={styles.nameContainer}>
                         <Text
                           style={[
                             styles.name,
-                            conversation.unread >
-                              0 &&
-                              styles.unreadName,
+                            conversation.unread > 0 && styles.unreadName,
                           ]}
                           numberOfLines={1}
                         >
                           {conversation.name}
                         </Text>
 
-                        <Text
-                          style={[
-                            styles.time,
-                            conversation.unread >
-                              0 &&
-                              styles.unreadTime,
-                          ]}
-                        >
-                          {conversation.time}
-                        </Text>
-                      </View>
+                        {conversation.online && (
+                          <View style={styles.activeStatus}>
+                            <View style={styles.activeStatusDot} />
 
-                      <View
-                        style={styles.messageRow}
-                      >
-                        <View
-                          style={
-                            styles.messagePreview
-                          }
-                        >
-                          {conversation.sentByMe && (
-                            <Ionicons
-                              name="checkmark-done"
-                              size={16}
-                              color="#2563EB"
-                              style={
-                                styles.readIcon
-                              }
-                            />
-                          )}
-
-                          <Text
-                            style={[
-                              styles.message,
-                              conversation.unread >
-                                0 &&
-                                styles.unreadMessage,
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {conversation.isGroup &&
-                            !conversation.sentByMe
-                              ? `${
-                                  conversations
-                                    .find(
-                                      (item) =>
-                                        item.id ===
-                                        conversation.id
-                                    )
-                                    ?.message || ""
-                                }`
-                              : conversation.message}
-                          </Text>
-                        </View>
-
-                        {conversation.unread >
-                          0 && (
-                          <View
-                            style={
-                              styles.unreadBadge
-                            }
-                          >
-                            <Text
-                              style={
-                                styles.unreadBadgeText
-                              }
-                            >
-                              {conversation.unread}
+                            <Text style={styles.activeStatusText}>
+                              Đang hoạt động
                             </Text>
                           </View>
                         )}
                       </View>
+
+                      <Text
+                        style={[
+                          styles.time,
+                          conversation.unread > 0 && styles.unreadTime,
+                        ]}
+                      >
+                        {conversation.time}
+                      </Text>
                     </View>
 
-                    {/* CHEVRON */}
-                    <Ionicons
-                      name="chevron-forward"
-                      size={18}
-                      color="#C4C7CC"
-                      style={styles.chevron}
-                    />
-                  </TouchableOpacity>
-                )
-              )
+                    {/* MESSAGE PREVIEW */}
+                    <View style={styles.messageRow}>
+                      <View style={styles.messagePreview}>
+                        {conversation.sentByMe && (
+                          <Ionicons
+                            name="checkmark-done"
+                            size={16}
+                            color="#2563EB"
+                            style={styles.readIcon}
+                          />
+                        )}
+
+                        <Text
+                          style={[
+                            styles.message,
+                            conversation.unread > 0 && styles.unreadMessage,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {conversation.message}
+                        </Text>
+                      </View>
+
+                      {conversation.unread > 0 && (
+                        <View style={styles.unreadBadge}>
+                          <Text style={styles.unreadBadgeText}>
+                            {conversation.unread > 99
+                              ? "99+"
+                              : conversation.unread}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* CHEVRON */}
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color="#C4C7CC"
+                    style={styles.chevron}
+                  />
+                </TouchableOpacity>
+              ))
             ) : (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
@@ -873,671 +819,349 @@ export default function MessagesScreen() {
       </ScrollView>
 
       <Modal
-  visible={showNewMessage}
-  transparent
-  animationType="slide"
-  onRequestClose={() => {
-    if (!creatingConversation) {
-      setShowNewMessage(false);
-    }
-  }}
->
-  <View style={styles.modalOverlay}>
-    <View style={styles.modalContainer}>
-      {/* HEADER */}
-      <View style={styles.modalHeader}>
-        <View>
-          <Text style={styles.modalTitle}>
-            Tin nhắn mới
-          </Text>
-
-          <Text style={styles.modalSubtitle}>
-            Chọn sinh viên để bắt đầu trò chuyện
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          style={styles.modalClose}
-          disabled={creatingConversation}
-          onPress={() =>
-            setShowNewMessage(false)
+        visible={showNewMessage}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!creatingConversation) {
+            setShowNewMessage(false);
+            setMessageMode("direct");
+            setGroupName("");
+            setSelectedStudentIds([]);
+            setStudentSearch("");
           }
-        >
-          <Ionicons
-            name="close"
-            size={24}
-            color="#374151"
-          />
-        </TouchableOpacity>
-      </View>
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            {/* ================================================= */}
+            {/* HEADER */}
+            {/* ================================================= */}
 
-      {/* SEARCH */}
-      <View style={styles.modalSearch}>
-        <Ionicons
-          name="search-outline"
-          size={20}
-          color="#9CA3AF"
-        />
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>
+                  {messageMode === "group" ? "Tạo nhóm" : "Tin nhắn mới"}
+                </Text>
 
-        <TextInput
-          value={studentSearch}
-          onChangeText={setStudentSearch}
-          placeholder="Tìm theo tên, MSSV, lớp..."
-          placeholderTextColor="#9CA3AF"
-          style={styles.modalSearchInput}
-          editable={!creatingConversation}
-        />
-
-        {studentSearch.length > 0 && (
-          <TouchableOpacity
-            onPress={() =>
-              setStudentSearch("")
-            }
-          >
-            <Ionicons
-              name="close-circle"
-              size={19}
-              color="#9CA3AF"
-            />
-          </TouchableOpacity>
-        )}
-      </View>
-
-          {/* STUDENTS */}
-          {loadingStudents ? (
-            <View style={styles.modalLoading}>
-              <ActivityIndicator
-                size="large"
-                color="#2563EB"
-              />
-
-              <Text style={styles.modalLoadingText}>
-                Đang tải sinh viên...
-              </Text>
-            </View>
-          ) : filteredStudents.length === 0 ? (
-            <View style={styles.modalEmpty}>
-              <View style={styles.modalEmptyIcon}>
-                <Ionicons
-                  name="people-outline"
-                  size={30}
-                  color="#2563EB"
-                />
+                <Text style={styles.modalSubtitle}>
+                  {messageMode === "group"
+                    ? "Chọn thành viên để tạo nhóm trò chuyện"
+                    : "Chọn sinh viên để bắt đầu trò chuyện"}
+                </Text>
               </View>
 
-              <Text style={styles.modalEmptyTitle}>
-                Không tìm thấy sinh viên
-              </Text>
-
-              <Text style={styles.modalEmptyText}>
-                Thử tìm kiếm bằng tên hoặc mã sinh viên.
-              </Text>
+              <TouchableOpacity
+                style={styles.modalClose}
+                disabled={creatingConversation}
+                onPress={() => {
+                  setShowNewMessage(false);
+                  setMessageMode("direct");
+                  setGroupName("");
+                  setSelectedStudentIds([]);
+                  setStudentSearch("");
+                }}
+              >
+                <Ionicons name="close" size={24} color="#374151" />
+              </TouchableOpacity>
             </View>
-          ) : (
-            <ScrollView
-              style={styles.studentList}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              {filteredStudents.map((student, index) => (
-                <TouchableOpacity
-                  key={student.id}
-                  style={styles.studentItem}
-                  activeOpacity={0.7}
-                  disabled={creatingConversation}
-                  onPress={() =>
-                    handleSelectStudent(student)
-                  }
+
+            {/* ================================================= */}
+            {/* DIRECT / GROUP */}
+            {/* ================================================= */}
+
+            <View style={styles.messageModeContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.messageModeButton,
+                  messageMode === "direct" && styles.messageModeButtonActive,
+                ]}
+                activeOpacity={0.7}
+                disabled={creatingConversation}
+                onPress={() => {
+                  setMessageMode("direct");
+                  setSelectedStudentIds([]);
+                  setGroupName("");
+                }}
+              >
+                <Ionicons
+                  name="person-outline"
+                  size={18}
+                  color={messageMode === "direct" ? "#FFFFFF" : "#64748B"}
+                />
+
+                <Text
+                  style={[
+                    styles.messageModeText,
+                    messageMode === "direct" && styles.messageModeTextActive,
+                  ]}
                 >
-                  <View
-                    style={[
-                      styles.studentAvatar,
-                      {
-                        backgroundColor:
-                          avatarColors[
-                            index %
-                              avatarColors.length
-                          ],
-                      },
-                    ]}
-                  >
-                    <Text style={styles.studentAvatarText}>
-                      {getInitials(
-                        student.fullName
-                      )}
-                    </Text>
+                  Cá nhân
+                </Text>
+              </TouchableOpacity>
 
-                    {student.isOnline && (
-                      <View
-                        style={styles.studentOnlineDot}
-                      />
-                    )}
-                  </View>
+              <TouchableOpacity
+                style={[
+                  styles.messageModeButton,
+                  messageMode === "group" && styles.messageModeButtonActive,
+                ]}
+                activeOpacity={0.7}
+                disabled={creatingConversation}
+                onPress={() => {
+                  setMessageMode("group");
+                  setSelectedStudentIds([]);
+                }}
+              >
+                <Ionicons
+                  name="people-outline"
+                  size={18}
+                  color={messageMode === "group" ? "#FFFFFF" : "#64748B"}
+                />
 
-                  <View style={styles.studentInfo}>
-                    <Text
-                      style={styles.studentName}
-                      numberOfLines={1}
-                    >
-                      {student.fullName}
-                    </Text>
+                <Text
+                  style={[
+                    styles.messageModeText,
+                    messageMode === "group" && styles.messageModeTextActive,
+                  ]}
+                >
+                  Tạo nhóm
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-                    <Text
-                      style={styles.studentMeta}
-                      numberOfLines={1}
-                    >
-                      {student.studentId}
-                      {student.className
-                        ? ` • ${student.className}`
-                        : ""}
-                    </Text>
+            {/* ================================================= */}
+            {/* GROUP NAME */}
+            {/* ================================================= */}
 
-                    {student.major && (
-                      <Text
-                        style={styles.studentMajor}
-                        numberOfLines={1}
-                      >
-                        {student.major}
-                      </Text>
-                    )}
-                  </View>
+            {messageMode === "group" && (
+              <View style={styles.groupNameContainer}>
+                <Ionicons
+                  name="chatbubbles-outline"
+                  size={20}
+                  color="#2563EB"
+                />
 
-                  {creatingConversation ? (
-                    <ActivityIndicator
-                      size="small"
-                      color="#2563EB"
-                    />
-                  ) : (
-                    <Ionicons
-                      name="chatbubble-outline"
-                      size={21}
-                      color="#2563EB"
-                    />
-                  )}
+                <TextInput
+                  value={groupName}
+                  onChangeText={setGroupName}
+                  placeholder="Nhập tên nhóm..."
+                  placeholderTextColor="#9CA3AF"
+                  style={styles.groupNameInput}
+                  maxLength={100}
+                  editable={!creatingConversation}
+                />
+              </View>
+            )}
+
+            {/* ================================================= */}
+            {/* SEARCH STUDENT */}
+            {/* ================================================= */}
+
+            <View style={styles.modalSearch}>
+              <Ionicons name="search-outline" size={20} color="#9CA3AF" />
+
+              <TextInput
+                value={studentSearch}
+                onChangeText={setStudentSearch}
+                placeholder="Tìm theo tên, MSSV, lớp..."
+                placeholderTextColor="#9CA3AF"
+                style={styles.modalSearchInput}
+                editable={!creatingConversation}
+              />
+
+              {studentSearch.length > 0 && (
+                <TouchableOpacity
+                  disabled={creatingConversation}
+                  onPress={() => setStudentSearch("")}
+                >
+                  <Ionicons name="close-circle" size={19} color="#9CA3AF" />
                 </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
+              )}
+            </View>
+
+            {/* ================================================= */}
+            {/* STUDENT LIST */}
+            {/* ================================================= */}
+
+            {loadingStudents ? (
+              <View style={styles.modalLoading}>
+                <ActivityIndicator size="large" color="#2563EB" />
+
+                <Text style={styles.modalLoadingText}>
+                  Đang tải sinh viên...
+                </Text>
+              </View>
+            ) : filteredStudents.length === 0 ? (
+              <View style={styles.modalEmpty}>
+                <View style={styles.modalEmptyIcon}>
+                  <Ionicons name="people-outline" size={30} color="#2563EB" />
+                </View>
+
+                <Text style={styles.modalEmptyTitle}>
+                  Không tìm thấy sinh viên
+                </Text>
+
+                <Text style={styles.modalEmptyText}>
+                  Thử tìm kiếm bằng tên hoặc mã sinh viên.
+                </Text>
+              </View>
+            ) : (
+              <ScrollView
+                style={styles.studentList}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+              >
+                {filteredStudents.map((student, index) => {
+                  const selected = selectedStudentIds.includes(student.id);
+
+                  return (
+                    <TouchableOpacity
+                      key={student.id}
+                      style={[
+                        styles.studentItem,
+
+                        messageMode === "group" &&
+                          selected &&
+                          styles.studentItemSelected,
+                      ]}
+                      activeOpacity={0.7}
+                      disabled={creatingConversation}
+                      onPress={() => {
+                        if (messageMode === "group") {
+                          handleToggleGroupMember(student.id);
+
+                          return;
+                        }
+
+                        handleSelectStudent(student);
+                      }}
+                    >
+                      {/* AVATAR */}
+
+                      <View style={styles.studentAvatarWrapper}>
+                        {student.avatarUrl ? (
+                          <Image
+                            source={{
+                              uri: `${API_URL}${student.avatarUrl}`,
+                            }}
+                            style={styles.studentAvatar}
+                          />
+                        ) : (
+                          <View
+                            style={[
+                              styles.studentAvatar,
+                              {
+                                backgroundColor:
+                                  avatarColors[index % avatarColors.length],
+                              },
+                            ]}
+                          >
+                            <Text style={styles.studentAvatarText}>
+                              {getInitials(student.fullName)}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* INFO */}
+
+                      <View style={styles.studentInfo}>
+                        <View style={styles.studentNameRow}>
+                          <Text style={styles.studentName} numberOfLines={1}>
+                            {student.fullName}
+                          </Text>
+
+                          {connectedStudentIds.includes(student.id) && (
+                            <View style={styles.friendBadge}>
+                              <Ionicons
+                                name="people"
+                                size={10}
+                                color="#2563EB"
+                              />
+
+                              <Text style={styles.friendBadgeText}>
+                                Đã kết nối
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+
+                        <Text style={styles.studentMeta} numberOfLines={1}>
+                          {student.studentId}
+
+                          {student.className ? ` • ${student.className}` : ""}
+                        </Text>
+
+                        {student.major && (
+                          <Text style={styles.studentMajor} numberOfLines={1}>
+                            {student.major}
+                          </Text>
+                        )}
+                      </View>
+
+                      {/* ACTION */}
+
+                      {messageMode === "group" ? (
+                        <Ionicons
+                          name={
+                            selected ? "checkmark-circle" : "ellipse-outline"
+                          }
+                          size={24}
+                          color={selected ? "#2563EB" : "#CBD5E1"}
+                        />
+                      ) : creatingConversation ? (
+                        <ActivityIndicator size="small" color="#2563EB" />
+                      ) : (
+                        <Ionicons
+                          name="chatbubble-outline"
+                          size={21}
+                          color="#2563EB"
+                        />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {/* ================================================= */}
+            {/* GROUP FOOTER */}
+            {/* ================================================= */}
+
+            {messageMode === "group" && !loadingStudents && (
+              <View style={styles.groupFooter}>
+                <Text style={styles.selectedCount}>
+                  Đã chọn {selectedStudentIds.length} sinh viên
+                </Text>
+
+                <TouchableOpacity
+                  style={[
+                    styles.createGroupButton,
+
+                    (!groupName.trim() || selectedStudentIds.length < 2) &&
+                      styles.createGroupButtonIncomplete,
+
+                    creatingConversation && styles.createGroupButtonDisabled,
+                  ]}
+                  activeOpacity={0.8}
+                  disabled={creatingConversation}
+                  onPress={handleCreateGroup}
+                >
+                  {creatingConversation ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="people" size={19} color="#FFFFFF" />
+                  )}
+
+                  <Text style={styles.createGroupText}>
+                    {creatingConversation ? "Đang tạo..." : "Tạo nhóm"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F7FB",
-  },
-
-  content: {
-    padding: 16,
-    paddingBottom: 30,
-  },
-
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 18,
-  },
-
-  title: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#222",
-  },
-
-  subtitle: {
-    fontSize: 12,
-    color: "#777",
-    marginTop: 4,
-  },
-
-  newMessageButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: "#2563EB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  search: {
-    height: 50,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 14,
-    color: "#222",
-  },
-
-  summary: {
-    backgroundColor: "#fff",
-    borderRadius: 15,
-    padding: 14,
-    marginTop: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  summaryLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  messageIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: "#EFF6FF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 10,
-  },
-
-  summaryTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#222",
-  },
-
-  summaryText: {
-    fontSize: 11,
-    color: "#999",
-    marginTop: 3,
-  },
-
-  markRead: {
-    color: "#2563EB",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-
-  markReadDisabled: {
-    color: "#B8C4D8",
-  },
-
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#222",
-    marginTop: 22,
-    marginBottom: 12,
-  },
-
-  onlineList: {
-    paddingRight: 10,
-  },
-
-  onlinePerson: {
-    width: 65,
-    alignItems: "center",
-    marginRight: 15,
-  },
-
-  onlineAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-
-  avatarText: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-
-  onlineDot: {
-    position: "absolute",
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    backgroundColor: "#22C55E",
-    borderWidth: 2,
-    borderColor: "#fff",
-    right: 0,
-    bottom: 0,
-  },
-
-  onlineName: {
-    fontSize: 11,
-    color: "#555",
-    marginTop: 6,
-  },
-
-  conversationHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  viewAll: {
-    color: "#2563EB",
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 22,
-  },
-
-  conversation: {
-    backgroundColor: "#fff",
-    borderRadius: 15,
-    padding: 13,
-    marginBottom: 10,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  unreadConversation: {
-    backgroundColor: "#F8FBFF",
-  },
-
-  messageInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  name: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#333",
-    marginRight: 10,
-  },
-
-  unreadName: {
-    fontWeight: "800",
-    color: "#222",
-  },
-
-  time: {
-    fontSize: 10,
-    color: "#999",
-  },
-
-  unreadTime: {
-    color: "#2563EB",
-    fontWeight: "700",
-  },
-
-  messageRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 5,
-  },
-
-  messagePreview: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  readIcon: {
-    marginRight: 3,
-  },
-
-  message: {
-    flex: 1,
-    fontSize: 12,
-    color: "#999",
-  },
-
-  unreadMessage: {
-    color: "#555",
-    fontWeight: "600",
-  },
-
-  unreadBadge: {
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    backgroundColor: "#2563EB",
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 8,
-  },
-
-  unreadBadgeText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-
-  chevron: {
-    marginLeft: 5,
-  },
-
-  loading: {
-    alignItems: "center",
-    paddingTop: 60,
-    paddingBottom: 60,
-  },
-
-  loadingText: {
-    fontSize: 12,
-    color: "#888",
-    marginTop: 10,
-  },
-
-  empty: {
-    alignItems: "center",
-    paddingTop: 60,
-  },
-
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "#EFF6FF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 15,
-  },
-
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#333",
-  },
-
-  emptyText: {
-    fontSize: 12,
-    color: "#999",
-    marginTop: 6,
-  },
-
-  modalOverlay: {
-  flex: 1,
-  backgroundColor: "rgba(0,0,0,0.35)",
-  justifyContent: "flex-end",
-},
-
-modalContainer: {
-  backgroundColor: "#F5F7FB",
-  borderTopLeftRadius: 24,
-  borderTopRightRadius: 24,
-  maxHeight: "88%",
-  paddingTop: 18,
-  paddingHorizontal: 16,
-  paddingBottom: 25,
-},
-
-modalHeader: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  marginBottom: 16,
-},
-
-modalTitle: {
-  fontSize: 20,
-  fontWeight: "800",
-  color: "#111827",
-},
-
-modalSubtitle: {
-  fontSize: 11,
-  color: "#6B7280",
-  marginTop: 4,
-},
-
-modalClose: {
-  width: 40,
-  height: 40,
-  borderRadius: 20,
-  backgroundColor: "#E5E7EB",
-  alignItems: "center",
-  justifyContent: "center",
-},
-
-modalSearch: {
-  height: 48,
-  backgroundColor: "#fff",
-  borderRadius: 12,
-  paddingHorizontal: 14,
-  flexDirection: "row",
-  alignItems: "center",
-  marginBottom: 12,
-},
-
-modalSearchInput: {
-  flex: 1,
-  marginLeft: 9,
-  fontSize: 14,
-  color: "#111827",
-},
-
-modalLoading: {
-  alignItems: "center",
-  justifyContent: "center",
-  paddingVertical: 60,
-},
-
-modalLoadingText: {
-  fontSize: 12,
-  color: "#6B7280",
-  marginTop: 10,
-},
-
-modalEmpty: {
-  alignItems: "center",
-  justifyContent: "center",
-  paddingVertical: 60,
-},
-
-modalEmptyIcon: {
-  width: 64,
-  height: 64,
-  borderRadius: 32,
-  backgroundColor: "#EFF6FF",
-  alignItems: "center",
-  justifyContent: "center",
-  marginBottom: 12,
-},
-
-modalEmptyTitle: {
-  fontSize: 14,
-  fontWeight: "700",
-  color: "#374151",
-},
-
-modalEmptyText: {
-  fontSize: 11,
-  color: "#9CA3AF",
-  marginTop: 5,
-  textAlign: "center",
-},
-
-studentList: {
-  maxHeight: 520,
-},
-
-studentItem: {
-  backgroundColor: "#fff",
-  borderRadius: 14,
-  padding: 12,
-  marginBottom: 9,
-  flexDirection: "row",
-  alignItems: "center",
-},
-
-studentAvatar: {
-  width: 48,
-  height: 48,
-  borderRadius: 24,
-  alignItems: "center",
-  justifyContent: "center",
-  position: "relative",
-},
-
-studentAvatarText: {
-  color: "#fff",
-  fontSize: 13,
-  fontWeight: "800",
-},
-
-studentOnlineDot: {
-  position: "absolute",
-  width: 12,
-  height: 12,
-  borderRadius: 6,
-  backgroundColor: "#22C55E",
-  borderWidth: 2,
-  borderColor: "#fff",
-  right: -1,
-  bottom: 0,
-},
-
-studentInfo: {
-  flex: 1,
-  marginLeft: 12,
-  marginRight: 10,
-},
-
-studentName: {
-  fontSize: 14,
-  fontWeight: "700",
-  color: "#111827",
-},
-
-studentMeta: {
-  fontSize: 11,
-  color: "#6B7280",
-  marginTop: 3,
-},
-
-studentMajor: {
-  fontSize: 10,
-  color: "#9CA3AF",
-  marginTop: 2,
-},
-});
-

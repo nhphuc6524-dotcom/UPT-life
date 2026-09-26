@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,57 +13,58 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  AuthUser,
-  getCurrentUser,
-  logout,
-} from "../../services/auth";
+import { AuthUser, getCurrentUser, logout } from "../../services/auth";
+
+import { API_URL } from "../../services/api";
+
+import { COLORS } from "@/constants/colors";
+
+// ============================================================
+// HELPERS
+// ============================================================
 
 function getInitials(name: string) {
-  const words = name.trim().split(/\s+/);
+  const words = name.trim().split(/\s+/).filter(Boolean);
 
   if (words.length === 0) {
-    return "??";
+    return "SV";
   }
 
   if (words.length === 1) {
     return words[0].slice(0, 2).toUpperCase();
   }
 
-  return (
-    words[0].charAt(0) +
-    words[words.length - 1].charAt(0)
-  ).toUpperCase();
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-function formatBirthDate(
-  birthDate: string | null
-) {
-  if (!birthDate) {
-    return "Chưa cập nhật";
+function getMediaUrl(url: string | null) {
+  if (!url) {
+    return "";
   }
 
-  const date = new Date(birthDate);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Chưa cập nhật";
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
   }
 
-  return date.toLocaleDateString("vi-VN");
+  return `${API_URL}${url}`;
 }
+
+// ============================================================
+// SCREEN
+// ============================================================
 
 export default function ProfileScreen() {
-  const [profile, setProfile] =
-    useState<AuthUser | null>(null);
+  const [profile, setProfile] = useState<AuthUser | null>(null);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [loggingOut, setLoggingOut] =
-    useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const loadProfile = useCallback(
-  async () => {
+  // ============================================================
+  // LOAD CURRENT USER
+  // ============================================================
+
+  const loadProfile = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -70,569 +72,417 @@ export default function ProfileScreen() {
 
       setProfile(user);
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "";
+      const message = error instanceof Error ? error.message : "";
 
-      if (
-        message ===
-        "Phiên đăng nhập đã hết hạn."
-      ) {
+      if (message === "Phiên đăng nhập đã hết hạn.") {
         router.replace("/login");
         return;
       }
 
-      console.error(
-        "Load profile error:",
-        error
-      );
+      console.error("LOAD PROFILE ERROR:", error);
 
-      Alert.alert(
-        "Lỗi",
-        "Không thể tải thông tin tài khoản. Vui lòng thử lại."
-      );
+      Alert.alert("Lỗi", "Không thể tải thông tin tài khoản.");
     } finally {
       setLoading(false);
     }
-  },
-  []
-);
+  }, []);
 
-  /*
-   * Mỗi lần quay lại tab Cá nhân,
-   * lấy thông tin mới nhất từ /api/auth/me.
-   */
   useFocusEffect(
     useCallback(() => {
       loadProfile();
-    }, [loadProfile])
+    }, [loadProfile]),
   );
 
+  // ============================================================
+  // LOGOUT
+  // ============================================================
+
   const handleLogout = () => {
-    Alert.alert(
-      "Đăng xuất",
-      "Bạn có chắc muốn đăng xuất khỏi tài khoản?",
-      [
-        {
-          text: "Hủy",
-          style: "cancel",
+    Alert.alert("Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi UPT Life?", [
+      {
+        text: "Hủy",
+        style: "cancel",
+      },
+
+      {
+        text: "Đăng xuất",
+        style: "destructive",
+
+        onPress: async () => {
+          try {
+            setLoggingOut(true);
+
+            await logout();
+
+            router.replace("/login");
+          } catch (error) {
+            console.error("LOGOUT ERROR:", error);
+
+            Alert.alert("Lỗi", "Không thể đăng xuất. Vui lòng thử lại.");
+          } finally {
+            setLoggingOut(false);
+          }
         },
-        {
-          text: "Đăng xuất",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              setLoggingOut(true);
-
-              await logout();
-
-              router.replace("/login");
-            } catch (error) {
-              console.error(
-                "Logout error:",
-                error
-              );
-
-              Alert.alert(
-                "Lỗi",
-                "Không thể đăng xuất. Vui lòng thử lại."
-              );
-            } finally {
-              setLoggingOut(false);
-            }
-          },
-        },
-      ]
-    );
+      },
+    ]);
   };
 
-  const openEditProfile = () => {
-    router.push("/edit-profile");
-  };
+  // ============================================================
+  // LOADING
+  // ============================================================
 
   if (loading || !profile) {
     return (
-      <SafeAreaView
-        style={styles.container}
-        edges={["top"]}
-      >
+      <SafeAreaView style={styles.container} edges={["top"]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator
-            size="large"
-            color="#2563EB"
-          />
+          <ActivityIndicator size="large" color={COLORS.primary} />
 
-          <Text style={styles.loadingText}>
-            Đang tải thông tin cá nhân...
-          </Text>
+          <Text style={styles.loadingText}>Đang tải cài đặt...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
+  // ============================================================
+  // UI
+  // ============================================================
+
   return (
-    <SafeAreaView
-      style={styles.container}
-      edges={["top"]}
-    >
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {/* Header */}
+        {/* ================================================= */}
+        {/* HEADER */}
+        {/* ================================================= */}
+
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>
-              Cá nhân
-            </Text>
+            <Text style={styles.title}>Cài đặt</Text>
 
-            <Text style={styles.subtitle}>
-              Quản lý thông tin tài khoản của bạn
-            </Text>
+            <Text style={styles.subtitle}>Quản lý tài khoản và ứng dụng</Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.settingsButton}
-            activeOpacity={0.7}
-            onPress={() =>
-              Alert.alert(
-                "Cài đặt",
-                "Các tùy chọn cài đặt sẽ được bổ sung ở bước sau."
-              )
-            }
-          >
+          <View style={styles.headerIcon}>
             <Ionicons
               name="settings-outline"
-              size={21}
-              color="#2563EB"
+              size={23}
+              color={COLORS.primary}
             />
-          </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Profile card */}
-        <View style={styles.profileCard}>
-          <View style={styles.profileTop}>
-            <View style={styles.avatarWrapper}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {getInitials(
-                    profile.fullName
-                  )}
-                </Text>
-              </View>
+        {/* ================================================= */}
+        {/* ACCOUNT CARD */}
+        {/* ================================================= */}
 
-              <View
-                style={[
-                  styles.onlineDot,
-                  !profile.isOnline &&
-                    styles.offlineDot,
-                ]}
-              />
+        <View style={styles.profileCard}>
+          <TouchableOpacity
+            style={styles.profileMain}
+            activeOpacity={0.8}
+            onPress={() =>
+              router.push({
+                pathname: "/students/[id]",
+                params: {
+                  id: String(profile.id),
+                },
+              })
+            }
+          >
+            <View style={styles.avatarWrapper}>
+              {profile.avatarUrl ? (
+                <Image
+                  source={{
+                    uri: getMediaUrl(profile.avatarUrl),
+                  }}
+                  style={styles.avatar}
+                />
+              ) : (
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <Text style={styles.avatarText}>
+                    {getInitials(profile.fullName)}
+                  </Text>
+                </View>
+              )}
+
+              {profile.isOnline && <View style={styles.onlineDot} />}
             </View>
 
             <View style={styles.profileInfo}>
-              <Text style={styles.name}>
+              <Text style={styles.name} numberOfLines={1}>
                 {profile.fullName}
               </Text>
 
-              <Text style={styles.studentId}>
-                {profile.studentId}
+              <Text style={styles.studentId}>{profile.studentId}</Text>
+
+              <Text style={styles.major} numberOfLines={1}>
+                {profile.major || "Sinh viên UPT"}
+
+                {profile.className ? ` • ${profile.className}` : ""}
               </Text>
-
-              <View style={styles.statusRow}>
-                <View
-                  style={[
-                    styles.statusDot,
-                    !profile.isOnline &&
-                      styles.statusDotOffline,
-                  ]}
-                />
-
-                <Text
-                  style={[
-                    styles.statusText,
-                    !profile.isOnline &&
-                      styles.statusTextOffline,
-                  ]}
-                >
-                  {profile.isOnline
-                    ? "Đang hoạt động"
-                    : "Ngoại tuyến"}
-                </Text>
-              </View>
             </View>
 
-            {/* EDIT ICON */}
+            <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+          </TouchableOpacity>
+
+          <View style={styles.profileDivider} />
+
+          <View style={styles.profileActions}>
+            {/* XEM TRANG CÁ NHÂN */}
             <TouchableOpacity
-              style={styles.editButton}
-              activeOpacity={0.7}
-              onPress={openEditProfile}
+              style={styles.viewProfileButton}
+              activeOpacity={0.8}
+              onPress={() =>
+                router.push({
+                  pathname: "/students/[id]",
+                  params: {
+                    id: String(profile.id),
+                  },
+                })
+              }
             >
               <Ionicons
-                name="create-outline"
-                size={19}
-                color="#2563EB"
+                name="person-circle-outline"
+                size={18}
+                color={COLORS.primary}
               />
+
+              <Text style={styles.viewProfileText}>Xem trang cá nhân</Text>
+            </TouchableOpacity>
+
+            {/* CHỈNH SỬA */}
+            <TouchableOpacity
+              style={styles.editProfileButton}
+              activeOpacity={0.8}
+              onPress={() => router.push("/edit-profile")}
+            >
+              <Ionicons name="create-outline" size={17} color="#FFFFFF" />
+
+              <Text style={styles.editProfileText}>Chỉnh sửa</Text>
             </TouchableOpacity>
           </View>
-
-          <View style={styles.divider} />
-
-          <Text style={styles.bio}>
-            {profile.bio ||
-              "Chưa cập nhật giới thiệu."}
-          </Text>
-
-          {/* EDIT PROFILE BUTTON */}
-          <TouchableOpacity
-            style={styles.editProfileButton}
-            activeOpacity={0.8}
-            onPress={openEditProfile}
-          >
-            <Ionicons
-              name="create-outline"
-              size={18}
-              color="#2563EB"
-            />
-
-            <Text style={styles.editProfileText}>
-              Chỉnh sửa hồ sơ
-            </Text>
-          </TouchableOpacity>
         </View>
 
-        {/* Stats */}{/* Statistics */}
-          <View style={styles.statsCard}>
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>
-                {profile.stats.posts}
-              </Text>
+        {/* ================================================= */}
+        {/* ACCOUNT */}
+        {/* ================================================= */}
 
-              <Text style={styles.statLabel}>
-                Bài viết
-              </Text>
-            </View>
-
-            <View style={styles.statDivider} />
-
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>
-                {profile.stats.connections}
-              </Text>
-
-              <Text style={styles.statLabel}>
-                Kết nối
-              </Text>
-            </View>
-
-            <View style={styles.statDivider} />
-
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>
-                {profile.stats.following}
-              </Text>
-
-              <Text style={styles.statLabel}>
-                Đang theo dõi
-              </Text>
-            </View>
-          </View>
-
-        {/* Academic information */}
-        <Text style={styles.sectionTitle}>
-          Thông tin sinh viên
-        </Text>
-
-        <View style={styles.infoCard}>
-          <InfoRow
-            icon="school-outline"
-            label="Ngành học"
-            value={
-              profile.major ||
-              "Chưa cập nhật"
-            }
-          />
-
-          <InfoRow
-            icon="people-outline"
-            label="Lớp"
-            value={
-              profile.className ||
-              "Chưa cập nhật"
-            }
-          />
-
-          <InfoRow
-            icon="mail-outline"
-            label="Email"
-            value={
-              profile.email ||
-              "Chưa cập nhật"
-            }
-          />
-
-          <InfoRow
-            icon="call-outline"
-            label="Số điện thoại"
-            value={
-              profile.phone ||
-              "Chưa cập nhật"
-            }
-            last
-          />
-        </View>
-
-        {/* Additional student information */}
-        <Text style={styles.sectionTitle}>
-          Thông tin bổ sung
-        </Text>
-
-        <View style={styles.infoCard}>
-          <InfoRow
-            icon="calendar-outline"
-            label="Ngày sinh"
-            value={formatBirthDate(
-              profile.birthDate
-            )}
-          />
-
-          <InfoRow
-            icon="school-outline"
-            label="Hệ đào tạo"
-            value={
-              profile.educationType ||
-              "Chưa cập nhật"
-            }
-          />
-
-          <InfoRow
-            icon="ribbon-outline"
-            label="Khóa"
-            value={
-              profile.cohort ||
-              "Chưa cập nhật"
-            }
-          />
-
-          <InfoRow
-            icon="location-outline"
-            label="Nơi sinh"
-            value={
-              profile.placeOfBirth ||
-              "Chưa cập nhật"
-            }
-          />
-
-          <InfoRow
-            icon="home-outline"
-            label="Địa chỉ"
-            value={
-              profile.address ||
-              "Chưa cập nhật"
-            }
-            last
-          />
-        </View>
-
-        {/* Activity */}
-        <Text style={styles.sectionTitle}>
-          Hoạt động
-        </Text>
+        <Text style={styles.sectionTitle}>Tài khoản</Text>
 
         <View style={styles.menuCard}>
-          <MenuItem
-            icon="document-text-outline"
-            title="Bài viết của tôi"
-            subtitle="Xem các bài viết đã đăng"
+          <SettingItem
+            icon="person-outline"
+            title="Chỉnh sửa hồ sơ"
+            subtitle="Tên, ảnh đại diện và thông tin cá nhân"
+            onPress={() => router.push("/edit-profile")}
           />
 
-          <MenuItem
-            icon="people-outline"
-            title="Kết nối của tôi"
-            subtitle="Quản lý danh sách kết nối"
-          />
-
-          <MenuItem
-            icon="bookmark-outline"
-            title="Đã lưu"
-            subtitle="Các bài viết bạn đã lưu"
-          />
-
-          <MenuItem
-            icon="calendar-outline"
-            title="Sự kiện của tôi"
-            subtitle="Sự kiện bạn đã tham gia"
-            last
-          />
-        </View>
-
-        {/* Account */}
-        <Text style={styles.sectionTitle}>
-          Tài khoản
-        </Text>
-
-        <View style={styles.menuCard}>
-          <MenuItem
+          <SettingItem
             icon="notifications-outline"
             title="Thông báo"
-            subtitle="Quản lý thông báo"
+            subtitle="Xem và quản lý thông báo"
+            onPress={() => router.push("/notifications")}
           />
 
-          <MenuItem
+          <SettingItem
             icon="lock-closed-outline"
             title="Bảo mật"
-            subtitle="Mật khẩu và quyền riêng tư"
+            subtitle="Mật khẩu và bảo vệ tài khoản"
+            onPress={() =>
+              Alert.alert(
+                "Bảo mật",
+                "Chức năng đổi mật khẩu sẽ được phát triển tiếp.",
+              )
+            }
           />
 
-          <MenuItem
-            icon="help-circle-outline"
-            title="Trợ giúp"
-            subtitle="Câu hỏi thường gặp và hỗ trợ"
+          <SettingItem
+            icon="shield-checkmark-outline"
+            title="Quyền riêng tư"
+            subtitle="Kiểm soát quyền riêng tư của tài khoản"
+            onPress={() =>
+              Alert.alert(
+                "Quyền riêng tư",
+                "Chức năng này sẽ được phát triển tiếp.",
+              )
+            }
             last
           />
         </View>
 
-        {/* Logout */}
+        {/* ================================================= */}
+        {/* ACTIVITY */}
+        {/* ================================================= */}
+
+        <Text style={styles.sectionTitle}>Hoạt động của tôi</Text>
+
+        <View style={styles.menuCard}>
+          <SettingItem
+            icon="document-text-outline"
+            title="Bài viết của tôi"
+            subtitle={`${profile.stats.posts} bài viết đã đăng`}
+            onPress={() =>
+              Alert.alert(
+                "Bài viết của tôi",
+                "Tiếp theo chúng ta sẽ làm màn hình danh sách bài viết của chính bạn.",
+              )
+            }
+          />
+
+          <SettingItem
+            icon="people-outline"
+            title="Kết nối của tôi"
+            subtitle={`${profile.stats.connections} kết nối`}
+            onPress={() => router.push("/(tabs)/students")}
+          />
+
+          <SettingItem
+            icon="bookmark-outline"
+            title="Bài viết đã lưu"
+            subtitle="Xem những bài viết bạn đã lưu"
+            onPress={() =>
+              Alert.alert(
+                "Đã lưu",
+                "Chức năng lưu bài viết sẽ được phát triển tiếp.",
+              )
+            }
+            last
+          />
+        </View>
+
+        {/* ================================================= */}
+        {/* APP */}
+        {/* ================================================= */}
+
+        <Text style={styles.sectionTitle}>Ứng dụng</Text>
+
+        <View style={styles.menuCard}>
+          <SettingItem
+            icon="color-palette-outline"
+            title="Giao diện"
+            subtitle="Tùy chỉnh giao diện ứng dụng"
+            onPress={() =>
+              Alert.alert(
+                "Giao diện",
+                "Tính năng tùy chỉnh giao diện sẽ được phát triển sau.",
+              )
+            }
+          />
+
+          <SettingItem
+            icon="help-circle-outline"
+            title="Trợ giúp & hỗ trợ"
+            subtitle="Câu hỏi thường gặp và hỗ trợ"
+            onPress={() =>
+              Alert.alert("Trợ giúp", "Trung tâm hỗ trợ UPT Life.")
+            }
+          />
+
+          <SettingItem
+            icon="information-circle-outline"
+            title="Về UPT Life"
+            subtitle="Thông tin về ứng dụng"
+            onPress={() =>
+              Alert.alert(
+                "UPT Life",
+                "Ứng dụng kết nối sinh viên trong trường.",
+              )
+            }
+            last
+          />
+        </View>
+
+        {/* ================================================= */}
+        {/* LOGOUT */}
+        {/* ================================================= */}
+
         <TouchableOpacity
           style={[
             styles.logoutButton,
-            loggingOut &&
-              styles.logoutButtonDisabled,
+
+            loggingOut && styles.logoutButtonDisabled,
           ]}
-          activeOpacity={0.7}
-          onPress={handleLogout}
+          activeOpacity={0.8}
           disabled={loggingOut}
+          onPress={handleLogout}
         >
           {loggingOut ? (
-            <ActivityIndicator
-              size="small"
-              color="#DC2626"
-            />
+            <ActivityIndicator size="small" color="#DC2626" />
           ) : (
-            <Ionicons
-              name="log-out-outline"
-              size={21}
-              color="#DC2626"
-            />
+            <Ionicons name="log-out-outline" size={21} color="#DC2626" />
           )}
 
           <Text style={styles.logoutText}>
-            {loggingOut
-              ? "Đang đăng xuất..."
-              : "Đăng xuất"}
+            {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
           </Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>
-          UPT Life v1.0.0
-        </Text>
+        <Text style={styles.version}>UPT Life v1.0.0</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function InfoRow({
-  icon,
-  label,
-  value,
-  last = false,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
-  return (
-    <View
-      style={[
-        styles.infoRow,
-        !last && styles.infoRowBorder,
-      ]}
-    >
-      <View style={styles.infoIcon}>
-        <Ionicons
-          name={icon}
-          size={19}
-          color="#2563EB"
-        />
-      </View>
+// ============================================================
+// SETTING ITEM
+// ============================================================
 
-      <View style={styles.infoContent}>
-        <Text style={styles.infoLabel}>
-          {label}
-        </Text>
-
-        <Text style={styles.infoValue}>
-          {value}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function MenuItem({
+function SettingItem({
   icon,
   title,
   subtitle,
+  onPress,
   last = false,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
+
   title: string;
+
   subtitle: string;
+
+  onPress: () => void;
+
   last?: boolean;
 }) {
   return (
     <TouchableOpacity
-      style={[
-        styles.menuItem,
-        !last && styles.menuItemBorder,
-      ]}
+      style={[styles.menuItem, !last && styles.menuItemBorder]}
       activeOpacity={0.7}
-      onPress={() =>
-        Alert.alert(
-          title,
-          "Chức năng này sẽ được kết nối với API ở bước backend."
-        )
-      }
+      onPress={onPress}
     >
       <View style={styles.menuIcon}>
-        <Ionicons
-          name={icon}
-          size={20}
-          color="#2563EB"
-        />
+        <Ionicons name={icon} size={20} color={COLORS.primary} />
       </View>
 
       <View style={styles.menuContent}>
-        <Text style={styles.menuTitle}>
-          {title}
-        </Text>
+        <Text style={styles.menuTitle}>{title}</Text>
 
-        <Text style={styles.menuSubtitle}>
-          {subtitle}
-        </Text>
+        <Text style={styles.menuSubtitle}>{subtitle}</Text>
       </View>
 
-      <Ionicons
-        name="chevron-forward"
-        size={19}
-        color="#AAAAAA"
-      />
+      <Ionicons name="chevron-forward" size={19} color="#9CA3AF" />
     </TouchableOpacity>
   );
 }
 
+// ============================================================
+// STYLES
+// ============================================================
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FB",
+    backgroundColor: COLORS.background,
   },
 
   content: {
-    padding: 16,
-    paddingBottom: 35,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 40,
   },
+
+  // LOADING
 
   loadingContainer: {
     flex: 1,
@@ -641,275 +491,232 @@ const styles = StyleSheet.create({
   },
 
   loadingText: {
+    marginTop: 12,
     fontSize: 13,
-    color: "#6B7280",
-    marginTop: 10,
+    color: COLORS.textSecondary,
   },
+
+  // HEADER
 
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 18,
+    paddingTop: 4,
   },
 
   title: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#222",
+    fontSize: 24,
+    fontWeight: "900",
+    color: COLORS.text,
   },
 
   subtitle: {
-    fontSize: 12,
-    color: "#777",
     marginTop: 4,
+    fontSize: 12,
+    color: COLORS.textSecondary,
   },
 
-  settingsButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+  headerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
   },
+
+  // PROFILE
 
   profileCard: {
-    backgroundColor: "#FFFFFF",
+    padding: 14,
     borderRadius: 18,
-    padding: 16,
-  },
+    backgroundColor: "#FFFFFF",
 
-  profileTop: {
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 7,
+    elevation: 2,
+  },
+  profileMain: {
+    minHeight: 70,
     flexDirection: "row",
     alignItems: "center",
   },
 
+  profileDivider: {
+    height: 1,
+    backgroundColor: "#EEF1F5",
+    marginTop: 14,
+    marginBottom: 12,
+  },
+
+  profileActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  viewProfileButton: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+
+    backgroundColor: COLORS.primaryLight,
+
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    gap: 6,
+  },
+
+  viewProfileText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.primary,
+  },
+
+  editProfileButton: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+
+    backgroundColor: COLORS.primary,
+
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    gap: 6,
+  },
+
+  editProfileText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+
   avatarWrapper: {
+    width: 62,
+    height: 62,
     position: "relative",
   },
 
   avatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: "#2563EB",
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+  },
+
+  avatarFallback: {
+    backgroundColor: COLORS.primaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
 
   avatarText: {
-    color: "#FFFFFF",
-    fontSize: 21,
-    fontWeight: "800",
+    fontSize: 19,
+    fontWeight: "900",
+    color: COLORS.primary,
   },
 
   onlineDot: {
     position: "absolute",
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "#22C55E",
-    borderWidth: 3,
-    borderColor: "#FFFFFF",
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     right: 0,
-    bottom: 2,
-  },
-
-  offlineDot: {
-    backgroundColor: "#9CA3AF",
+    bottom: 1,
+    backgroundColor: "#22C55E",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
   },
 
   profileInfo: {
     flex: 1,
-    marginLeft: 13,
+    marginLeft: 12,
+    marginRight: 8,
   },
 
   name: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "800",
-    color: "#222",
+    color: COLORS.text,
   },
 
   studentId: {
-    fontSize: 11,
-    color: "#888",
     marginTop: 4,
+    fontSize: 11,
+    color: COLORS.textSecondary,
   },
 
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 6,
+  major: {
+    marginTop: 4,
+    fontSize: 11,
+    color: COLORS.textSecondary,
   },
 
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#22C55E",
-    marginRight: 5,
-  },
-
-  statusDotOffline: {
-    backgroundColor: "#9CA3AF",
-  },
-
-  statusText: {
-    fontSize: 10,
-    color: "#16A34A",
-    fontWeight: "600",
-  },
-
-  statusTextOffline: {
-    color: "#9CA3AF",
-  },
-
-  editButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: "#EFF6FF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: "#F0F0F0",
-    marginVertical: 14,
-  },
-
-  bio: {
-    fontSize: 12,
-    color: "#666",
-    lineHeight: 19,
-  },
-
-  editProfileButton: {
-    height: 43,
-    borderRadius: 11,
-    backgroundColor: "#EFF6FF",
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-    gap: 7,
-  },
-
-  editProfileText: {
-    color: "#2563EB",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-
-  statsCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    marginTop: 12,
-    paddingVertical: 15,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  stat: {
-    flex: 1,
-    alignItems: "center",
-  },
-
-  statNumber: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#2563EB",
-  },
-
-  statLabel: {
-    fontSize: 10,
-    color: "#888",
-    marginTop: 3,
-  },
-
-  statDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: "#EEEEEE",
-  },
+  // SECTION
 
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#222",
+    fontSize: 14,
+    fontWeight: "800",
+    color: COLORS.text,
     marginTop: 22,
-    marginBottom: 11,
+    marginBottom: 9,
   },
 
-  infoCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-  },
-
-  infoRow: {
-    minHeight: 65,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  infoRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-  },
-
-  infoIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: "#EFF6FF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 11,
-  },
-
-  infoContent: {
-    flex: 1,
-  },
-
-  infoLabel: {
-    fontSize: 10,
-    color: "#999",
-    marginBottom: 3,
-  },
-
-  infoValue: {
-    fontSize: 13,
-    color: "#333",
-    fontWeight: "600",
-  },
+  // MENU
 
   menuCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 17,
     paddingHorizontal: 14,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+    elevation: 1,
   },
 
   menuItem: {
-    minHeight: 67,
+    minHeight: 68,
     flexDirection: "row",
     alignItems: "center",
   },
 
   menuItemBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: "#EEF1F5",
   },
 
   menuIcon: {
     width: 40,
     height: 40,
     borderRadius: 11,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: COLORS.primaryLight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 11,
@@ -922,40 +729,46 @@ const styles = StyleSheet.create({
   menuTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#333",
+    color: COLORS.text,
   },
 
   menuSubtitle: {
+    marginTop: 4,
     fontSize: 10,
-    color: "#999",
-    marginTop: 3,
+    color: "#94A3B8",
   },
 
+  // LOGOUT
+
   logoutButton: {
-    height: 50,
-    borderRadius: 13,
+    height: 52,
+    borderRadius: 14,
     backgroundColor: "#FEF2F2",
-    marginTop: 22,
+    borderWidth: 1,
+    borderColor: "#FECACA",
+
+    marginTop: 23,
+
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
   },
 
   logoutButtonDisabled: {
-    opacity: 0.7,
+    opacity: 0.65,
   },
 
   logoutText: {
+    marginLeft: 7,
     color: "#DC2626",
     fontSize: 13,
     fontWeight: "700",
-    marginLeft: 7,
   },
 
   version: {
     textAlign: "center",
-    color: "#AAAAAA",
-    fontSize: 10,
     marginTop: 18,
+    fontSize: 10,
+    color: "#94A3B8",
   },
 });

@@ -7,6 +7,7 @@ const JWT_SECRET =
 
 export type AuthenticatedRequest = Request & {
   userId?: number;
+  role?: "STUDENT" | "ADMIN";
 };
 
 export async function authenticateToken(
@@ -40,6 +41,7 @@ export async function authenticateToken(
       JWT_SECRET
     ) as {
       userId: number;
+      role?: "STUDENT" | "ADMIN";
       sessionVersion: number;
     };
 
@@ -50,13 +52,14 @@ export async function authenticateToken(
       });
     }
 
-    // Lấy phiên hiện tại của tài khoản từ database
+    // Lấy thông tin phiên và quyền hiện tại từ database
     const user = await prisma.user.findUnique({
       where: {
         id: Number(decoded.userId),
       },
       select: {
         id: true,
+        role: true,
         sessionVersion: true,
       },
     });
@@ -68,7 +71,7 @@ export async function authenticateToken(
       });
     }
 
-    // Token thuộc phiên cũ => đăng nhập trên thiết bị khác
+    // Token thuộc phiên cũ
     if (
       decoded.sessionVersion !==
       user.sessionVersion
@@ -80,7 +83,9 @@ export async function authenticateToken(
       });
     }
 
+    // Lưu thông tin user vào request
     authReq.userId = user.id;
+    authReq.role = user.role;
 
     next();
   } catch (error) {

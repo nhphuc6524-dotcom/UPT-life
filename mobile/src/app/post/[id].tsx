@@ -1,12 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  Dimensions,
+  FlatList,
+  Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -15,39 +19,47 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
+  API_URL,
   createComment,
-  getPosts,
+  deleteComment,
+  deletePost,
+  getPost,
   toggleLike,
   type PostComment,
+  type PostDetail,
+  type PostImage,
 } from "../../services/api";
+
 import { getCurrentUserId } from "../../services/auth";
-type PostDetail = {
-  id: number;
-  content: string;
-  privacy: "PUBLIC" | "FRIENDS";
-  author: {
-    id: number;
-    fullName: string;
-    studentId: string;
-    major: string | null;
-    className: string | null;
-    avatarUrl: string | null;
-    isOnline: boolean;
-  };
-  likes: number;
-  comments: number;
-  commentList: PostComment[];
-  createdAt: string;
-  updatedAt: string;
-};
+import { styles } from "../../style/[id].styles";
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+function getInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+
+  if (words.length === 0) {
+    return "SV";
+  }
+
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+
+  return (
+    words[words.length - 2][0] + words[words.length - 1][0]
+  ).toUpperCase();
+}
 
 function formatTime(dateString: string) {
   const date = new Date(dateString);
+
   const now = new Date();
 
-  const diff = Math.floor(
-    (now.getTime() - date.getTime()) / 1000
-  );
+  const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
 
   if (diff < 60) {
     return "Vừa xong";
@@ -61,300 +73,687 @@ function formatTime(dateString: string) {
     return `${Math.floor(diff / 3600)} giờ trước`;
   }
 
+  const days = Math.floor(diff / 86400);
+
+  if (days < 7) {
+    return `${days} ngày trước`;
+  }
+
   return date.toLocaleDateString("vi-VN");
 }
+
+function getMediaUrl(url: string | null) {
+  if (!url) {
+    return "";
+  }
+
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
+  }
+
+  return `${API_URL}${url}`;
+}
+
+// ============================================================
+// POST IMAGES
+// ============================================================
+
+function PostImages({
+  images,
+  onPressImage,
+}: {
+  images?: PostImage[];
+  onPressImage: (index: number) => void;
+}) {
+  const safeImages = Array.isArray(images) ? images : [];
+
+  if (safeImages.length === 0) {
+    return null;
+  }
+
+  // ============================================================
+  // 1 IMAGE
+  // ============================================================
+
+  if (safeImages.length === 1) {
+    return (
+      <TouchableOpacity
+        style={styles.singleImageContainer}
+        activeOpacity={0.9}
+        onPress={() => onPressImage(0)}
+      >
+        <Image
+          source={{
+            uri: getMediaUrl(safeImages[0].imageUrl),
+          }}
+          style={styles.singleImage}
+          resizeMode="cover"
+        />
+      </TouchableOpacity>
+    );
+  }
+
+  // ============================================================
+  // 2 IMAGES
+  // ============================================================
+
+  if (safeImages.length === 2) {
+    return (
+      <View style={styles.twoImages}>
+        {safeImages.map((image, index) => (
+          <TouchableOpacity
+            key={image.id}
+            style={styles.twoImageItem}
+            activeOpacity={0.9}
+            onPress={() => onPressImage(index)}
+          >
+            <Image
+              source={{
+                uri: getMediaUrl(image.imageUrl),
+              }}
+              style={styles.gridImage}
+              resizeMode="cover"
+            />
+          </TouchableOpacity>
+        ))}
+      </View>
+    );
+  }
+
+  // ============================================================
+  // 3 IMAGES
+  // ============================================================
+
+  if (safeImages.length === 3) {
+    return (
+      <View style={styles.threeImages}>
+        <TouchableOpacity
+          style={styles.threeMain}
+          activeOpacity={0.9}
+          onPress={() => onPressImage(0)}
+        >
+          <Image
+            source={{
+              uri: getMediaUrl(safeImages[0].imageUrl),
+            }}
+            style={styles.gridImage}
+            resizeMode="cover"
+          />
+        </TouchableOpacity>
+
+        <View style={styles.threeBottom}>
+          {safeImages.slice(1).map((image, index) => (
+            <TouchableOpacity
+              key={image.id}
+              style={styles.threeBottomItem}
+              activeOpacity={0.9}
+              onPress={() => onPressImage(index + 1)}
+            >
+              <Image
+                source={{
+                  uri: getMediaUrl(image.imageUrl),
+                }}
+                style={styles.gridImage}
+                resizeMode="cover"
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  }
+
+  // ============================================================
+  // 4+
+  // ============================================================
+
+  const visibleImages = safeImages.slice(0, 4);
+
+  const remaining = safeImages.length - 4;
+
+  return (
+    <View style={styles.fourImages}>
+      {visibleImages.map((image, index) => {
+        const showMore = index === 3 && remaining > 0;
+
+        return (
+          <TouchableOpacity
+            key={image.id}
+            style={styles.fourImageItem}
+            activeOpacity={0.9}
+            onPress={() => onPressImage(index)}
+          >
+            <Image
+              source={{
+                uri: getMediaUrl(image.imageUrl),
+              }}
+              style={styles.gridImage}
+              resizeMode="cover"
+            />
+
+            {showMore && (
+              <View style={styles.moreOverlay}>
+                <Text style={styles.moreText}>+{remaining}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+// ============================================================
+// SCREEN
+// ============================================================
 
 export default function PostDetailScreen() {
   const { id } = useLocalSearchParams();
 
-  const postId = Number(id);
+  const postId = Number(Array.isArray(id) ? id[0] : id);
 
-  const [post, setPost] = useState<PostDetail | null>(
-    null
-  );
+  const [post, setPost] = useState<PostDetail | null>(null);
 
   const [loading, setLoading] = useState(true);
 
   const [commentText, setCommentText] = useState("");
 
-  const [commentLoading, setCommentLoading] =
-    useState(false);
+  const [commentLoading, setCommentLoading] = useState(false);
 
   const [liked, setLiked] = useState(false);
 
   const [likes, setLikes] = useState(0);
 
+  const [deleting, setDeleting] = useState(false);
+
+  const [deletingCommentId, setDeletingCommentId] = useState<number | null>(
+    null,
+  );
+
+  const [commentAnonymous, setCommentAnonymous] = useState(false);
+
+  // ============================================================
+  // IMAGE VIEWER
+  // ============================================================
+
+  const [imageViewerVisible, setImageViewerVisible] = useState(false);
+
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  const imageListRef = useRef<FlatList<PostImage>>(null);
+
+  // ============================================================
+  // LOAD POST
+  // ============================================================
+
   const loadPost = async () => {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        `http://192.168.14.115:3000/api/posts/${postId}`
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          `API Error: ${response.status}`
-        );
-      }
-
-      const result = await response.json();
-
-      if (!result.success) {
-        throw new Error(
-          result.message ||
-            "Không thể lấy bài viết."
-        );
-      }
-
-      const data: PostDetail = result.data;
-
-      setPost(data);
-      setLikes(data.likes);
-
-      // Kiểm tra trạng thái like của user hiện tại
       const userId = await getCurrentUserId();
 
       if (!userId) {
         router.replace("/login");
+
         return;
       }
 
-      const posts = await getPosts(userId);
+      const data = await getPost(postId, userId);
 
-      const currentPost = posts.find(
-        (item) => item.id === postId
-      );
+      setPost(data);
 
-      if (currentPost) {
-        setLiked(currentPost.liked);
-      }
+      setLikes(data.likes);
 
-      if (currentPost) {
-        setLiked(currentPost.liked);
+      setLiked(data.liked);
+
+      // Bài thường không được comment ẩn danh
+      if (!data.isAnonymous) {
+        setCommentAnonymous(false);
       }
     } catch (error) {
-      console.error(
-        "Load post detail error:",
-        error
-      );
+      console.error("LOAD POST DETAIL ERROR:", error);
 
-      Alert.alert(
-        "Lỗi",
-        "Không thể tải bài viết.",
-        [
-          {
-            text: "Quay lại",
-            onPress: () => router.back(),
-          },
-        ]
-      );
+      Alert.alert("Lỗi", "Không thể tải bài viết.", [
+        {
+          text: "Quay lại",
+
+          onPress: () => router.back(),
+        },
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (Number.isInteger(postId)) {
+    if (Number.isInteger(postId) && postId > 0) {
       loadPost();
+    } else {
+      setLoading(false);
     }
   }, [postId]);
 
+  // ============================================================
+  // LIKE
+  // ============================================================
+
   const handleLike = async () => {
-  try {
-    const userId = await getCurrentUserId();
-
-    if (!userId) {
-      router.replace("/login");
+    if (!post) {
       return;
     }
 
-    // Optimistic UI
-    setLiked((current) => !current);
+    const previousLiked = liked;
 
-    setLikes((current) =>
-      liked ? current - 1 : current + 1
-    );
+    const previousLikes = likes;
 
-    const result = await toggleLike(
-      postId,
-      userId
-    );
+    try {
+      const userId = await getCurrentUserId();
 
-    setLiked(result.liked);
-    setLikes(result.likes);
-  } catch (error) {
-    console.error("Like error:", error);
+      if (!userId) {
+        router.replace("/login");
 
-    await loadPost();
-
-    Alert.alert(
-      "Lỗi",
-      "Không thể cập nhật lượt thích."
-    );
-  }
-};
-
-  const handleSendComment = async () => {
-  const text = commentText.trim();
-
-  if (!text) {
-    return;
-  }
-
-  try {
-    setCommentLoading(true);
-
-    const userId = await getCurrentUserId();
-
-    if (!userId) {
-      router.replace("/login");
-      return;
-    }
-
-    const newComment = await createComment(
-      postId,
-      text,
-      userId
-    );
-
-    setPost((current) => {
-      if (!current) {
-        return current;
+        return;
       }
 
-      return {
-        ...current,
-        comments: current.comments + 1,
-        commentList: [
-          ...current.commentList,
-          newComment,
+      const nextLiked = !liked;
+
+      // Optimistic UI
+      setLiked(nextLiked);
+
+      setLikes(nextLiked ? previousLikes + 1 : Math.max(0, previousLikes - 1));
+
+      const result = await toggleLike(postId, userId);
+
+      setLiked(result.liked);
+
+      setLikes(result.likes);
+    } catch (error) {
+      console.error("LIKE ERROR:", error);
+
+      // Rollback
+      setLiked(previousLiked);
+
+      setLikes(previousLikes);
+
+      Alert.alert("Lỗi", "Không thể cập nhật lượt thích.");
+    }
+  };
+
+  // ============================================================
+  // COMMENT
+  // ============================================================
+
+  const handleSendComment = async () => {
+    if (!post) {
+      return;
+    }
+
+    const text = commentText.trim();
+
+    if (!text) {
+      return;
+    }
+
+    try {
+      setCommentLoading(true);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+
+        return;
+      }
+
+      // Chỉ Confession mới cho anonymous comment
+      const sendAnonymous = post.isAnonymous ? commentAnonymous : false;
+
+      const newComment = await createComment(
+        postId,
+        text,
+        userId,
+        sendAnonymous,
+      );
+
+      setPost((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+
+          comments: current.comments + 1,
+
+          commentList: [...current.commentList, newComment],
+        };
+      });
+
+      setCommentText("");
+    } catch (error) {
+      console.error("CREATE COMMENT ERROR:", error);
+
+      Alert.alert("Lỗi", "Không thể gửi bình luận. Vui lòng thử lại.");
+    } finally {
+      setCommentLoading(false);
+    }
+  };
+
+  // ============================================================
+  // DELETE COMMENT
+  // ============================================================
+
+  const handleDeleteComment = async (comment: PostComment) => {
+    if (!post || !comment.canDelete || deletingCommentId !== null) {
+      return;
+    }
+
+    try {
+      setDeletingCommentId(comment.id);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+
+        return;
+      }
+
+      const result = await deleteComment(post.id, comment.id, userId);
+
+      // Xóa comment khỏi UI ngay
+      setPost((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+
+          comments: result.comments,
+
+          commentList: current.commentList.filter(
+            (item) => item.id !== comment.id,
+          ),
+        };
+      });
+    } catch (error) {
+      console.error("DELETE COMMENT ERROR:", error);
+
+      Alert.alert(
+        "Không thể xóa",
+        error instanceof Error ? error.message : "Không thể xóa bình luận.",
+      );
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
+
+  // ============================================================
+  // CONFIRM DELETE COMMENT
+  // ============================================================
+
+  const confirmDeleteComment = (comment: PostComment) => {
+    if (!comment.canDelete) {
+      return;
+    }
+
+    Alert.alert("Xóa bình luận?", "Bình luận này sẽ bị xóa vĩnh viễn.", [
+      {
+        text: "Hủy",
+        style: "cancel",
+      },
+      {
+        text: "Xóa",
+        style: "destructive",
+        onPress: () => handleDeleteComment(comment),
+      },
+    ]);
+  };
+
+  // ============================================================
+  // DELETE POST
+  // ============================================================
+
+  const handleDeletePost = async () => {
+    if (!post || deleting) {
+      return;
+    }
+
+    try {
+      setDeleting(true);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+
+        return;
+      }
+
+      await deletePost(post.id, userId);
+
+      Alert.alert(
+        "Đã xóa",
+        post.isAnonymous
+          ? "Confession của bạn đã được xóa."
+          : "Bài viết của bạn đã được xóa.",
+        [
+          {
+            text: "OK",
+            onPress: () => router.back(),
+          },
         ],
-      };
-    });
+      );
+    } catch (error) {
+      console.error("DELETE POST ERROR:", error);
 
-    setCommentText("");
-  } catch (error) {
-    console.error(
-      "Create comment error:",
-      error
-    );
+      Alert.alert(
+        "Không thể xóa",
+        error instanceof Error
+          ? error.message
+          : "Đã xảy ra lỗi khi xóa bài viết.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
-    Alert.alert(
-      "Lỗi",
-      "Không thể gửi bình luận. Vui lòng thử lại."
-    );
-  } finally {
-    setCommentLoading(false);
-  }
-};
+  // ============================================================
+  // POST MENU
+  // ============================================================
+
+  const handlePostMenu = () => {
+    if (!post) {
+      return;
+    }
+
+    // ========================================================
+    // BÀI CỦA MÌNH
+    // ========================================================
+
+    if (post.canDelete) {
+      Alert.alert(
+        post.isAnonymous ? "Confession của bạn" : "Bài viết của bạn",
+
+        "Bạn muốn thực hiện thao tác nào?",
+
+        [
+          {
+            text: "Lưu bài viết",
+
+            onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
+          },
+
+          {
+            text: post.isAnonymous ? "Xóa Confession" : "Xóa bài viết",
+
+            style: "destructive",
+
+            onPress: () => {
+              Alert.alert(
+                post.isAnonymous ? "Xóa Confession?" : "Xóa bài viết?",
+
+                "Hành động này không thể hoàn tác.",
+
+                [
+                  {
+                    text: "Hủy",
+                    style: "cancel",
+                  },
+
+                  {
+                    text: "Xóa",
+                    style: "destructive",
+
+                    onPress: handleDeletePost,
+                  },
+                ],
+              );
+            },
+          },
+
+          {
+            text: "Hủy",
+            style: "cancel",
+          },
+        ],
+      );
+
+      return;
+    }
+
+    // ========================================================
+    // BÀI CỦA NGƯỜI KHÁC
+    // ========================================================
+
+    Alert.alert("Bài viết", "Bạn muốn thực hiện thao tác nào?", [
+      {
+        text: "Lưu bài viết",
+
+        onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
+      },
+
+      {
+        text: "Báo cáo",
+
+        onPress: () =>
+          Alert.alert("Báo cáo", "Cảm ơn bạn đã báo cáo bài viết."),
+      },
+
+      {
+        text: "Hủy",
+        style: "cancel",
+      },
+    ]);
+  };
+
+  // ============================================================
+  // SHARE
+  // ============================================================
 
   const handleShare = () => {
     Alert.alert(
       "Chia sẻ bài viết",
-      "Bài viết đã được chia sẻ thành công!"
+      "Tính năng chia sẻ sẽ được phát triển sau.",
     );
   };
 
+  // ============================================================
+  // IMAGE VIEWER
+  // ============================================================
+
+  const openImage = (index: number) => {
+    setSelectedImageIndex(index);
+
+    setImageViewerVisible(true);
+
+    setTimeout(() => {
+      imageListRef.current?.scrollToIndex({
+        index,
+        animated: false,
+      });
+    }, 100);
+  };
+
+  // ============================================================
+  // LOADING
+  // ============================================================
+
   if (loading) {
     return (
-      <SafeAreaView
-        style={styles.container}
-        edges={["top", "bottom"]}
-      >
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.center}>
-          <Text style={styles.loadingText}>
-            Đang tải bài viết...
-          </Text>
+          <ActivityIndicator size="large" color="#2563EB" />
+
+          <Text style={styles.loadingText}>Đang tải bài viết...</Text>
         </View>
       </SafeAreaView>
     );
   }
+
+  // ============================================================
+  // NOT FOUND
+  // ============================================================
 
   if (!post) {
     return (
-      <SafeAreaView
-        style={styles.container}
-        edges={["top", "bottom"]}
-      >
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.center}>
-          <Text style={styles.loadingText}>
-            Không tìm thấy bài viết.
-          </Text>
+          <Text style={styles.loadingText}>Không tìm thấy bài viết.</Text>
         </View>
       </SafeAreaView>
     );
   }
 
+  const safeComments = Array.isArray(post.commentList) ? post.commentList : [];
+
+  const safeImages = Array.isArray(post.images) ? post.images : [];
+
   return (
-    <SafeAreaView
-      style={styles.container}
-      edges={["top", "bottom"]}
-    >
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         style={styles.keyboard}
-        behavior={
-          Platform.OS === "ios"
-            ? "padding"
-            : undefined
-        }
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        {/* ================================================= */}
         {/* HEADER */}
+        {/* ================================================= */}
+
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
             activeOpacity={0.7}
             onPress={() => router.back()}
           >
-            <Ionicons
-              name="arrow-back"
-              size={24}
-              color="#222"
-            />
+            <Ionicons name="arrow-back" size={24} color="#222" />
           </TouchableOpacity>
 
           <Text style={styles.headerTitle}>
-            Bài viết
+            {post.isAnonymous
+              ? post.confessionNumber
+                ? `#cfs${post.confessionNumber}`
+                : "Confession"
+              : "Bài viết"}
           </Text>
 
           <TouchableOpacity
             style={styles.headerMore}
-            onPress={() =>
-              Alert.alert(
-                "Bài viết",
-                "Bạn muốn thực hiện thao tác nào?",
-                [
-                  {
-                    text: "Lưu bài viết",
-                    onPress: () =>
-                      Alert.alert(
-                        "Đã lưu",
-                        "Bài viết đã được lưu."
-                      ),
-                  },
-                  {
-                    text: "Báo cáo",
-                    onPress: () =>
-                      Alert.alert(
-                        "Báo cáo",
-                        "Cảm ơn bạn đã báo cáo bài viết."
-                      ),
-                  },
-                  {
-                    text: "Hủy",
-                    style: "cancel",
-                  },
-                ]
-              )
-            }
+            activeOpacity={0.7}
+            disabled={deleting}
+            onPress={handlePostMenu}
           >
-            <Ionicons
-              name="ellipsis-horizontal"
-              size={22}
-              color="#555"
-            />
+            {deleting ? (
+              <Ionicons name="hourglass-outline" size={21} color="#999" />
+            ) : (
+              <Ionicons name="ellipsis-horizontal" size={22} color="#555" />
+            )}
           </TouchableOpacity>
         </View>
+
+        {/* ================================================= */}
+        {/* CONTENT */}
+        {/* ================================================= */}
 
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -362,556 +761,443 @@ export default function PostDetailScreen() {
           contentContainerStyle={styles.content}
         >
           {/* POST */}
+
           <View style={styles.post}>
             {/* USER */}
+
             <View style={styles.postHeader}>
-              <View style={styles.avatar}>
-                <Ionicons
-                  name="person"
-                  size={24}
-                  color="#777"
-                />
+              <View
+                style={[
+                  styles.avatar,
+
+                  post.isAnonymous && styles.anonymousAvatar,
+                ]}
+              >
+                {post.isAnonymous ? (
+                  <Ionicons name="eye-off-outline" size={22} color="#7C3AED" />
+                ) : post.author.avatarUrl ? (
+                  <Image
+                    source={{
+                      uri: getMediaUrl(post.author.avatarUrl),
+                    }}
+                    style={styles.avatarImage}
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {getInitials(post.author.fullName)}
+                  </Text>
+                )}
               </View>
 
               <View style={styles.userInfo}>
-                <Text style={styles.userName}>
-                  {post.author.fullName}
-                </Text>
+                {post.isAnonymous ? (
+                  <>
+                    <View style={styles.cfsTitleRow}>
+                      <Text style={styles.cfsNumber}>
+                        {post.confessionNumber
+                          ? `#cfs${post.confessionNumber}`
+                          : "Confession"}
+                      </Text>
 
-                <Text style={styles.time}>
-                  {formatTime(post.createdAt)} •{" "}
-                  {post.author.major ||
-                    "Sinh viên UPT"}
-                </Text>
+                      <View style={styles.anonymousBadge}>
+                        <Ionicons
+                          name="shield-checkmark-outline"
+                          size={11}
+                          color="#7C3AED"
+                        />
+
+                        <Text style={styles.anonymousBadgeText}>Ẩn danh</Text>
+                      </View>
+                    </View>
+
+                    <Text style={styles.time}>
+                      Sinh viên UPT
+                      {" • "}
+                      {formatTime(post.createdAt)}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.userName}>{post.author.fullName}</Text>
+
+                    <Text style={styles.time}>
+                      {formatTime(post.createdAt)}
+                      {" • "}
+                      {post.author.major || "Sinh viên UPT"}
+                    </Text>
+                  </>
+                )}
               </View>
             </View>
 
             {/* TEXT */}
-            <Text style={styles.postText}>
-              {post.content}
-            </Text>
+
+            {post.content.trim().length > 0 && (
+              <Text style={styles.postText}>{post.content}</Text>
+            )}
+
+            {/* IMAGES */}
+
+            <PostImages images={safeImages} onPressImage={openImage} />
 
             {/* ACTIONS */}
+
             <View style={styles.actions}>
               <TouchableOpacity
                 style={styles.actionButton}
                 onPress={handleLike}
               >
                 <Ionicons
-                  name={
-                    liked
-                      ? "heart"
-                      : "heart-outline"
-                  }
+                  name={liked ? "heart" : "heart-outline"}
                   size={22}
-                  color={
-                    liked
-                      ? "#EF4444"
-                      : "#555"
-                  }
+                  color={liked ? "#EF4444" : "#555"}
                 />
 
-                <Text
-                  style={[
-                    styles.actionText,
-                    liked &&
-                      styles.likedText,
-                  ]}
-                >
+                <Text style={[styles.actionText, liked && styles.likedText]}>
                   {likes} lượt thích
                 </Text>
               </TouchableOpacity>
 
               <View style={styles.actionButton}>
-                <Ionicons
-                  name="chatbubble-outline"
-                  size={20}
-                  color="#555"
-                />
+                <Ionicons name="chatbubble-outline" size={20} color="#555" />
 
-                <Text style={styles.actionText}>
-                  {post.comments} bình luận
-                </Text>
+                <Text style={styles.actionText}>{post.comments} bình luận</Text>
               </View>
 
               <TouchableOpacity
                 style={styles.actionButton}
                 onPress={handleShare}
               >
-                <Ionicons
-                  name="share-social-outline"
-                  size={20}
-                  color="#555"
-                />
+                <Ionicons name="share-social-outline" size={20} color="#555" />
 
-                <Text style={styles.actionText}>
-                  Chia sẻ
-                </Text>
+                <Text style={styles.actionText}>Chia sẻ</Text>
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* COMMENTS HEADER */}
-          <View style={styles.commentHeader}>
-            <Text style={styles.commentTitle}>
-              Bình luận
-            </Text>
+          {/* ================================================= */}
+          {/* COMMENT HEADER */}
+          {/* ================================================= */}
 
-            <Text style={styles.commentCount}>
-              {post.comments}
-            </Text>
+          <View style={styles.commentHeader}>
+            <Text style={styles.commentTitle}>Bình luận</Text>
+
+            <Text style={styles.commentCount}>{post.comments}</Text>
           </View>
 
+          {/* ================================================= */}
           {/* COMMENTS */}
-          {post.commentList.length === 0 ? (
+          {/* ================================================= */}
+
+          {safeComments.length === 0 ? (
             <View style={styles.emptyComments}>
-              <Ionicons
-                name="chatbubble-outline"
-                size={28}
-                color="#BBB"
-              />
+              <Ionicons name="chatbubble-outline" size={28} color="#BBB" />
 
-              <Text style={styles.emptyText}>
-                Chưa có bình luận nào.
-              </Text>
+              <Text style={styles.emptyText}>Chưa có bình luận nào.</Text>
 
-              <Text
-                style={styles.emptySubText}
-              >
+              <Text style={styles.emptySubText}>
                 Hãy là người đầu tiên bình luận.
               </Text>
             </View>
           ) : (
-            post.commentList.map(
-              (comment) => (
-                <View
-                  key={comment.id}
-                  style={styles.comment}
-                >
+            safeComments.map((comment: PostComment) => {
+              const isAnonymous = comment.isAnonymous;
+
+              return (
+                <View key={comment.id} style={styles.comment}>
+                  {/* AVATAR */}
+
                   <View
-                    style={
-                      styles.commentAvatar
-                    }
+                    style={[
+                      styles.commentAvatar,
+
+                      isAnonymous && styles.anonymousCommentAvatar,
+                    ]}
                   >
-                    <Ionicons
-                      name="person"
-                      size={17}
-                      color="#777"
-                    />
+                    {isAnonymous ? (
+                      <Ionicons
+                        name="eye-off-outline"
+                        size={17}
+                        color="#7C3AED"
+                      />
+                    ) : comment.author.avatarUrl ? (
+                      <Image
+                        source={{
+                          uri: getMediaUrl(comment.author.avatarUrl),
+                        }}
+                        style={styles.commentAvatarImage}
+                      />
+                    ) : (
+                      <Text style={styles.commentAvatarText}>
+                        {getInitials(comment.author.fullName)}
+                      </Text>
+                    )}
                   </View>
 
-                  <View
-                    style={
-                      styles.commentBody
-                    }
-                  >
-                    <View
-                      style={
-                        styles.commentBubble
-                      }
-                    >
-                      <Text
-                        style={
-                          styles.commentName
-                        }
-                      >
-                        {comment.author.fullName}
-                      </Text>
+                  {/* BODY */}
 
-                      <Text
-                        style={
-                          styles.commentText
-                        }
-                      >
-                        {comment.content}
-                      </Text>
+                  <View style={styles.commentBody}>
+                    <View style={styles.commentBubble}>
+                      <View style={styles.commentBubbleHeader}>
+                        <Text
+                          style={[
+                            styles.commentName,
+
+                            isAnonymous && styles.anonymousCommentName,
+                          ]}
+                        >
+                          {isAnonymous ? "Ẩn danh" : comment.author.fullName}
+                        </Text>
+
+                        {/* Chỉ comment của mình mới hiện nút ... */}
+                        {comment.canDelete && (
+                          <TouchableOpacity
+                            style={styles.commentMoreButton}
+                            activeOpacity={0.7}
+                            disabled={deletingCommentId === comment.id}
+                            onPress={() => confirmDeleteComment(comment)}
+                          >
+                            {deletingCommentId === comment.id ? (
+                              <ActivityIndicator size="small" color="#999" />
+                            ) : (
+                              <Ionicons
+                                name="ellipsis-horizontal"
+                                size={17}
+                                color="#777"
+                              />
+                            )}
+                          </TouchableOpacity>
+                        )}
+                      </View>
+
+                      <Text style={styles.commentText}>{comment.content}</Text>
                     </View>
 
-                    <Text
-                      style={
-                        styles.commentTime
-                      }
-                    >
-                      {formatTime(
-                        comment.createdAt
-                      )}
+                    <Text style={styles.commentTime}>
+                      {formatTime(comment.createdAt)}
                     </Text>
 
-                    <View
-                      style={
-                        styles.commentActions
-                      }
-                    >
+                    <View style={styles.commentActions}>
                       <TouchableOpacity>
-                        <Text
-                          style={
-                            styles.commentAction
-                          }
-                        >
-                          Thích
-                        </Text>
+                        <Text style={styles.commentAction}>Thích</Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
                         onPress={() =>
                           setCommentText(
-                            `@${comment.author.fullName} `
+                            `@${
+                              isAnonymous ? "Ẩn danh" : comment.author.fullName
+                            } `,
                           )
                         }
                       >
-                        <Text
-                          style={
-                            styles.commentAction
-                          }
-                        >
-                          Trả lời
-                        </Text>
+                        <Text style={styles.commentAction}>Trả lời</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
                 </View>
-              )
-            )
+              );
+            })
           )}
 
           <View style={styles.bottomSpace} />
         </ScrollView>
 
+        {/* ================================================= */}
         {/* COMMENT INPUT */}
-        <View style={styles.inputContainer}>
-          <View style={styles.inputAvatar}>
-            <Ionicons
-              name="person"
-              size={17}
-              color="#777"
+        {/* ================================================= */}
+
+        <View style={styles.inputArea}>
+          {/* Chỉ Confession mới hiện lựa chọn ẩn danh */}
+
+          {post.isAnonymous && (
+            <View style={styles.commentModeContainer}>
+              <Text style={styles.commentModeTitle}>Bình luận với:</Text>
+
+              <TouchableOpacity
+                style={[
+                  styles.commentModeButton,
+
+                  !commentAnonymous && styles.commentModeButtonActive,
+                ]}
+                activeOpacity={0.8}
+                onPress={() => setCommentAnonymous(false)}
+              >
+                <Ionicons
+                  name="person-outline"
+                  size={15}
+                  color={!commentAnonymous ? "#7C3AED" : "#777"}
+                />
+
+                <Text
+                  style={[
+                    styles.commentModeText,
+
+                    !commentAnonymous && styles.commentModeTextActive,
+                  ]}
+                >
+                  Hiện tài khoản
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.commentModeButton,
+
+                  commentAnonymous && styles.commentModeButtonActive,
+                ]}
+                activeOpacity={0.8}
+                onPress={() => setCommentAnonymous(true)}
+              >
+                <Ionicons
+                  name="eye-off-outline"
+                  size={15}
+                  color={commentAnonymous ? "#7C3AED" : "#777"}
+                />
+
+                <Text
+                  style={[
+                    styles.commentModeText,
+
+                    commentAnonymous && styles.commentModeTextActive,
+                  ]}
+                >
+                  Ẩn danh
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* INPUT */}
+
+          <View style={styles.inputRow}>
+            <View
+              style={[
+                styles.inputAvatar,
+
+                post.isAnonymous &&
+                  commentAnonymous &&
+                  styles.anonymousInputAvatar,
+              ]}
+            >
+              <Ionicons
+                name={
+                  post.isAnonymous && commentAnonymous
+                    ? "eye-off-outline"
+                    : "person"
+                }
+                size={17}
+                color={
+                  post.isAnonymous && commentAnonymous ? "#7C3AED" : "#777"
+                }
+              />
+            </View>
+
+            <TextInput
+              style={styles.input}
+              value={commentText}
+              onChangeText={setCommentText}
+              placeholder={
+                post.isAnonymous && commentAnonymous
+                  ? "Bình luận ẩn danh..."
+                  : "Viết bình luận..."
+              }
+              placeholderTextColor="#999"
+              multiline
+              maxLength={300}
+              editable={!commentLoading}
+            />
+
+            <TouchableOpacity
+              style={[
+                styles.sendButton,
+
+                (!commentText.trim() || commentLoading) &&
+                  styles.sendButtonDisabled,
+              ]}
+              activeOpacity={0.8}
+              disabled={!commentText.trim() || commentLoading}
+              onPress={handleSendComment}
+            >
+              <Ionicons
+                name={commentLoading ? "hourglass-outline" : "send"}
+                size={18}
+                color={
+                  commentText.trim() && !commentLoading ? "#fff" : "#9CA3AF"
+                }
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+
+      {/* ===================================================== */}
+      {/* FULL SCREEN IMAGE VIEWER */}
+      {/* ===================================================== */}
+
+      <Modal
+        visible={imageViewerVisible}
+        transparent={false}
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setImageViewerVisible(false)}
+      >
+        <View style={styles.viewerContainer}>
+          <View style={styles.viewerHeader}>
+            <TouchableOpacity
+              style={styles.viewerClose}
+              onPress={() => setImageViewerVisible(false)}
+            >
+              <Ionicons name="close" size={28} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            <Text style={styles.viewerCount}>
+              {selectedImageIndex + 1}/{safeImages.length}
+            </Text>
+
+            <View
+              style={{
+                width: 44,
+              }}
             />
           </View>
 
-          <TextInput
-            style={styles.input}
-            value={commentText}
-            onChangeText={setCommentText}
-            placeholder="Viết bình luận..."
-            placeholderTextColor="#999"
-            multiline
-            maxLength={300}
-            editable={!commentLoading}
-          />
+          <FlatList
+            ref={imageListRef}
+            data={safeImages}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(item) => String(item.id)}
+            initialScrollIndex={selectedImageIndex}
+            getItemLayout={(_, index) => ({
+              length: SCREEN_WIDTH,
 
-          <TouchableOpacity
-            style={[
-              styles.sendButton,
-              (!commentText.trim() ||
-                commentLoading) &&
-                styles.sendButtonDisabled,
-            ]}
-            activeOpacity={0.8}
-            disabled={
-              !commentText.trim() ||
-              commentLoading
-            }
-            onPress={handleSendComment}
-          >
-            <Ionicons
-              name={
-                commentLoading
-                  ? "hourglass-outline"
-                  : "send"
-              }
-              size={18}
-              color={
-                commentText.trim() &&
-                !commentLoading
-                  ? "#fff"
-                  : "#9CA3AF"
-              }
-            />
-          </TouchableOpacity>
+              offset: SCREEN_WIDTH * index,
+
+              index,
+            })}
+            onMomentumScrollEnd={(event) => {
+              const index = Math.round(
+                event.nativeEvent.contentOffset.x / SCREEN_WIDTH,
+              );
+
+              setSelectedImageIndex(index);
+            }}
+            renderItem={({ item }) => (
+              <View style={styles.viewerPage}>
+                <Image
+                  source={{
+                    uri: getMediaUrl(item.imageUrl),
+                  }}
+                  style={styles.viewerImage}
+                  resizeMode="contain"
+                />
+              </View>
+            )}
+          />
         </View>
-      </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F7FB",
-  },
-
-  keyboard: {
-    flex: 1,
-  },
-
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  loadingText: {
-    fontSize: 14,
-    color: "#777",
-  },
-
-  header: {
-    height: 58,
-    backgroundColor: "#fff",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
-  },
-
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#222",
-  },
-
-  headerMore: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  content: {
-    paddingBottom: 20,
-  },
-
-  post: {
-    backgroundColor: "#fff",
-    padding: 16,
-  },
-
-  postHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: "#E5E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 11,
-  },
-
-  userInfo: {
-    flex: 1,
-  },
-
-  userName: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#222",
-  },
-
-  time: {
-    fontSize: 11,
-    color: "#999",
-    marginTop: 4,
-  },
-
-  postText: {
-    fontSize: 15,
-    color: "#333",
-    lineHeight: 23,
-    marginTop: 17,
-  },
-
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: "#eee",
-    marginTop: 18,
-    paddingTop: 13,
-  },
-
-  actionButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginRight: 20,
-  },
-
-  actionText: {
-    fontSize: 12,
-    color: "#555",
-    marginLeft: 5,
-  },
-
-  likedText: {
-    color: "#EF4444",
-    fontWeight: "600",
-  },
-
-  commentHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-  },
-
-  commentTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#222",
-  },
-
-  commentCount: {
-    minWidth: 23,
-    height: 23,
-    borderRadius: 12,
-    backgroundColor: "#2563EB",
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: "700",
-    textAlign: "center",
-    textAlignVertical: "center",
-    marginLeft: 8,
-    overflow: "hidden",
-  },
-
-  emptyComments: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 35,
-  },
-
-  emptyText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#777",
-    marginTop: 10,
-  },
-
-  emptySubText: {
-    fontSize: 12,
-    color: "#999",
-    marginTop: 4,
-  },
-
-  comment: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    marginBottom: 15,
-  },
-
-  commentAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#E5E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 9,
-  },
-
-  commentBody: {
-    flex: 1,
-  },
-
-  commentBubble: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-
-  commentName: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#222",
-  },
-
-  commentText: {
-    fontSize: 13,
-    color: "#444",
-    lineHeight: 19,
-    marginTop: 3,
-  },
-
-  commentTime: {
-    fontSize: 10,
-    color: "#999",
-    marginTop: 5,
-    marginLeft: 5,
-  },
-
-  commentActions: {
-    flexDirection: "row",
-    marginTop: 5,
-    marginLeft: 5,
-  },
-
-  commentAction: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#666",
-    marginRight: 18,
-  },
-
-  bottomSpace: {
-    height: 20,
-  },
-
-  inputContainer: {
-    minHeight: 62,
-    backgroundColor: "#fff",
-    borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-
-  inputAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#E5E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 8,
-  },
-
-  input: {
-    flex: 1,
-    minHeight: 40,
-    maxHeight: 90,
-    backgroundColor: "#F3F4F6",
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 9,
-    fontSize: 13,
-    color: "#222",
-  },
-
-  sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#2563EB",
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 8,
-  },
-
-  sendButtonDisabled: {
-    backgroundColor: "#E5E7EB",
-  },
-});

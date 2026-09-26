@@ -22,11 +22,13 @@ import {
   getCurrentUser,
 } from "../services/auth";
 
+import { COLORS } from "../constants/colors";
 import {
   API_URL,
   updateProfile,
   uploadAvatar,
 } from "../services/api";
+
 export default function EditProfileScreen() {
   const router = useRouter();
 
@@ -47,96 +49,84 @@ export default function EditProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [avatarUri, setAvatarUri] =
-    useState<string | null>(null);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
 
-  const [uploadingAvatar, setUploadingAvatar] =
-    useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  
   const handlePickAvatar = async () => {
-      try {
-        const permission =
-          await ImagePicker.requestMediaLibraryPermissionsAsync();
+    try {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-        if (!permission.granted) {
-          Alert.alert(
-            "Cần quyền truy cập",
-            "Vui lòng cho phép ứng dụng truy cập thư viện ảnh."
-          );
-          return;
-        }
-
-        const result =
-          await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images"],
-            allowsEditing: true,
-            aspect: [1, 1],
-            quality: 0.8,
-          });
-
-        if (result.canceled) {
-          return;
-        }
-
-        const selectedUri =
-          result.assets?.[0]?.uri;
-
-        if (!selectedUri) {
-          return;
-        }
-
-        // Hiển thị ảnh vừa chọn ngay lập tức
-        setAvatarUri(selectedUri);
-
-        const token = await getAuthToken();
-
-        if (!token) {
-          Alert.alert(
-            "Phiên đăng nhập",
-            "Vui lòng đăng nhập lại."
-          );
-          return;
-        }
-
-        setUploadingAvatar(true);
-
-        await uploadAvatar(
-          selectedUri,
-          token
-        );
-
-        // Lấy lại thông tin user từ server
-        const updatedUser =
-          await getCurrentUser();
-
-        setProfile(updatedUser);
-
-        // Dùng URL server làm ảnh chính thức
-        setAvatarUri(null);
-
+      if (!permission.granted) {
         Alert.alert(
-          "Thành công",
-          "Đã cập nhật ảnh đại diện."
+          "Cần quyền truy cập",
+          "Vui lòng cho phép ứng dụng truy cập thư viện ảnh."
         );
-      } catch (error) {
-        console.error(
-          "UPLOAD AVATAR ERROR:",
-          error
-        );
-
-        setAvatarUri(null);
-
-        Alert.alert(
-          "Lỗi",
-          error instanceof Error
-            ? error.message
-            : "Không thể cập nhật ảnh đại diện."
-        );
-      } finally {
-        setUploadingAvatar(false);
+        return;
       }
-    };
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      const selectedUri = result.assets?.[0]?.uri;
+
+      if (!selectedUri) {
+        return;
+      }
+
+      // Hiển thị ảnh vừa chọn ngay lập tức
+      setAvatarUri(selectedUri);
+
+      const token = await getAuthToken();
+
+      if (!token) {
+        Alert.alert(
+          "Phiên đăng nhập",
+          "Vui lòng đăng nhập lại."
+        );
+        return;
+      }
+
+      setUploadingAvatar(true);
+
+      await uploadAvatar(selectedUri, token);
+
+      // Lấy lại thông tin user từ server
+      const updatedUser = await getCurrentUser();
+
+      setProfile(updatedUser);
+
+      // Dùng URL server làm ảnh chính thức
+      setAvatarUri(null);
+
+      Alert.alert(
+        "Thành công",
+        "Đã cập nhật ảnh đại diện."
+      );
+    } catch (error) {
+      console.error("UPLOAD AVATAR ERROR:", error);
+
+      setAvatarUri(null);
+
+      Alert.alert(
+        "Lỗi",
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật ảnh đại diện."
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   // ============================================================
   // LOAD PROFILE
@@ -187,48 +177,17 @@ export default function EditProfileScreen() {
   }, [loadProfile]);
 
   // ============================================================
-  // INITIALS
-  // ============================================================
-
-  const getInitials = (name: string) => {
-    const words = name.trim().split(/\s+/);
-
-    if (words.length === 0 || !name.trim()) {
-      return "UP";
-    }
-
-    if (words.length === 1) {
-      return words[0].slice(0, 2).toUpperCase();
-    }
-
-    return (
-      words[0].charAt(0) +
-      words[words.length - 1].charAt(0)
-    ).toUpperCase();
-  };
-
-  // ============================================================
   // SAVE PROFILE
   // ============================================================
 
   const handleSave = async () => {
-    // -----------------------------
-    // VALIDATE
-    // -----------------------------
-
     if (!fullName.trim()) {
-      Alert.alert(
-        "Thông báo",
-        "Vui lòng nhập họ và tên."
-      );
+      Alert.alert("Thông báo", "Vui lòng nhập họ và tên.");
       return;
     }
 
     if (fullName.trim().length < 2) {
-      Alert.alert(
-        "Thông báo",
-        "Họ và tên phải có ít nhất 2 ký tự."
-      );
+      Alert.alert("Thông báo", "Họ và tên phải có ít nhất 2 ký tự.");
       return;
     }
 
@@ -236,10 +195,7 @@ export default function EditProfileScreen() {
       const phoneRegex = /^[0-9+\-\s()]{9,15}$/;
 
       if (!phoneRegex.test(phone.trim())) {
-        Alert.alert(
-          "Thông báo",
-          "Số điện thoại không hợp lệ."
-        );
+        Alert.alert("Thông báo", "Số điện thoại không hợp lệ.");
         return;
       }
     }
@@ -251,10 +207,6 @@ export default function EditProfileScreen() {
       );
       return;
     }
-
-    // -----------------------------
-    // GET TOKEN
-    // -----------------------------
 
     try {
       setSaving(true);
@@ -272,13 +224,8 @@ export default function EditProfileScreen() {
             },
           ]
         );
-
         return;
       }
-
-      // -----------------------------
-      // CALL API
-      // -----------------------------
 
       const updatedUser = await updateProfile(
         {
@@ -291,14 +238,7 @@ export default function EditProfileScreen() {
         token
       );
 
-      console.log(
-        "PROFILE UPDATED:",
-        updatedUser
-      );
-
-      // -----------------------------
-      // SUCCESS
-      // -----------------------------
+      console.log("PROFILE UPDATED:", updatedUser);
 
       Alert.alert(
         "Lưu thành công",
@@ -313,20 +253,14 @@ export default function EditProfileScreen() {
         ]
       );
     } catch (error) {
-      console.error(
-        "UPDATE PROFILE ERROR:",
-        error
-      );
+      console.error("UPDATE PROFILE ERROR:", error);
 
       const message =
         error instanceof Error
           ? error.message
           : "Không thể cập nhật hồ sơ.";
 
-      Alert.alert(
-        "Lỗi cập nhật",
-        message
-      );
+      Alert.alert("Lỗi cập nhật", message);
     } finally {
       setSaving(false);
     }
@@ -345,9 +279,8 @@ export default function EditProfileScreen() {
         <View style={styles.loadingContainer}>
           <ActivityIndicator
             size="large"
-            color="#2563EB"
+            color={COLORS.primary}
           />
-
           <Text style={styles.loadingText}>
             Đang tải thông tin hồ sơ...
           </Text>
@@ -374,16 +307,9 @@ export default function EditProfileScreen() {
       >
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={
-            Platform.OS === "ios"
-              ? "padding"
-              : undefined
-          }
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {/* ================================================== */}
           {/* HEADER */}
-          {/* ================================================== */}
-
           <View style={styles.header}>
             <TouchableOpacity
               style={styles.headerButton}
@@ -394,13 +320,11 @@ export default function EditProfileScreen() {
               <Ionicons
                 name="arrow-back"
                 size={24}
-                color="#111827"
+                color={COLORS.text}
               />
             </TouchableOpacity>
 
-            <Text style={styles.headerTitle}>
-              Chỉnh sửa hồ sơ
-            </Text>
+            <Text style={styles.headerTitle}>Chỉnh sửa hồ sơ</Text>
 
             <TouchableOpacity
               style={styles.saveHeaderButton}
@@ -409,45 +333,30 @@ export default function EditProfileScreen() {
               onPress={handleSave}
             >
               {saving ? (
-                <ActivityIndicator
-                  size="small"
-                  color="#2563EB"
-                />
+                <ActivityIndicator size="small" color="#2563EB" />
               ) : (
-                <Text style={styles.saveHeaderText}>
-                  Lưu
-                </Text>
+                <Text style={styles.saveHeaderText}>Lưu</Text>
               )}
             </TouchableOpacity>
           </View>
 
-          {/* ================================================== */}
           {/* CONTENT */}
-          {/* ================================================== */}
-
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            {/* ================================================== */}
             {/* AVATAR */}
-            {/* ================================================== */}
-
             <View style={styles.avatarSection}>
               <View style={styles.avatarWrapper}>
                 {avatarUri ? (
                   <Image
-                    source={{
-                      uri: avatarUri,
-                    }}
+                    source={{ uri: avatarUri }}
                     style={styles.avatarImage}
                   />
                 ) : profile?.avatarUrl ? (
                   <Image
-                    source={{
-                      uri: `${API_URL}${profile.avatarUrl}`,
-                    }}
+                    source={{ uri: `${API_URL}${profile.avatarUrl}` }}
                     style={styles.avatarImage}
                   />
                 ) : (
@@ -471,20 +380,13 @@ export default function EditProfileScreen() {
                 disabled={uploadingAvatar}
               >
                 <Text style={styles.changeAvatarText}>
-                  {uploadingAvatar
-                    ? "Đang tải ảnh..."
-                    : "Đổi ảnh đại diện"}
+                  {uploadingAvatar ? "Đang tải ảnh..." : "Đổi ảnh đại diện"}
                 </Text>
               </TouchableOpacity>
             </View>
 
-            {/* ================================================== */}
             {/* BASIC INFORMATION */}
-            {/* ================================================== */}
-
-            <Text style={styles.sectionTitle}>
-              Thông tin cá nhân
-            </Text>
+            <Text style={styles.sectionTitle}>Thông tin cá nhân</Text>
 
             <View style={styles.card}>
               <InputField
@@ -524,13 +426,8 @@ export default function EditProfileScreen() {
               />
             </View>
 
-            {/* ================================================== */}
             {/* CONTACT */}
-            {/* ================================================== */}
-
-            <Text style={styles.sectionTitle}>
-              Thông tin liên hệ
-            </Text>
+            <Text style={styles.sectionTitle}>Thông tin liên hệ</Text>
 
             <View style={styles.card}>
               <InputField
@@ -554,13 +451,8 @@ export default function EditProfileScreen() {
               />
             </View>
 
-            {/* ================================================== */}
             {/* BIO */}
-            {/* ================================================== */}
-
-            <Text style={styles.sectionTitle}>
-              Giới thiệu
-            </Text>
+            <Text style={styles.sectionTitle}>Giới thiệu</Text>
 
             <View style={styles.card}>
               <View style={styles.bioHeader}>
@@ -568,24 +460,19 @@ export default function EditProfileScreen() {
                   <Ionicons
                     name="chatbox-ellipses-outline"
                     size={19}
-                    color="#2563EB"
+                    color={COLORS.primary}
                   />
-
-                  <Text style={styles.label}>
-                    Giới thiệu bản thân
-                  </Text>
+                  <Text style={styles.label}>Giới thiệu bản thân</Text>
                 </View>
 
-                <Text style={styles.counter}>
-                  {bio.length}/150
-                </Text>
+                <Text style={styles.counter}>{bio.length}/150</Text>
               </View>
 
               <TextInput
                 value={bio}
                 onChangeText={setBio}
                 placeholder="Viết vài dòng giới thiệu về bạn..."
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={COLORS.textLight}
                 multiline
                 maxLength={150}
                 textAlignVertical="top"
@@ -597,28 +484,20 @@ export default function EditProfileScreen() {
               />
             </View>
 
-            {/* ================================================== */}
             {/* INFO */}
-            {/* ================================================== */}
-
             <View style={styles.infoBox}>
               <Ionicons
                 name="information-circle-outline"
                 size={21}
-                color="#2563EB"
+                color={COLORS.primary}
               />
-
               <Text style={styles.infoText}>
-                Mã sinh viên và email trường được khóa
-                để bảo vệ thông tin tài khoản. Các thông
-                tin còn lại có thể được cập nhật.
+                Mã sinh viên và email trường được khóa để bảo vệ thông tin
+                tài khoản. Các thông tin còn lại có thể được cập nhật.
               </Text>
             </View>
 
-            {/* ================================================== */}
             {/* SAVE */}
-            {/* ================================================== */}
-
             <TouchableOpacity
               style={[
                 styles.saveButton,
@@ -630,14 +509,8 @@ export default function EditProfileScreen() {
             >
               {saving ? (
                 <>
-                  <ActivityIndicator
-                    size="small"
-                    color="#FFFFFF"
-                  />
-
-                  <Text style={styles.saveButtonText}>
-                    Đang lưu...
-                  </Text>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <Text style={styles.saveButtonText}>Đang lưu...</Text>
                 </>
               ) : (
                 <>
@@ -646,27 +519,19 @@ export default function EditProfileScreen() {
                     size={20}
                     color="#FFFFFF"
                   />
-
-                  <Text style={styles.saveButtonText}>
-                    Lưu thay đổi
-                  </Text>
+                  <Text style={styles.saveButtonText}>Lưu thay đổi</Text>
                 </>
               )}
             </TouchableOpacity>
 
-            {/* ================================================== */}
             {/* CANCEL */}
-            {/* ================================================== */}
-
             <TouchableOpacity
               style={styles.cancelButton}
               activeOpacity={0.7}
               disabled={saving}
               onPress={() => router.back()}
             >
-              <Text style={styles.cancelButtonText}>
-                Hủy
-              </Text>
+              <Text style={styles.cancelButtonText}>Hủy</Text>
             </TouchableOpacity>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -685,10 +550,7 @@ type InputFieldProps = {
   onChangeText: (text: string) => void;
   placeholder: string;
   icon: keyof typeof Ionicons.glyphMap;
-  keyboardType?:
-    | "default"
-    | "email-address"
-    | "phone-pad";
+  keyboardType?: "default" | "email-address" | "phone-pad";
   editable?: boolean;
 };
 
@@ -705,15 +567,11 @@ function InputField({
     <View style={styles.field}>
       <View style={styles.labelWithIcon}>
         <Ionicons
-          name={icon}
-          size={19}
-          color="#2563EB"
-        />
-
-        <Text style={styles.label}>
-          {label}
-        </Text>
-
+            name={icon}
+            size={19}
+            color={COLORS.primary}
+          />
+        <Text style={styles.label}>{label}</Text>
         {!editable && (
           <Ionicons
             name="lock-closed-outline"
@@ -749,121 +607,218 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  // ============================================================
+  // CONTAINER
+  // ============================================================
+
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FB",
+    backgroundColor: COLORS.background,
   },
 
   loadingContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: COLORS.background,
   },
 
   loadingText: {
     marginTop: 12,
     fontSize: 13,
-    color: "#6B7280",
+    color: COLORS.textSecondary,
+    fontWeight: "500",
   },
+
+  // ============================================================
+  // HEADER
+  // ============================================================
 
   header: {
     height: 62,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: COLORS.border,
+
     flexDirection: "row",
     alignItems: "center",
+
     paddingHorizontal: 12,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
   },
 
   headerButton: {
     width: 42,
     height: 42,
     borderRadius: 21,
+
+    backgroundColor: COLORS.primaryLight,
+
     alignItems: "center",
     justifyContent: "center",
   },
 
   headerTitle: {
     flex: 1,
+
     textAlign: "center",
+
     fontSize: 17,
     fontWeight: "800",
-    color: "#111827",
+    color: COLORS.text,
   },
 
   saveHeaderButton: {
     minWidth: 42,
     height: 38,
+
     paddingHorizontal: 8,
+
+    borderRadius: 10,
+
     alignItems: "center",
     justifyContent: "center",
   },
 
   saveHeaderText: {
-    color: "#2563EB",
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "800",
   },
 
+  // ============================================================
+  // CONTENT
+  // ============================================================
+
   content: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     paddingBottom: 40,
   },
+
+  // ============================================================
+  // AVATAR
+  // ============================================================
 
   avatarSection: {
     alignItems: "center",
     paddingVertical: 20,
   },
 
-  avatar: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    backgroundColor: "#2563EB",
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
+  avatarWrapper: {
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+
+    overflow: "hidden",
+
+    marginBottom: 12,
+
+    borderWidth: 4,
+    borderColor: COLORS.primaryLight,
+
+    backgroundColor: COLORS.primaryLight,
   },
 
-  cameraButton: {
-    position: "absolute",
-    right: -2,
-    bottom: 0,
-    width: 31,
-    height: 31,
-    borderRadius: 16,
-    backgroundColor: "#111827",
-    borderWidth: 3,
-    borderColor: "#F5F7FB",
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  avatarPlaceholder: {
+    width: "100%",
+    height: "100%",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    backgroundColor: COLORS.primary,
+  },
+
+  avatarText: {
+    color: COLORS.white,
+    fontSize: 30,
+    fontWeight: "800",
+  },
+
+  changeAvatarButton: {
+    minHeight: 38,
+
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+
+    borderRadius: 12,
+
+    backgroundColor: COLORS.primaryLight,
+
+    borderWidth: 1,
+    borderColor: "#C7D2FE",
+
     alignItems: "center",
     justifyContent: "center",
   },
 
-  avatarHint: {
-    fontSize: 11,
-    color: "#9CA3AF",
-    marginTop: 10,
+  changeAvatarText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: "700",
   },
+
+  // ============================================================
+  // SECTION
+  // ============================================================
 
   sectionTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#1F2937",
-    marginTop: 8,
-    marginBottom: 10,
+    color: COLORS.text,
+
+    marginTop: 10,
+    marginBottom: 11,
   },
 
+  // ============================================================
+  // CARD
+  // ============================================================
+
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 15,
+    backgroundColor: COLORS.white,
+
+    borderRadius: 17,
+
     paddingHorizontal: 14,
     paddingVertical: 4,
+
     marginBottom: 10,
+
+    borderWidth: 1,
+    borderColor: COLORS.border,
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+    elevation: 1,
   },
+
+  // ============================================================
+  // INPUT FIELD
+  // ============================================================
 
   field: {
     paddingVertical: 12,
+
     borderBottomWidth: 1,
     borderBottomColor: "#F0F1F3",
   },
@@ -871,13 +826,14 @@ const styles = StyleSheet.create({
   labelWithIcon: {
     flexDirection: "row",
     alignItems: "center",
+
     gap: 8,
   },
 
   label: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4B5563",
+    color: COLORS.textSecondary,
   },
 
   lockIcon: {
@@ -886,67 +842,111 @@ const styles = StyleSheet.create({
 
   input: {
     height: 42,
+
     fontSize: 14,
-    color: "#111827",
+    color: COLORS.text,
+
     marginTop: 4,
+
     paddingHorizontal: 0,
   },
 
   readonlyInput: {
-    color: "#9CA3AF",
+    color: COLORS.textLight,
   },
 
   disabledInput: {
     opacity: 0.6,
   },
 
+  // ============================================================
+  // BIO
+  // ============================================================
+
   bioHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+
     paddingTop: 12,
   },
 
   counter: {
     fontSize: 10,
-    color: "#9CA3AF",
+    color: COLORS.textLight,
   },
 
   bioInput: {
     minHeight: 110,
+
     fontSize: 14,
     lineHeight: 21,
-    color: "#111827",
+
+    color: COLORS.text,
+
     marginTop: 8,
+
     padding: 0,
     paddingBottom: 10,
   },
 
+  // ============================================================
+  // INFORMATION BOX
+  // ============================================================
+
   infoBox: {
     flexDirection: "row",
-    backgroundColor: "#EFF6FF",
-    borderRadius: 13,
+    alignItems: "flex-start",
+
+    backgroundColor: COLORS.primaryLight,
+
+    borderRadius: 14,
+
+    borderWidth: 1,
+    borderColor: "#C7D2FE",
+
     padding: 13,
+
     marginTop: 8,
     marginBottom: 18,
   },
 
   infoText: {
     flex: 1,
+
     fontSize: 11,
     lineHeight: 17,
-    color: "#4B5563",
+
+    color: COLORS.textSecondary,
+
     marginLeft: 9,
   },
 
+  // ============================================================
+  // SAVE BUTTON
+  // ============================================================
+
   saveButton: {
     height: 50,
-    borderRadius: 13,
-    backgroundColor: "#2563EB",
+
+    borderRadius: 14,
+
+    backgroundColor: COLORS.primary,
+
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+
     gap: 8,
+
+    shadowColor: COLORS.primary,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.18,
+    shadowRadius: 7,
+    elevation: 3,
   },
 
   saveButtonDisabled: {
@@ -954,60 +954,27 @@ const styles = StyleSheet.create({
   },
 
   saveButtonText: {
-    color: "#FFFFFF",
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: "800",
   },
 
+  // ============================================================
+  // CANCEL
+  // ============================================================
+
   cancelButton: {
     height: 48,
+
     alignItems: "center",
     justifyContent: "center",
+
     marginTop: 4,
   },
 
   cancelButtonText: {
-    color: "#6B7280",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "600",
   },
-
-
-avatarWrapper: {
-  width: 110,
-  height: 110,
-  borderRadius: 55,
-  overflow: "hidden",
-  marginBottom: 12,
-},
-
-avatarImage: {
-  width: "100%",
-  height: "100%",
-},
-
-avatarPlaceholder: {
-  width: "100%",
-  height: "100%",
-  alignItems: "center",
-  justifyContent: "center",
-  backgroundColor: "#2563EB",
-},
-
-avatarText: {
-  color: "#FFFFFF",
-  fontSize: 30,
-  fontWeight: "700",
-},
-
-changeAvatarButton: {
-  paddingVertical: 8,
-  paddingHorizontal: 14,
-},
-
-changeAvatarText: {
-  color: "#2563EB",
-  fontSize: 14,
-  fontWeight: "600",
-},
 });

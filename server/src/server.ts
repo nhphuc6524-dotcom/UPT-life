@@ -6,12 +6,21 @@ import path from "path";
 import connectionsRouter from "./routes/connections.js";
 import healthRouter from "./routes/health.js";
 import postsRouter from "./routes/posts.js";
+import postImagesRouter from "./routes/postImages.js";
 import studentsRouter from "./routes/students.js";
 import messagesRouter from "./routes/messages.js";
 import authRouter from "./routes/auth.js";
 import conversationsRouter from "./routes/conversations.js";
 import notificationsRouter from "./routes/notifications.js";
 import avatarRouter from "./routes/avatar.js";
+
+// =========================
+// ADMIN ROUTES
+// =========================
+
+import adminDashboardRouter from "./routes/admin/dashboard.js";
+import adminStudentsRouter from "./routes/admin/students.js";
+import adminPostsRouter from "./routes/admin/posts.js";
 
 dotenv.config();
 
@@ -74,6 +83,29 @@ app.use(
   authRouter
 );
 
+/* =========================
+  ADMIN API ROUTES
+========================= */
+
+app.use(
+  "/api/admin/dashboard",
+  adminDashboardRouter
+);
+
+app.use(
+  "/api/admin/students",
+  adminStudentsRouter
+);
+
+app.use(
+  "/api/admin/posts",
+  adminPostsRouter
+);
+
+/* =========================
+  OTHER API ROUTES
+========================= */
+
 app.use(
   "/api/avatar",
   avatarRouter
@@ -87,6 +119,11 @@ app.use(
 app.use(
   "/api/posts",
   postsRouter
+);
+
+app.use(
+  "/api/posts",
+  postImagesRouter
 );
 
 app.use(
@@ -129,12 +166,15 @@ app.listen(
   "0.0.0.0",
   () => {
     console.log("");
+
     console.log(
       "================================="
     );
+
     console.log(
       "        UPT LIFE API SERVER      "
     );
+
     console.log(
       "================================="
     );
@@ -165,6 +205,24 @@ app.listen(
 
     console.log(
       `Uploads: http://localhost:${PORT}/uploads`
+    );
+
+    console.log("");
+
+    console.log(
+      "----- ADMIN API -----"
+    );
+
+    console.log(
+      `Admin Dashboard: http://localhost:${PORT}/api/admin/dashboard`
+    );
+
+    console.log(
+      `Admin Students: http://localhost:${PORT}/api/admin/students`
+    );
+
+    console.log(
+      `Admin Posts: http://localhost:${PORT}/api/admin/posts`
     );
 
     console.log(
