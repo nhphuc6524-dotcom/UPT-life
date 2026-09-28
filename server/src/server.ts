@@ -13,7 +13,7 @@ import authRouter from "./routes/auth.js";
 import conversationsRouter from "./routes/conversations.js";
 import notificationsRouter from "./routes/notifications.js";
 import avatarRouter from "./routes/avatar.js";
-
+import timetableRoutes from "./routes/timetable.js";
 // =========================
 // ADMIN ROUTES
 // =========================
@@ -140,7 +140,7 @@ app.use(
   "/api/notifications",
   notificationsRouter
 );
-
+app.use("/api/timetable", timetableRoutes);
 app.use(
   "/api/conversations",
   messagesRouter

@@ -26,7 +26,6 @@ import {
   getConnections,
   getConversations,
   getStudents,
-  markConversationAsRead,
 } from "../../services/api";
 
 import { getCurrentUserId } from "../../services/auth";
@@ -40,7 +39,6 @@ type Conversation = {
   color: string;
   message: string;
   time: string;
-  unread: number;
   online: boolean;
   sentByMe?: boolean;
   isGroup: boolean;
@@ -130,8 +128,6 @@ function mapConversation(
       ? formatMessageTime(lastMessage.createdAt)
       : formatMessageTime(conversation.updatedAt),
 
-    unread: conversation.unread,
-
     online: conversation.isGroup
       ? conversation.members.some(
           (member) => member.id !== currentUserId && member.isOnline,
@@ -156,8 +152,6 @@ export default function MessagesScreen() {
   const [loading, setLoading] = useState(true);
 
   const [refreshing, setRefreshing] = useState(false);
-
-  const [markingRead, setMarkingRead] = useState(false);
 
   const [showNewMessage, setShowNewMessage] = useState(false);
 
@@ -439,11 +433,6 @@ export default function MessagesScreen() {
     );
   }, [search, conversations]);
 
-  const totalUnread = conversations.reduce(
-    (total, conversation) => total + conversation.unread,
-    0,
-  );
-
   const onlineConversations = conversations.filter(
     (conversation) => !conversation.isGroup && conversation.online,
   );
@@ -455,46 +444,6 @@ export default function MessagesScreen() {
         id: String(conversationId),
       },
     });
-  };
-
-  const handleMarkAllRead = async () => {
-    const unreadConversations = conversations.filter(
-      (conversation) => conversation.unread > 0,
-    );
-
-    if (unreadConversations.length === 0) {
-      return;
-    }
-
-    try {
-      setMarkingRead(true);
-
-      const currentUserId = await getCurrentUserId();
-
-      if (!currentUserId) {
-        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
-        return;
-      }
-
-      await Promise.all(
-        unreadConversations.map((conversation) =>
-          markConversationAsRead(conversation.id, currentUserId),
-        ),
-      );
-
-      setConversations((current) =>
-        current.map((conversation) => ({
-          ...conversation,
-          unread: 0,
-        })),
-      );
-    } catch (error) {
-      console.error("Mark all messages read error:", error);
-
-      Alert.alert("Lỗi", "Không thể đánh dấu tin nhắn đã đọc.");
-    } finally {
-      setMarkingRead(false);
-    }
   };
 
   const handleRefresh = async () => {
@@ -571,41 +520,6 @@ export default function MessagesScreen() {
           )}
         </View>
 
-        {/* MESSAGE SUMMARY */}
-        <View style={styles.summary}>
-          <View style={styles.summaryLeft}>
-            <View style={styles.messageIcon}>
-              <Ionicons name="chatbubbles" size={20} color="#2563EB" />
-            </View>
-
-            <View>
-              <Text style={styles.summaryTitle}>Tin nhắn</Text>
-
-              <Text style={styles.summaryText}>
-                {totalUnread} tin nhắn chưa đọc
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            disabled={markingRead || totalUnread === 0}
-            onPress={handleMarkAllRead}
-          >
-            {markingRead ? (
-              <ActivityIndicator size="small" color="#2563EB" />
-            ) : (
-              <Text
-                style={[
-                  styles.markRead,
-                  totalUnread === 0 && styles.markReadDisabled,
-                ]}
-              >
-                Đánh dấu đã đọc
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
         {/* LOADING */}
         {loading ? (
           <View style={styles.loading}>
@@ -680,10 +594,7 @@ export default function MessagesScreen() {
               filteredConversations.map((conversation) => (
                 <TouchableOpacity
                   key={conversation.id}
-                  style={[
-                    styles.conversation,
-                    conversation.unread > 0 && styles.unreadConversation,
-                  ]}
+                  style={styles.conversation}
                   activeOpacity={0.7}
                   onPress={() => openChat(conversation.id)}
                 >
@@ -716,13 +627,7 @@ export default function MessagesScreen() {
                     {/* NAME + ONLINE + TIME */}
                     <View style={styles.nameRow}>
                       <View style={styles.nameContainer}>
-                        <Text
-                          style={[
-                            styles.name,
-                            conversation.unread > 0 && styles.unreadName,
-                          ]}
-                          numberOfLines={1}
-                        >
+                        <Text style={styles.name} numberOfLines={1}>
                           {conversation.name}
                         </Text>
 
@@ -737,14 +642,7 @@ export default function MessagesScreen() {
                         )}
                       </View>
 
-                      <Text
-                        style={[
-                          styles.time,
-                          conversation.unread > 0 && styles.unreadTime,
-                        ]}
-                      >
-                        {conversation.time}
-                      </Text>
+                      <Text style={styles.time}>{conversation.time}</Text>
                     </View>
 
                     {/* MESSAGE PREVIEW */}
@@ -759,26 +657,10 @@ export default function MessagesScreen() {
                           />
                         )}
 
-                        <Text
-                          style={[
-                            styles.message,
-                            conversation.unread > 0 && styles.unreadMessage,
-                          ]}
-                          numberOfLines={1}
-                        >
+                        <Text style={styles.message} numberOfLines={1}>
                           {conversation.message}
                         </Text>
                       </View>
-
-                      {conversation.unread > 0 && (
-                        <View style={styles.unreadBadge}>
-                          <Text style={styles.unreadBadgeText}>
-                            {conversation.unread > 99
-                              ? "99+"
-                              : conversation.unread}
-                          </Text>
-                        </View>
-                      )}
                     </View>
                   </View>
 

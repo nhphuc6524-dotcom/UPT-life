@@ -51,13 +51,13 @@ const QUICK_ACTIONS: QuickAction[] = [
     id: "team",
     icon: "people-circle-outline",
     color: "#16A34A",
-    route: "/find-team",
+    route: "/clubs",
   },
   {
-    id: "qna",
-    icon: "help-circle-outline",
-    color: "#DC2626",
-    route: "/qna",
+    id: "timetable",
+    icon: "time-outline",
+    color: "#0F766E",
+    route: "/timetable",
   },
 ];
 
@@ -82,16 +82,12 @@ function RadialAction({
    * 180° -> 0°
    * Các icon tạo thành nửa vòng tròn phía trên.
    */
-  const angle =
-    Math.PI -
-    (index * Math.PI) / Math.max(totalItems - 1, 1);
+  const angle = Math.PI - (index * Math.PI) / Math.max(totalItems - 1, 1);
 
   const animatedStyle = useAnimatedStyle(() => {
-    const x =
-      -Math.cos(angle) * RADIUS * progress.value;
+    const x = -Math.cos(angle) * RADIUS * progress.value;
 
-    const y =
-      -Math.sin(angle) * RADIUS * progress.value;
+    const y = -Math.sin(angle) * RADIUS * progress.value;
 
     return {
       opacity: progress.value,
@@ -111,22 +107,13 @@ function RadialAction({
   });
 
   return (
-    <Animated.View
-      style={[
-        styles.radialItem,
-        animatedStyle,
-      ]}
-    >
+    <Animated.View style={[styles.radialItem, animatedStyle]}>
       <TouchableOpacity
         style={styles.radialButton}
         activeOpacity={0.75}
         onPress={() => onPress(item.route)}
       >
-        <Ionicons
-          name={item.icon}
-          size={25}
-          color={item.color}
-        />
+        <Ionicons name={item.icon} size={25} color={item.color} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -135,8 +122,7 @@ function RadialAction({
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
 
-  const [menuVisible, setMenuVisible] =
-    useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
 
   const isOpen = useSharedValue(0);
 
@@ -219,16 +205,9 @@ export default function TabsLayout() {
           options={{
             title: "Trang chủ",
 
-            tabBarIcon: ({
-              color,
-              focused,
-            }) => (
+            tabBarIcon: ({ color, focused }) => (
               <Ionicons
-                name={
-                  focused
-                    ? "home"
-                    : "home-outline"
-                }
+                name={focused ? "home" : "home-outline"}
                 size={23}
                 color={color}
               />
@@ -245,16 +224,9 @@ export default function TabsLayout() {
           options={{
             title: "Sinh viên",
 
-            tabBarIcon: ({
-              color,
-              focused,
-            }) => (
+            tabBarIcon: ({ color, focused }) => (
               <Ionicons
-                name={
-                  focused
-                    ? "people"
-                    : "people-outline"
-                }
+                name={focused ? "people" : "people-outline"}
                 size={24}
                 color={color}
               />
@@ -274,21 +246,13 @@ export default function TabsLayout() {
             tabBarIcon: () => null,
 
             tabBarButton: () => (
-              <View
-                style={
-                  styles.centerButtonWrapper
-                }
-              >
+              <View style={styles.centerButtonWrapper}>
                 <TouchableOpacity
                   activeOpacity={0.9}
                   style={styles.centerButton}
                   onPress={toggleMenu}
                 >
-                  <Ionicons
-                    name="add"
-                    size={32}
-                    color="#FFFFFF"
-                  />
+                  <Ionicons name="add" size={32} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
             ),
@@ -304,16 +268,9 @@ export default function TabsLayout() {
           options={{
             title: "Tin nhắn",
 
-            tabBarIcon: ({
-              color,
-              focused,
-            }) => (
+            tabBarIcon: ({ color, focused }) => (
               <Ionicons
-                name={
-                  focused
-                    ? "chatbubbles"
-                    : "chatbubbles-outline"
-                }
+                name={focused ? "chatbubbles" : "chatbubbles-outline"}
                 size={23}
                 color={color}
               />
@@ -330,16 +287,9 @@ export default function TabsLayout() {
           options={{
             title: "Cá nhân",
 
-            tabBarIcon: ({
-              color,
-              focused,
-            }) => (
+            tabBarIcon: ({ color, focused }) => (
               <Ionicons
-                name={
-                  focused
-                    ? "person"
-                    : "person-outline"
-                }
+                name={focused ? "person" : "person-outline"}
                 size={23}
                 color={color}
               />
@@ -372,49 +322,34 @@ export default function TabsLayout() {
         onRequestClose={closeMenu}
       >
         <View style={styles.modalContainer}>
-          <Pressable
-            style={styles.overlay}
-            onPress={closeMenu}
-          />
+          <Pressable style={styles.overlay} onPress={closeMenu} />
 
           <View
             style={[
               styles.radialAnchor,
               {
-                bottom:
-                  36 + insets.bottom,
+                bottom: 36 + insets.bottom,
               },
             ]}
           >
-            {QUICK_ACTIONS.map(
-              (item, index) => (
-                <RadialAction
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  totalItems={
-                    QUICK_ACTIONS.length
-                  }
-                  progress={isOpen}
-                  onPress={navigateTo}
-                />
-              )
-            )}
+            {QUICK_ACTIONS.map((item, index) => (
+              <RadialAction
+                key={item.id}
+                item={item}
+                index={index}
+                totalItems={QUICK_ACTIONS.length}
+                progress={isOpen}
+                onPress={navigateTo}
+              />
+            ))}
 
             {/* NÚT ĐÓNG */}
             <TouchableOpacity
               activeOpacity={0.9}
-              style={[
-                styles.centerButton,
-                styles.modalCenterButton,
-              ]}
+              style={[styles.centerButton, styles.modalCenterButton]}
               onPress={closeMenu}
             >
-              <Ionicons
-                name="close"
-                size={30}
-                color="#FFFFFF"
-              />
+              <Ionicons name="close" size={30} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
         </View>
@@ -483,8 +418,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
 
-    backgroundColor:
-      "rgba(15, 23, 42, 0.40)",
+    backgroundColor: "rgba(15, 23, 42, 0.40)",
   },
 
   /* ========================== */

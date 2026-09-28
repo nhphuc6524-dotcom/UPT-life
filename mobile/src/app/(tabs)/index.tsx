@@ -22,9 +22,15 @@ import {
   deletePost,
   getNotifications,
   getPosts,
+  getSavedPosts,
   toggleLike,
+  toggleSavePost,
 } from "../../services/api";
 import { getCurrentUserId } from "../../services/auth";
+import {
+  getNotificationSettings,
+  isNotificationTypeEnabled,
+} from "../../services/notification-settings";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const isSmallScreen = SCREEN_WIDTH < 380;
@@ -319,6 +325,10 @@ export default function HomeScreen() {
 
   const [sharedPosts, setSharedPosts] = useState<number[]>([]);
 
+  const [savedPostIds, setSavedPostIds] = useState<number[]>([]);
+
+  const [savingPostId, setSavingPostId] = useState<number | null>(null);
+
   const loadUnreadNotifications = useCallback(async () => {
     try {
       const userId = await getCurrentUserId();
@@ -328,8 +338,19 @@ export default function HomeScreen() {
         return;
       }
 
-      const result = await getNotifications(userId);
-      setUnreadCount(result.unreadCount);
+      const [result, notificationSettings] = await Promise.all([
+        getNotifications(userId),
+
+        getNotificationSettings(userId),
+      ]);
+
+      const visibleUnreadCount = result.notifications.filter(
+        (notification) =>
+          !notification.isRead &&
+          isNotificationTypeEnabled(notification.type, notificationSettings),
+      ).length;
+
+      setUnreadCount(visibleUnreadCount);
     } catch (error) {
       console.error("Không thể lấy số thông báo chưa đọc:", error);
     }
@@ -358,9 +379,16 @@ export default function HomeScreen() {
         return;
       }
 
-      const data = await getPosts(userId);
+      const [data, savedPosts] = await Promise.all([
+        getPosts(userId),
+        getSavedPosts(userId),
+      ]);
 
       const formattedPosts = data.map((post, index) => mapApiPost(post, index));
+
+      setPosts(formattedPosts);
+
+      setSavedPostIds(savedPosts.map((post) => post.id));
 
       setPosts(formattedPosts);
     } catch (error) {
@@ -525,6 +553,51 @@ export default function HomeScreen() {
     }
   };
 
+  const handleToggleSave = async (postId: number) => {
+    if (savingPostId !== null) {
+      return;
+    }
+
+    try {
+      setSavingPostId(postId);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
+
+      const saved = await toggleSavePost(postId, userId);
+
+      setSavedPostIds((current) => {
+        if (saved) {
+          return current.includes(postId) ? current : [...current, postId];
+        }
+
+        return current.filter((id) => id !== postId);
+      });
+
+      Alert.alert(
+        saved ? "Đã lưu" : "Đã bỏ lưu",
+        saved
+          ? "Bài viết đã được lưu."
+          : "Bài viết đã được bỏ khỏi danh sách đã lưu.",
+      );
+    } catch (error) {
+      console.error("SAVE POST ERROR:", error);
+
+      Alert.alert(
+        "Lỗi",
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật bài viết đã lưu.",
+      );
+    } finally {
+      setSavingPostId(null);
+    }
+  };
+
   // =========================
   // POST MENU
   // =========================
@@ -546,9 +619,11 @@ export default function HomeScreen() {
     if (isMyPost) {
       Alert.alert("Bài viết của bạn", "Bạn muốn thực hiện thao tác nào?", [
         {
-          text: "Lưu bài viết",
+          text: savedPostIds.includes(post.id)
+            ? "Bỏ lưu bài viết"
+            : "Lưu bài viết",
 
-          onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
+          onPress: () => handleToggleSave(post.id),
         },
 
         {
@@ -595,9 +670,11 @@ export default function HomeScreen() {
 
     Alert.alert("Bài viết", "Bạn muốn thực hiện thao tác nào?", [
       {
-        text: "Lưu bài viết",
+        text: savedPostIds.includes(post.id)
+          ? "Bỏ lưu bài viết"
+          : "Lưu bài viết",
 
-        onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
+        onPress: () => handleToggleSave(post.id),
       },
 
       {

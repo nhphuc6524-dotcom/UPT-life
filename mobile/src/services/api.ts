@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 import { fetch as expoFetch } from "expo/fetch";
-const API_HOST = "192.168.1.24";
+const API_HOST = "192.168.1.227";
 const API_PORT = 3000;
 
 export const API_URL = `http://${API_HOST}:${API_PORT}`;
@@ -1604,4 +1604,170 @@ export async function dissolveGroup(conversationId: number, userId: number) {
   }
 
   return result;
+}
+
+export type DefaultPostPrivacy = "PUBLIC" | "FRIENDS";
+
+export async function getPrivacySettings(token: string): Promise<{
+  defaultPostPrivacy: DefaultPostPrivacy;
+}> {
+  const response = await fetch(`${API_URL}/api/auth/privacy`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tải quyền riêng tư.");
+  }
+
+  return result.data;
+}
+
+export async function updatePrivacySettings(
+  defaultPostPrivacy: DefaultPostPrivacy,
+  token: string,
+) {
+  const response = await fetch(`${API_URL}/api/auth/privacy`, {
+    method: "PATCH",
+
+    headers: {
+      "Content-Type": "application/json",
+
+      Authorization: `Bearer ${token}`,
+    },
+
+    body: JSON.stringify({
+      defaultPostPrivacy,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể cập nhật quyền riêng tư.");
+  }
+
+  return result.data;
+}
+
+export async function toggleSavePost(
+  postId: number,
+  userId: number,
+): Promise<boolean> {
+  const response = await fetch(`${API_URL}/api/posts/${postId}/save`, {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      userId,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lưu bài viết.");
+  }
+
+  return result.saved;
+}
+
+export async function getSavedPosts(userId: number): Promise<Post[]> {
+  const response = await fetch(`${API_URL}/api/posts/saved/${userId}`);
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tải bài viết đã lưu.");
+  }
+
+  return result.data || [];
+}
+
+// ============================================================
+// TIMETABLE
+// ============================================================
+
+export type TimetableSession = {
+  day: string;
+  periods: string;
+  room: string;
+};
+
+export type TimetableItem = {
+  className: string;
+  subjectName: string;
+  lecturer: string;
+
+  sessions: TimetableSession[];
+
+  startDate: string;
+  note: string;
+};
+
+export type TimetableResponse = {
+  source: string;
+  semester: string;
+  fetchedAt: string;
+
+  count: number;
+
+  classes: string[];
+
+  data: TimetableItem[];
+
+  stale?: boolean;
+};
+
+// ============================================================
+// GET TIMETABLE
+// ============================================================
+
+export async function getTimetable(
+  className?: string,
+  refresh = false,
+): Promise<TimetableResponse> {
+  const params: string[] = [];
+
+  // Chỉ lấy dữ liệu của lớp được chọn
+  if (className?.trim()) {
+    params.push(`className=${encodeURIComponent(className.trim())}`);
+  }
+
+  // Bỏ cache backend và lấy lại từ website UPT
+  if (refresh) {
+    params.push("refresh=1");
+  }
+
+  const query = params.length > 0 ? `?${params.join("&")}` : "";
+
+  const response = await fetch(`${API_URL}/api/timetable${query}`);
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lấy thời khóa biểu.");
+  }
+
+  return {
+    source: result.source || "",
+
+    semester: result.semester || "",
+
+    fetchedAt: result.fetchedAt || "",
+
+    count: Number(result.count || 0),
+
+    classes: Array.isArray(result.classes) ? result.classes : [],
+
+    data: Array.isArray(result.data) ? result.data : [],
+
+    stale: result.stale === true,
+  };
 }

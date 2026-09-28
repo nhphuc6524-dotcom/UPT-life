@@ -1454,4 +1454,313 @@ router.patch(
     }
   },
 );
+
+router.get(
+  "/privacy",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const authReq =
+        req as AuthenticatedRequest;
+
+      if (!authReq.userId) {
+        return res.status(401).json({
+          success: false,
+          message:
+            "Không xác định được người dùng.",
+        });
+      }
+
+      const user =
+        await prisma.user.findUnique({
+          where: {
+            id: authReq.userId,
+          },
+
+          select: {
+            defaultPostPrivacy: true,
+          },
+        });
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Không tìm thấy tài khoản.",
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          defaultPostPrivacy:
+            user.defaultPostPrivacy,
+        },
+      });
+    } catch (error) {
+      console.error(
+        "GET PRIVACY ERROR:",
+        error,
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          "Không thể tải cài đặt quyền riêng tư.",
+      });
+    }
+  },
+);
+
+router.patch(
+  "/privacy",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const authReq =
+        req as AuthenticatedRequest;
+
+      const {
+        defaultPostPrivacy,
+      } = req.body;
+
+      if (!authReq.userId) {
+        return res.status(401).json({
+          success: false,
+          message:
+            "Không xác định được người dùng.",
+        });
+      }
+
+      if (
+        defaultPostPrivacy !==
+          "PUBLIC" &&
+        defaultPostPrivacy !==
+          "FRIENDS"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Quyền riêng tư không hợp lệ.",
+        });
+      }
+
+      const user =
+        await prisma.user.update({
+          where: {
+            id: authReq.userId,
+          },
+
+          data: {
+            defaultPostPrivacy,
+          },
+
+          select: {
+            defaultPostPrivacy: true,
+          },
+        });
+
+      return res.json({
+        success: true,
+        message:
+          "Đã cập nhật quyền riêng tư.",
+        data: user,
+      });
+    } catch (error) {
+      console.error(
+        "UPDATE PRIVACY ERROR:",
+        error,
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          "Không thể cập nhật quyền riêng tư.",
+      });
+    }
+  },
+);
+
+// =====================================================
+// PATCH /api/auth/password
+// ĐỔI MẬT KHẨU KHI ĐÃ ĐĂNG NHẬP
+// =====================================================
+
+router.patch(
+  "/password",
+  authenticateToken,
+  async (req, res) => {
+    try {
+      const authReq =
+        req as AuthenticatedRequest;
+
+      if (!authReq.userId) {
+        return res
+          .status(401)
+          .json({
+            success: false,
+            message:
+              "Phiên đăng nhập không hợp lệ.",
+          });
+      }
+
+      const userId =
+        authReq.userId;
+
+      const {
+        currentPassword,
+        newPassword,
+      } = req.body;
+
+      // ==========================================
+      // VALIDATE
+      // ==========================================
+
+      if (
+        !currentPassword ||
+        !newPassword
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.",
+          });
+      }
+
+      if (
+        String(newPassword)
+          .length < 6
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "Mật khẩu mới phải có ít nhất 6 ký tự.",
+          });
+      }
+
+      if (
+        currentPassword ===
+        newPassword
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "Mật khẩu mới phải khác mật khẩu hiện tại.",
+          });
+      }
+
+      // ==========================================
+      // GET USER
+      // ==========================================
+
+      const user =
+        await prisma.user.findUnique({
+          where: {
+            id: userId,
+          },
+
+          select: {
+            id: true,
+            password: true,
+          },
+        });
+
+      if (!user) {
+        return res
+          .status(404)
+          .json({
+            success: false,
+            message:
+              "Không tìm thấy tài khoản.",
+          });
+      }
+
+      // ==========================================
+      // VERIFY CURRENT PASSWORD
+      // ==========================================
+
+      const passwordMatched =
+        await bcrypt.compare(
+          String(
+            currentPassword,
+          ),
+          user.password,
+        );
+
+      if (!passwordMatched) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "Mật khẩu hiện tại không chính xác.",
+          });
+      }
+
+      // ==========================================
+      // HASH NEW PASSWORD
+      // ==========================================
+
+      const hashedPassword =
+        await bcrypt.hash(
+          String(
+            newPassword,
+          ),
+          10,
+        );
+
+      // ==========================================
+      // UPDATE PASSWORD
+      // Đồng thời hủy toàn bộ JWT hiện tại
+      // ==========================================
+
+      await prisma.user.update({
+        where: {
+          id: userId,
+        },
+
+        data: {
+          password:
+            hashedPassword,
+
+          sessionVersion: {
+            increment: 1,
+          },
+
+          isOnline: false,
+
+          lastActiveAt:
+            new Date(),
+        },
+      });
+
+      return res
+        .status(200)
+        .json({
+          success: true,
+          message:
+            "Đổi mật khẩu thành công.",
+        });
+    } catch (error) {
+      console.error(
+        "CHANGE PASSWORD ERROR:",
+        error,
+      );
+
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message:
+            "Không thể đổi mật khẩu.",
+        });
+    }
+  },
+);
 export default router;

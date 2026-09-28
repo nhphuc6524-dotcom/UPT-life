@@ -1880,4 +1880,300 @@ router.delete(
     }
   }
 );
+
+// ============================================================
+// SAVE / UNSAVE NORMAL POST
+// Không cho lưu Confession
+// POST /api/posts/:id/save
+// ============================================================
+
+router.post(
+  "/:id/save",
+  async (req, res) => {
+    try {
+      const postId = Number(
+        req.params.id,
+      );
+
+      const userId = Number(
+        req.body.userId,
+      );
+
+      // ================================================
+      // VALIDATE
+      // ================================================
+
+      if (
+        !Number.isInteger(postId) ||
+        postId <= 0
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "ID bài viết không hợp lệ.",
+          });
+      }
+
+      if (
+        !Number.isInteger(userId) ||
+        userId <= 0
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "ID người dùng không hợp lệ.",
+          });
+      }
+
+      // ================================================
+      // CHECK USER
+      // ================================================
+
+      const user =
+        await prisma.user.findUnique({
+          where: {
+            id: userId,
+          },
+
+          select: {
+            id: true,
+          },
+        });
+
+      if (!user) {
+        return res
+          .status(404)
+          .json({
+            success: false,
+            message:
+              "Người dùng không tồn tại.",
+          });
+      }
+
+      // ================================================
+      // CHECK POST
+      // ================================================
+
+      const post =
+        await prisma.post.findUnique({
+          where: {
+            id: postId,
+          },
+
+          select: {
+            id: true,
+            isAnonymous: true,
+          },
+        });
+
+      if (!post) {
+        return res
+          .status(404)
+          .json({
+            success: false,
+            message:
+              "Bài viết không tồn tại.",
+          });
+      }
+
+      /*
+       * Không lưu Confession.
+       * Quan trọng:
+       * không trả authorId hoặc bất kỳ
+       * thông tin tác giả thật nào.
+       */
+      if (post.isAnonymous) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              "Không thể lưu Confession.",
+          });
+      }
+
+      // ================================================
+      // CHECK SAVED
+      // ================================================
+
+      const existing =
+        await prisma.savedPost.findUnique({
+          where: {
+            userId_postId: {
+              userId,
+              postId,
+            },
+          },
+        });
+
+      // ================================================
+      // UNSAVE
+      // ================================================
+
+      if (existing) {
+        await prisma.savedPost.delete({
+          where: {
+            id: existing.id,
+          },
+        });
+
+        return res.json({
+          success: true,
+          saved: false,
+          message:
+            "Đã bỏ lưu bài viết.",
+        });
+      }
+
+      // ================================================
+      // SAVE
+      // ================================================
+
+      await prisma.savedPost.create({
+        data: {
+          userId,
+          postId,
+        },
+      });
+
+      return res.json({
+        success: true,
+        saved: true,
+        message:
+          "Đã lưu bài viết.",
+      });
+    } catch (error) {
+      console.error(
+        "SAVE POST ERROR:",
+        error,
+      );
+
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message:
+            "Không thể cập nhật bài viết đã lưu.",
+        });
+    }
+  },
+);
+
+router.get(
+  "/saved/:userId",
+  async (req, res) => {
+    try {
+      const userId =
+        Number(req.params.userId);
+
+      if (!Number.isInteger(userId)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "ID người dùng không hợp lệ.",
+        });
+      }
+
+      const saved =
+        await prisma.savedPost
+          .findMany({
+            where: {
+            userId,
+
+            post: {
+              isAnonymous: false,
+            },
+          },
+
+            orderBy: {
+              createdAt: "desc",
+            },
+
+            include: {
+              post: {
+                include: {
+                  author: {
+                    select: {
+                      id: true,
+                      fullName: true,
+                      studentId: true,
+                      major: true,
+                      className: true,
+                      avatarUrl: true,
+                      isOnline: true,
+                    },
+                  },
+
+                  images: true,
+
+                  likes: {
+                    where: {
+                      userId,
+                    },
+                  },
+
+                  _count: {
+                    select: {
+                      likes: true,
+                      comments: true,
+                    },
+                  },
+                },
+              },
+            },
+          });
+
+      const data = saved.map(
+       ({ post }) => ({
+          id: post.id,
+          content: post.content,
+          privacy: post.privacy,
+          isAnonymous: false,
+          confessionNumber: null,
+
+          author: post.author,
+
+          images: post.images,
+
+          likes:
+            post._count.likes,
+
+          comments:
+            post._count.comments,
+
+          liked:
+            post.likes.length > 0,
+
+          saved: true,
+
+          createdAt:
+            post.createdAt,
+
+          updatedAt:
+            post.updatedAt,
+        }));
+
+      return res.json({
+        success: true,
+        count: data.length,
+        data,
+      });
+    } catch (error) {
+      console.error(
+        "GET SAVED POSTS ERROR:",
+        error,
+      );
+
+      return res.status(500).json({
+        success: false,
+        message:
+          "Không thể tải bài viết đã lưu.",
+      });
+    }
+  },
+);
 export default router;

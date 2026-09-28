@@ -1,10 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import {
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -27,14 +23,16 @@ import {
 } from "../services/api";
 
 import { getCurrentUserId } from "../services/auth";
+import {
+  getNotificationSettings,
+  isNotificationTypeEnabled,
+} from "../services/notification-settings";
 
 type IconConfig = {
   name: keyof typeof Ionicons.glyphMap;
 };
 
-function getNotificationIcon(
-  type: NotificationType
-): IconConfig {
+function getNotificationIcon(type: NotificationType): IconConfig {
   switch (type) {
     case "LIKE":
       return {
@@ -77,10 +75,7 @@ function formatTime(dateString: string) {
   const date = new Date(dateString);
   const now = new Date();
 
-  const diff =
-    Math.floor(
-      (now.getTime() - date.getTime()) / 1000
-    );
+  const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
 
   if (diff < 60) {
     return "Vừa xong";
@@ -104,23 +99,15 @@ function formatTime(dateString: string) {
 export default function NotificationsScreen() {
   const router = useRouter();
 
-  const [notifications, setNotifications] =
-    useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
 
   const [loading, setLoading] = useState(true);
 
-  const [refreshing, setRefreshing] =
-    useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [userId, setUserId] = useState<number | null>(
-    null
-  );
+  const [userId, setUserId] = useState<number | null>(null);
 
-  const [busyId, setBusyId] = useState<number | null>(
-    null
-  );
-
-  
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   const loadNotifications = useCallback(
     async (showLoading = false) => {
@@ -129,8 +116,7 @@ export default function NotificationsScreen() {
           setLoading(true);
         }
 
-        const currentUserId =
-          await getCurrentUserId();
+        const currentUserId = await getCurrentUserId();
 
         if (!currentUserId) {
           router.replace("/login");
@@ -139,21 +125,23 @@ export default function NotificationsScreen() {
 
         setUserId(currentUserId);
 
-        const result =
-          await getNotifications(currentUserId);
+        const [result, notificationSettings] = await Promise.all([
+          getNotifications(currentUserId),
 
-        setNotifications(result.notifications);
-      } catch (error) {
-        console.error(
-          "Load notifications error:",
-          error
+          getNotificationSettings(currentUserId),
+        ]);
+
+        const visibleNotifications = result.notifications.filter(
+          (notification) =>
+            isNotificationTypeEnabled(notification.type, notificationSettings),
         );
 
+        setNotifications(visibleNotifications);
+      } catch (error) {
+        console.error("Load notifications error:", error);
+
         if (showLoading) {
-          Alert.alert(
-            "Lỗi",
-            "Không thể tải thông báo."
-          );
+          Alert.alert("Lỗi", "Không thể tải thông báo.");
         }
       } finally {
         if (showLoading) {
@@ -163,7 +151,7 @@ export default function NotificationsScreen() {
         setRefreshing(false);
       }
     },
-    [router]
+    [router],
   );
 
   useFocusEffect(
@@ -177,93 +165,78 @@ export default function NotificationsScreen() {
       return () => {
         clearInterval(interval);
       };
-    }, [loadNotifications])
+    }, [loadNotifications]),
   );
 
   const unreadCount = useMemo(() => {
-    return notifications.filter(
-      (item) => !item.isRead
-    ).length;
+    return notifications.filter((item) => !item.isRead).length;
   }, [notifications]);
 
-const handleNotificationPress = async (
-  notification: Notification
-) => {
-  try {
-    // Đánh dấu đã đọc
-    if (!notification.isRead) {
-      const currentUserId =
-        await getCurrentUserId();
+  const handleNotificationPress = async (notification: Notification) => {
+    try {
+      // Đánh dấu đã đọc
+      if (!notification.isRead) {
+        const currentUserId = await getCurrentUserId();
 
-      if (currentUserId) {
-        await markNotificationAsRead(
-          notification.id,
-          currentUserId
-        );
+        if (currentUserId) {
+          await markNotificationAsRead(notification.id, currentUserId);
+        }
       }
-    }
 
-    // Cập nhật trạng thái đã đọc trên UI
-    setNotifications((current) =>
-      current.map((item) =>
-        item.id === notification.id
-          ? { ...item, isRead: true }
-          : item
-      )
-    );
+      // Cập nhật trạng thái đã đọc trên UI
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notification.id ? { ...item, isRead: true } : item,
+        ),
+      );
 
-    // Không có nội dung liên quan
-    if (!notification.targetId) {
-      return;
-    }
+      // Không có nội dung liên quan
+      if (!notification.targetId) {
+        return;
+      }
 
-    switch (notification.type) {
-      case "LIKE":
-      case "COMMENT":
-        // targetId = Post.id
-        router.push(
-          `/post/${notification.targetId}`
-        );
-        break;
+      switch (notification.type) {
+        case "LIKE":
+        case "COMMENT":
+          // targetId = Post.id
+          router.push(`/post/${notification.targetId}`);
+          break;
 
-      case "CONNECTION":
-        // targetId = User.id
-        router.push({
-          pathname: "/students/[id]",
-          params: {
-            id: String(notification.targetId),
-          },
-        });
-        break;
+        case "CONNECTION":
+          // targetId = User.id
+          router.push({
+            pathname: "/students/[id]",
+            params: {
+              id: String(notification.targetId),
+            },
+          });
+          break;
 
         case "MESSAGE":
-      // targetId = Conversation.id
-      router.push({
-        pathname: "/chat/[id]",
-        params: {
-          id: String(notification.targetId),
-        },
-      });
-      break;
+          // targetId = Conversation.id
+          router.push({
+            pathname: "/chat/[id]",
+            params: {
+              id: String(notification.targetId),
+            },
+          });
+          break;
 
-      case "EVENT":
-        // Chưa triển khai
-        break;
+        case "EVENT":
+          // Chưa triển khai
+          break;
 
-      case "SCHOOL":
-        // Chưa triển khai
-        break;
+        case "SCHOOL":
+          // Chưa triển khai
+          break;
 
-      default:
-        break;
+        default:
+          break;
+      }
+    } catch (error) {
+      console.error("Notification navigation error:", error);
     }
-  } catch (error) {
-    console.error(
-      "Notification navigation error:",
-      error
-    );
-  }
-};
+  };
 
   const handleMarkAllRead = async () => {
     if (!userId || unreadCount === 0) {
@@ -279,73 +252,49 @@ const handleNotificationPress = async (
         current.map((item) => ({
           ...item,
           isRead: true,
-        }))
+        })),
       );
     } catch (error) {
-      console.error(
-        "Mark all notifications read error:",
-        error
-      );
+      console.error("Mark all notifications read error:", error);
 
-      Alert.alert(
-        "Lỗi",
-        "Không thể đánh dấu tất cả thông báo."
-      );
+      Alert.alert("Lỗi", "Không thể đánh dấu tất cả thông báo.");
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleDelete = (
-    notification: Notification
-  ) => {
+  const handleDelete = (notification: Notification) => {
     if (!userId) {
       return;
     }
 
-    Alert.alert(
-      "Xóa thông báo",
-      "Bạn có chắc muốn xóa thông báo này?",
-      [
-        {
-          text: "Hủy",
-          style: "cancel",
+    Alert.alert("Xóa thông báo", "Bạn có chắc muốn xóa thông báo này?", [
+      {
+        text: "Hủy",
+        style: "cancel",
+      },
+      {
+        text: "Xóa",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            setBusyId(notification.id);
+
+            await deleteNotification(notification.id, userId);
+
+            setNotifications((current) =>
+              current.filter((item) => item.id !== notification.id),
+            );
+          } catch (error) {
+            console.error("Delete notification error:", error);
+
+            Alert.alert("Lỗi", "Không thể xóa thông báo.");
+          } finally {
+            setBusyId(null);
+          }
         },
-        {
-          text: "Xóa",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              setBusyId(notification.id);
-
-              await deleteNotification(
-                notification.id,
-                userId
-              );
-
-              setNotifications((current) =>
-                current.filter(
-                  (item) =>
-                    item.id !== notification.id
-                )
-              );
-            } catch (error) {
-              console.error(
-                "Delete notification error:",
-                error
-              );
-
-              Alert.alert(
-                "Lỗi",
-                "Không thể xóa thông báo."
-              );
-            } finally {
-              setBusyId(null);
-            }
-          },
-        },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleRefresh = async () => {
@@ -354,51 +303,32 @@ const handleNotificationPress = async (
   };
 
   if (loading) {
-  return (
-    <SafeAreaView
-      style={styles.loadingContainer}
-      edges={["top", "left", "right", "bottom"]}
-    >
-        <ActivityIndicator
-          size="large"
-          color="#2563EB"
-        />
+    return (
+      <SafeAreaView
+        style={styles.loadingContainer}
+        edges={["top", "left", "right", "bottom"]}
+      >
+        <ActivityIndicator size="large" color="#2563EB" />
 
-        <Text style={styles.loadingText}>
-          Đang tải thông báo...
-        </Text>
-          </SafeAreaView>
-  );
-}
+        <Text style={styles.loadingText}>Đang tải thông báo...</Text>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <SafeAreaView
-      style={styles.container}
-      edges={["top", "left", "right"]}
-    >
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* HEADER */}
       <View style={styles.header}>
-        <Pressable
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons
-            name="arrow-back"
-            size={24}
-            color="#111827"
-          />
+        <Pressable style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="#111827" />
         </Pressable>
 
         <View style={styles.headerTitleContainer}>
-          <Text style={styles.headerTitle}>
-            Thông báo
-          </Text>
+          <Text style={styles.headerTitle}>Thông báo</Text>
 
           {unreadCount > 0 && (
             <View style={styles.headerBadge}>
-              <Text style={styles.headerBadgeText}>
-                {unreadCount}
-              </Text>
+              <Text style={styles.headerBadgeText}>{unreadCount}</Text>
             </View>
           )}
         </View>
@@ -406,28 +336,18 @@ const handleNotificationPress = async (
         <Pressable
           style={[
             styles.readAllButton,
-            unreadCount === 0 &&
-              styles.readAllButtonDisabled,
+            unreadCount === 0 && styles.readAllButtonDisabled,
           ]}
-          disabled={
-            unreadCount === 0 || busyId === -1
-          }
+          disabled={unreadCount === 0 || busyId === -1}
           onPress={handleMarkAllRead}
         >
           {busyId === -1 ? (
-            <ActivityIndicator
-              size="small"
-              color="#2563EB"
-            />
+            <ActivityIndicator size="small" color="#2563EB" />
           ) : (
             <Ionicons
               name="checkmark-done"
               size={23}
-              color={
-                unreadCount === 0
-                  ? "#9CA3AF"
-                  : "#2563EB"
-              }
+              color={unreadCount === 0 ? "#9CA3AF" : "#2563EB"}
             />
           )}
         </Pressable>
@@ -436,9 +356,7 @@ const handleNotificationPress = async (
       {/* CONTENT */}
       <ScrollView
         contentContainerStyle={
-          notifications.length === 0
-            ? styles.emptyContent
-            : styles.listContent
+          notifications.length === 0 ? styles.emptyContent : styles.listContent
         }
         refreshControl={
           <RefreshControl
@@ -460,89 +378,59 @@ const handleNotificationPress = async (
               />
             </View>
 
-            <Text style={styles.emptyTitle}>
-              Chưa có thông báo
-            </Text>
+            <Text style={styles.emptyTitle}>Chưa có thông báo</Text>
 
             <Text style={styles.emptyText}>
-              Các hoạt động mới sẽ được hiển thị
-              tại đây.
+              Các hoạt động mới sẽ được hiển thị tại đây.
             </Text>
           </View>
         ) : (
           notifications.map((notification) => {
-            const icon =
-              getNotificationIcon(
-                notification.type
-              );
+            const icon = getNotificationIcon(notification.type);
 
-            const isBusy =
-              busyId === notification.id;
+            const isBusy = busyId === notification.id;
 
             return (
               <Pressable
                 key={notification.id}
                 style={[
                   styles.notificationItem,
-                  !notification.isRead &&
-                    styles.unreadItem,
+                  !notification.isRead && styles.unreadItem,
                 ]}
-                onPress={() =>
-                  handleNotificationPress(
-                    notification
-                  )
-                }
+                onPress={() => handleNotificationPress(notification)}
               >
                 {/* ICON */}
                 <View
                   style={[
                     styles.iconContainer,
-                    !notification.isRead &&
-                      styles.unreadIconContainer,
+                    !notification.isRead && styles.unreadIconContainer,
                   ]}
                 >
-                  <Ionicons
-                    name={icon.name}
-                    size={22}
-                    color="#2563EB"
-                  />
+                  <Ionicons name={icon.name} size={22} color="#2563EB" />
                 </View>
 
                 {/* CONTENT */}
                 <View style={styles.notificationContent}>
-                  <View
-                    style={
-                      styles.notificationTitleRow
-                    }
-                  >
+                  <View style={styles.notificationTitleRow}>
                     <Text
                       style={[
                         styles.notificationTitle,
-                        !notification.isRead &&
-                          styles.unreadTitle,
+                        !notification.isRead && styles.unreadTitle,
                       ]}
                       numberOfLines={1}
                     >
                       {notification.title}
                     </Text>
 
-                    {!notification.isRead && (
-                      <View
-                        style={styles.unreadDot}
-                      />
-                    )}
+                    {!notification.isRead && <View style={styles.unreadDot} />}
                   </View>
 
-                  <Text
-                    style={styles.notificationMessage}
-                  >
+                  <Text style={styles.notificationMessage}>
                     {notification.message}
                   </Text>
 
                   <Text style={styles.timeText}>
-                    {formatTime(
-                      notification.createdAt
-                    )}
+                    {formatTime(notification.createdAt)}
                   </Text>
                 </View>
 
@@ -556,16 +444,9 @@ const handleNotificationPress = async (
                   }}
                 >
                   {isBusy ? (
-                    <ActivityIndicator
-                      size="small"
-                      color="#9CA3AF"
-                    />
+                    <ActivityIndicator size="small" color="#9CA3AF" />
                   ) : (
-                    <Ionicons
-                      name="close"
-                      size={19}
-                      color="#9CA3AF"
-                    />
+                    <Ionicons name="close" size={19} color="#9CA3AF" />
                   )}
                 </Pressable>
               </Pressable>
@@ -573,8 +454,8 @@ const handleNotificationPress = async (
           })
         )}
       </ScrollView>
-      </SafeAreaView>
-);
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({

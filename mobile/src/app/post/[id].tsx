@@ -24,7 +24,9 @@ import {
   deleteComment,
   deletePost,
   getPost,
+  getSavedPosts,
   toggleLike,
+  toggleSavePost,
   type PostComment,
   type PostDetail,
   type PostImage,
@@ -270,6 +272,10 @@ export default function PostDetailScreen() {
     null,
   );
 
+  const [saved, setSaved] = useState(false);
+
+  const [saving, setSaving] = useState(false);
+
   const [commentAnonymous, setCommentAnonymous] = useState(false);
 
   // ============================================================
@@ -299,6 +305,13 @@ export default function PostDetailScreen() {
       }
 
       const data = await getPost(postId, userId);
+      if (!data.isAnonymous) {
+        const savedPosts = await getSavedPosts(userId);
+
+        setSaved(savedPosts.some((item) => item.id === postId));
+      } else {
+        setSaved(false);
+      }
 
       setPost(data);
 
@@ -559,6 +572,50 @@ export default function PostDetailScreen() {
     }
   };
 
+  const handleToggleSave = async () => {
+    if (!post || saving) {
+      return;
+    }
+
+    if (post.isAnonymous) {
+      Alert.alert("Confession", "Không thể lưu Confession.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const userId = await getCurrentUserId();
+
+      if (!userId) {
+        router.replace("/login");
+        return;
+      }
+
+      const result = await toggleSavePost(post.id, userId);
+
+      setSaved(result);
+
+      Alert.alert(
+        result ? "Đã lưu" : "Đã bỏ lưu",
+        result
+          ? "Bài viết đã được lưu."
+          : "Bài viết đã được bỏ khỏi danh sách đã lưu.",
+      );
+    } catch (error) {
+      console.error("SAVE POST ERROR:", error);
+
+      Alert.alert(
+        "Lỗi",
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật bài viết đã lưu.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // ============================================================
   // POST MENU
   // ============================================================
@@ -568,34 +625,23 @@ export default function PostDetailScreen() {
       return;
     }
 
-    // ========================================================
-    // BÀI CỦA MÌNH
-    // ========================================================
+    // ==========================================
+    // CONFESSION
+    // Không cho lưu Confession
+    // ==========================================
 
-    if (post.canDelete) {
-      Alert.alert(
-        post.isAnonymous ? "Confession của bạn" : "Bài viết của bạn",
-
-        "Bạn muốn thực hiện thao tác nào?",
-
-        [
+    if (post.isAnonymous) {
+      if (post.canDelete) {
+        Alert.alert("Confession của bạn", "Bạn muốn thực hiện thao tác nào?", [
           {
-            text: "Lưu bài viết",
-
-            onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
-          },
-
-          {
-            text: post.isAnonymous ? "Xóa Confession" : "Xóa bài viết",
+            text: "Xóa Confession",
 
             style: "destructive",
 
             onPress: () => {
               Alert.alert(
-                post.isAnonymous ? "Xóa Confession?" : "Xóa bài viết?",
-
+                "Xóa Confession?",
                 "Hành động này không thể hoàn tác.",
-
                 [
                   {
                     text: "Hủy",
@@ -605,7 +651,6 @@ export default function PostDetailScreen() {
                   {
                     text: "Xóa",
                     style: "destructive",
-
                     onPress: handleDeletePost,
                   },
                 ],
@@ -617,21 +662,79 @@ export default function PostDetailScreen() {
             text: "Hủy",
             style: "cancel",
           },
-        ],
-      );
+        ]);
+
+        return;
+      }
+
+      Alert.alert("Confession", "Bạn muốn thực hiện thao tác nào?", [
+        {
+          text: "Báo cáo",
+
+          onPress: () =>
+            Alert.alert("Báo cáo", "Cảm ơn bạn đã báo cáo Confession."),
+        },
+
+        {
+          text: "Hủy",
+          style: "cancel",
+        },
+      ]);
 
       return;
     }
 
-    // ========================================================
-    // BÀI CỦA NGƯỜI KHÁC
-    // ========================================================
+    // ==========================================
+    // BÀI VIẾT THƯỜNG CỦA MÌNH
+    // ==========================================
+
+    if (post.canDelete) {
+      Alert.alert("Bài viết của bạn", "Bạn muốn thực hiện thao tác nào?", [
+        {
+          text: saved ? "Bỏ lưu bài viết" : "Lưu bài viết",
+
+          onPress: handleToggleSave,
+        },
+
+        {
+          text: "Xóa bài viết",
+
+          style: "destructive",
+
+          onPress: () => {
+            Alert.alert("Xóa bài viết?", "Hành động này không thể hoàn tác.", [
+              {
+                text: "Hủy",
+                style: "cancel",
+              },
+
+              {
+                text: "Xóa",
+                style: "destructive",
+                onPress: handleDeletePost,
+              },
+            ]);
+          },
+        },
+
+        {
+          text: "Hủy",
+          style: "cancel",
+        },
+      ]);
+
+      return;
+    }
+
+    // ==========================================
+    // BÀI VIẾT CỦA NGƯỜI KHÁC
+    // ==========================================
 
     Alert.alert("Bài viết", "Bạn muốn thực hiện thao tác nào?", [
       {
-        text: "Lưu bài viết",
+        text: saved ? "Bỏ lưu bài viết" : "Lưu bài viết",
 
-        onPress: () => Alert.alert("Đã lưu", "Bài viết đã được lưu."),
+        onPress: handleToggleSave,
       },
 
       {

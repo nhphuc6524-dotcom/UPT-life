@@ -282,31 +282,21 @@ export default function ProfileScreen() {
             icon="notifications-outline"
             title="Thông báo"
             subtitle="Xem và quản lý thông báo"
-            onPress={() => router.push("/notifications")}
+            onPress={() => router.push("/notification-settings")}
           />
 
           <SettingItem
             icon="lock-closed-outline"
             title="Bảo mật"
             subtitle="Mật khẩu và bảo vệ tài khoản"
-            onPress={() =>
-              Alert.alert(
-                "Bảo mật",
-                "Chức năng đổi mật khẩu sẽ được phát triển tiếp.",
-              )
-            }
+            onPress={() => router.push("/security")}
           />
 
           <SettingItem
             icon="shield-checkmark-outline"
             title="Quyền riêng tư"
-            subtitle="Kiểm soát quyền riêng tư của tài khoản"
-            onPress={() =>
-              Alert.alert(
-                "Quyền riêng tư",
-                "Chức năng này sẽ được phát triển tiếp.",
-              )
-            }
+            subtitle="Quản lý quyền riêng tư bài viết"
+            onPress={() => router.push("/privacy-settings")}
             last
           />
         </View>
@@ -322,31 +312,21 @@ export default function ProfileScreen() {
             icon="document-text-outline"
             title="Bài viết của tôi"
             subtitle={`${profile.stats.posts} bài viết đã đăng`}
-            onPress={() =>
-              Alert.alert(
-                "Bài viết của tôi",
-                "Tiếp theo chúng ta sẽ làm màn hình danh sách bài viết của chính bạn.",
-              )
-            }
+            onPress={() => router.push("/my-posts")}
           />
 
           <SettingItem
             icon="people-outline"
             title="Kết nối của tôi"
             subtitle={`${profile.stats.connections} kết nối`}
-            onPress={() => router.push("/(tabs)/students")}
+            onPress={() => router.push("/my-connections")}
           />
 
           <SettingItem
             icon="bookmark-outline"
             title="Bài viết đã lưu"
             subtitle="Xem những bài viết bạn đã lưu"
-            onPress={() =>
-              Alert.alert(
-                "Đã lưu",
-                "Chức năng lưu bài viết sẽ được phát triển tiếp.",
-              )
-            }
+            onPress={() => router.push("/saved-posts")}
             last
           />
         </View>
@@ -362,33 +342,21 @@ export default function ProfileScreen() {
             icon="color-palette-outline"
             title="Giao diện"
             subtitle="Tùy chỉnh giao diện ứng dụng"
-            onPress={() =>
-              Alert.alert(
-                "Giao diện",
-                "Tính năng tùy chỉnh giao diện sẽ được phát triển sau.",
-              )
-            }
+            onPress={() => router.push("/appearance")}
           />
 
           <SettingItem
             icon="help-circle-outline"
             title="Trợ giúp & hỗ trợ"
             subtitle="Câu hỏi thường gặp và hỗ trợ"
-            onPress={() =>
-              Alert.alert("Trợ giúp", "Trung tâm hỗ trợ UPT Life.")
-            }
+            onPress={() => router.push("/help-support")}
           />
 
           <SettingItem
             icon="information-circle-outline"
             title="Về UPT Life"
             subtitle="Thông tin về ứng dụng"
-            onPress={() =>
-              Alert.alert(
-                "UPT Life",
-                "Ứng dụng kết nối sinh viên trong trường.",
-              )
-            }
+            onPress={() => router.push("/about")}
             last
           />
         </View>

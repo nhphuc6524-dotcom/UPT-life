@@ -1,0 +1,1285 @@
+﻿"Lớp","Tên môn học","Giảng viên","Buổi 1 - Thứ","Buổi 1 - Tiết","Buổi 1 - Phòng","Buổi 2 - Thứ","Buổi 2 - Tiết","Buổi 2 - Phòng","Ngày bắt đầu","Ghi chú"
+"K15DVA1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15DVA1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15DVA1","Kỹ năng mềm","Lâm Ngọc Điệp","5","2-5","P.04","6","2-5","P.04","03-08-2026",""
+"K15KDO1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KDO1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KDO1","Kỹ năng mềm","Lâm Ngọc Điệp","3","2-5","P.04","3","8-11","P.04","03-08-2026",""
+"K15KDO2","Khóa luận tốt nghiệp","","","","","","","","03-09-2026","CN marketing"
+"K15KDO2","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KDO2","Kỹ năng mềm","Lâm Ngọc Điệp","3","2-5","P.04","3","8-11","P.04","03-08-2026",""
+"K15KSA1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KSA1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KSA1","Kỹ năng mềm","Lâm Ngọc Điệp","5","2-5","P.04","6","2-5","P.04","03-08-2026",""
+"K15KTO1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KTO1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KTO1","Kỹ năng mềm","Đào Thị Kim Anh","2","2-5","P.04","2","8-11","P.04","03-08-2026",""
+"K15KTO2","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KTO2","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KTO2","Kỹ năng mềm","Đào Thị Kim Anh","2","2-5","P.04","2","8-11","P.04","03-08-2026",""
+"K15KXD1","Kỹ năng mềm","Trần Thị Thùy Trang","5","8-11","P.206","","","","07-09-2026",""
+"K15KXD1","Kỹ thuật điện xây dựng","Ngô Đình Thành","7","2-5","P.304","7","8-11","P.304","05-10-2026",""
+"K15KXD1","Quản lý dự án xây dựng","","","","","","","","03-09-2026",""
+"K15KXD1","Thực tập công nhân xây dựng","","","","","","","","03-09-2026",""
+"K15KXD1","Kết cấu nhà cao tầng (môn tự chọn)","Đỗ Thị Kim Oanh","3","2-5","Online","3","8-11","Online","07-09-2026",""
+"K15KXN1","Thực tập cuối khóa","","","","","","","","03-09-2026",""
+"K15KXN1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15KXN1","Tổ chức quản lý khoa xét nghiệm LT","Nguyễn Bá Tòng","3","2-5","PTH03","5","2-5","PTH03","07-09-2026",""
+"K15KXN1","Tổ chức quản lý khoa xét nghiệm TH","Nguyễn Thị Ngọc Thảo","","","","","","","25-09-2026",""
+"K15KXN1","Y sinh học phân tử (nâng cao)","Lê Việt Kỳ","2","8-11","P.207B","4","8-11","P.207B","07-09-2026",""
+"K15KXN1","Xét nghiệm vi sinh trong an toàn thực phẩm","Lê Việt Kỳ","2","2-5","P.207B","4","2-5","P.207B","07-09-2026",""
+"K15LHA1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LHA1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LHA1","Kỹ năng mềm","Lâm Ngọc Điệp","5","2-5","P.04","6","2-5","P.04","03-08-2026",""
+"K15LKT1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LKT1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LKT1","Kỹ năng mềm","Lâm Ngọc Điệp","3","2-5","P.04","3","8-11","P.04","03-08-2026",""
+"K15LOG1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LOG1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LOG1","Kỹ năng mềm","Lâm Ngọc Điệp","3","2-5","P.04","3","8-11","P.04","03-08-2026",""
+"K15LUA1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LUA1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15LUA1","Kỹ năng mềm","Đào Thị Kim Anh","2","2-5","P.04","2","8-11","P.04","03-08-2026",""
+"K15NNA1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15NNA1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15NNA1","Tiếng Anh thực hành","Trần Thị Quỳnh Lê","3","8-11","P.09","5","8-11","P.09","03-08-2026",""
+"K15NNA2","Khóa luận tốt nghiệp","","","","","","","","03-09-2026","CN Giảng dạy"
+"K15NNA2","Thực tập tốt nghiệp","","","","","","","","03-09-2026","CN Giảng dạy"
+"K15NNA2","Tiếng Anh thực hành","Trần Thị Quỳnh Lê","4","2-5","P.09","5","2-5","P.09","03-08-2026","CN Giảng dạy"
+"K15NNA3","Khóa luận tốt nghiệp","","","","","","","","03-09-2026","CN Giảng dạy"
+"K15NNA3","Thực tập tốt nghiệp","","","","","","","","03-09-2026","CN Giảng dạy"
+"K15NNA3","Tiếng Anh thực hành","Trần Thị Quỳnh Lê","4","8-11","P.09","6","2-5","P.09","03-08-2026","CN Giảng dạy"
+"K15OTO1","Kỹ năng mềm","Trần Thị Thùy Trang","5","8-11","P.206","","","","07-09-2026",""
+"K15OTO1","Công nghệ bảo dưỡng và sửa chữa ô tô","Trần Thanh Phe","7","2-5","P.103","7","8-11","P.103","07-09-2026",""
+"K15OTO1","Đồ án điện và điện tử ô tô","Vũ Kế Hoạch","","","","","","","03-09-2026",""
+"K15OTO1","Thực tập hệ thống điện và điều khiển tự động trên ô tô","","","","","","","","03-09-2026",""
+"K15OTO1","Kiểm định và chẩn đoán ô tô LT","Trần Thanh Phe","6","2-5","P.303","6","8-11","P.303","07-09-2026",""
+"K15OTO1","Kiểm định và chẩn đoán ô tô TH","Trần Thanh Phe","6","2-5","XTH","","","","05-10-2026",""
+"K15OTO1-N1","Thực tập khung gầm ô tô","Nguyễn Thanh Điền","3","2-5","XTH","3","8-11","XTH","07-09-2026","Nhóm 1"
+"K15OTO1-N2","Thực tập khung gầm ô tô","Nguyễn Thanh Điền","2","8-11","XTH","5","2-5","XTH","07-09-2026","Nhóm 2"
+"K15OTO2","Kỹ năng mềm","Trần Thị Thùy Trang","5","8-11","P.206","","","","07-09-2026",""
+"K15OTO2","Công nghệ bảo dưỡng và sửa chữa ô tô","Trần Thanh Phe","7","2-5","P.103","7","8-11","P.103","07-09-2026",""
+"K15OTO2","Đồ án điện và điện tử ô tô","Vũ Kế Hoạch","","","","","","","03-09-2026",""
+"K15OTO2","Thực tập hệ thống điện và điều khiển tự động trên ô tô","","","","","","","","03-09-2026",""
+"K15OTO2","Kiểm định và chẩn đoán ô tô LT","Trần Thanh Phe","6","2-5","P.303","6","8-11","P.303","07-09-2026",""
+"K15OTO2","Kiểm định và chẩn đoán ô tô TH","Trần Thanh Phe","6","8-11","XTH","","","","05-10-2026",""
+"K15OTO2-N1","Thực tập khung gầm ô tô","Nguyễn Thanh Điền","4","2-5","XTH","4","8-11","XTH","07-09-2026",""
+"K15OTO2-N2","Thực tập khung gầm ô tô","Nguyễn Thanh Điền","2","8-11","XTH","5","2-5","XTH","07-09-2026",""
+"K15TCH1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15TCH1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15TCH1","Kỹ năng mềm","Lâm Ngọc Điệp","5","2-5","P.04","6","2-5","P.04","03-08-2026",""
+"K15THO1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15THO1","Khai thác dữ liệu","Phan Văn Huy","7","2-5","PM2","7","8-11","PM2","07-09-2026",""
+"K15THO2","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15THO2","Khai thác dữ liệu","Phan Văn Huy","7","2-5","PM2","7","8-11","PM2","07-09-2026",""
+"K15TTH1","Khóa luận tốt nghiệp","","","","","","","","03-09-2026",""
+"K15TTH1","Thực tập tốt nghiệp","","","","","","","","03-09-2026",""
+"K15TTH1","Kỹ năng mềm","Lâm Ngọc Điệp","3","2-5","P.04","3","8-11","P.04","03-08-2026",""
+"K16DVA1","Quản trị chi phí và xây dựng thực đơn","Trương Thị Hải Thuận","7","2-5","P.06","7","8-11","P.06","21-11-2026",""
+"K16DVA1","Thực hành phần mềm nhà hàng","Phạm Văn Vui","4","2-5","PM3","","","","21-09-2026",""
+"K16DVA1","Tiếng Anh chuyên ngành nhà hàng 1","Phạm Quỳnh Hoa","5","2-5","P.202B","5","8-11","P.202B","21-09-2026",""
+"K16DVA1","Thực tập 2","","","","","","","","24-08-2026",""
+"K16KCK1","Vật liệu kỹ thuật","Nguyễn Minh Tâm","5","8-11","P.303","","","","07-09-2026",""
+"K16KCK1","Thực tập cơ khí","Phùng Tấn Đức","2","2-5","XTH","5","2-5","XTH","07-09-2026",""
+"K16KCK1","CAD/CAM-CNC","Nguyễn Ngọc Tâm","2","8-11","P.102","","","","07-09-2026",""
+"K16KCK1","Cơ sở công nghệ chế tạo máy","Nguyễn Duy Tân","6","2-5","P.102","6","8-11","P.102","07-09-2026",""
+"K16KCK1","Đồ án Thiết kế máy","Phan Thế Nhân","","","","","","","03-09-2026",""
+"K16KCK1","Máy thủy lực (môn tự chọn)","Nguyễn Nghĩa Danh","7","2-5","P.105","7","8-11","P.105","14-09-2026",""
+"K16KDO1","Quản trị bán hàng","Lâm Ngọc Điệp","4","2-5","P.201","","","","07-09-2026",""
+"K16KDO1","Quản trị thương hiệu","Võ Thị An Nhi","5","8-11","P.201","","","","07-09-2026",""
+"K16KDO1","Thương mại điện tử","Lương Bảo Trâm","7","8-11","P.05","","","","07-09-2026",""
+"K16KDO1","Quản trị chuỗi cung ứng","Lê Đăng Minh","6","2-5","P.207B","6","8-11","P.207B","07-09-2026",""
+"K16KDO1","Kiến tập","","","","","","","","03-09-2026",""
+"K16KDO2 (IMC)","Quản trị thương hiệu","Võ Thị An Nhi","5","8-11","P.201","","","","07-09-2026",""
+"K16KDO2 (IMC)","Marketing qua công cụ tìm kiếm","Lương Bảo Trâm","7","2-5","P.01","","","","07-09-2026",""
+"K16KDO2 (IMC)","Kỹ năng quay phim, chụp ảnh và xử lý hậu kỳ","Lê Mậu Duy Phong","7","8-11","P.03","","","","07-09-2026",""
+"K16KDO2 (IMC)","Sáng tạo nội dung marketing","Lê Ngọc Thanh Mai","3","2-5","P.09","","","","07-09-2026",""
+"K16KDO2 (IMC)","Kiến tập","","","","","","","","03-09-2026",""
+"K16KSA1","Chăm sóc khách hàng","Đỗ Thị Hoàng Yến","2","2-5","P.05","4","2-5","P.05","21-09-2026",""
+"K16KSA1","Thực hành phần mềm lễ tân","Phạm Văn Vui","3","2-5","PM3","","","","21-09-2026",""
+"K16KSA1","Quản trị Phòng","Trần Đình Phương","7","2-5","P.206","7","8-11","P.206","21-09-2026",""
+"K16KSA1","Văn hóa ẩm thực","Tạ Xuân Hoài","2","8-11","P.08","","","","21-09-2026",""
+"Lớp","Tên môn học","Giảng viên","Buổi 1 - Thứ","Buổi 1 - Tiết","Buổi 1 - Phòng","Buổi 2 - Thứ","Buổi 2 - Tiết","Buổi 2 - Phòng","Ngày bắt đầu","Ghi chú"
+"Thứ Năm","Thứ Năm"
+"Thứ Năm"
+"K15KXD1 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO1 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO1-N2 (B2)
+Môn: Thực tập khung gầm ô tô
+Tiết: 2-5
+Phòng: XTH
+Ghi chú: Nhóm 2
+K15OTO2 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO2-N2 (B2)
+Môn: Thực tập khung gầm ô tô
+Tiết: 2-5
+Phòng: XTH
+
+K16DVA1 (B1)
+Môn: Tiếng Anh chuyên ngành nhà hàng 1
+Tiết: 2-5
+Phòng: P.202B
+
+K16DVA1 (B2)
+Môn: Tiếng Anh chuyên ngành nhà hàng 1
+Tiết: 8-11
+Phòng: P.202B
+
+K16KCK1 (B1)
+Môn: Vật liệu kỹ thuật
+Tiết: 8-11
+Phòng: P.303
+
+K16KCK1 (B2)
+Môn: Thực tập cơ khí
+Tiết: 2-5
+Phòng: XTH
+
+K16KDO1 (B1)
+Môn: Quản trị thương hiệu
+Tiết: 8-11
+Phòng: P.201
+
+K16KDO2 (IMC) (B1)
+Môn: Quản trị thương hiệu
+Tiết: 8-11
+Phòng: P.201
+
+K16KTO1 (B1)
+Môn: Nghiệp vụ ngân hàng thương mại
+Tiết: 2-5
+Phòng: P.10
+
+K16KTO1 (B1)
+Môn: Thuế và Kế toán thuế
+Tiết: 8-11
+Phòng: P.10
+
+K16KXD1 (B1)
+Môn: Kết cấu thép 1
+Tiết: 2-5
+Phòng: P.304
+
+K16KXD1 (B2)
+Môn: Kết cấu thép 1
+Tiết: 8-11
+Phòng: P.304
+
+K16KXN1 (B2)
+Môn: Kỹ thuật thiết bị xét nghiệm sinh hóa
+Tiết: 8-11
+Phòng: P.207A
+
+K16LKT1 (B1)
+Môn: Tư pháp quốc tế
+Tiết: 2-5
+Phòng: P.103
+
+K16LKT1 (B2)
+Môn: Tư pháp quốc tế
+Tiết: 8-11
+Phòng: P.103
+
+K16LOG1 (B1)
+Môn: Quản trị chuỗi cung ứng
+Tiết: 2-5
+Phòng: P.207B
+
+K16LOG1 (B2)
+Môn: Quản trị chuỗi cung ứng
+Tiết: 8-11
+Phòng: P.207B
+
+K16LUA1 (B1)
+Môn: Tư pháp quốc tế
+Tiết: 2-5
+Phòng: P.103
+
+K16LUA1 (B2)
+Môn: Tư pháp quốc tế
+Tiết: 8-11
+Phòng: P.103
+
+K16NNA1-GD (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.02
+Ghi chú: CN Giảng dạy
+K16NNA2-GD (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 8-11
+Phòng: P.02
+Ghi chú: CN Giảng dạy
+K16NNA3-TM (B1)
+Môn: Kinh tế quốc tế
+Tiết: 8-11
+Phòng: P.01
+Ghi chú: CN Thương mại
+K16NNA3-TM (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.07
+Ghi chú: CN Thương mại
+K16NNA4-DL (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.07
+Ghi chú: CN Du lịch
+K16OTO1 + K16OTO2 (B1)
+Môn: Vật liệu kỹ thuật
+Tiết: 8-11
+Phòng: P.303
+
+K16OTO1 + K16OTO2-N1 (B2)
+Môn: Ngôn ngữ lập trình C
+Tiết: 2-5
+Phòng: PM2
+
+K16TCH1 (B1)
+Môn: Quản trị rủi ro tài chính
+Tiết: 8-11
+Phòng: P.06
+
+K17DVA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17DVA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KCK1 (B1)
+Môn: Xác suất thống kê
+Tiết: 8-11
+Phòng: P.08
+
+K17KSA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17KSA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KSA2 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17KSA2 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KTO1 (B1)
+Môn: Kế toán hành chính sự nghiệp
+Tiết: 8-11
+Phòng: P.07
+
+K17KTO1 (B1)
+Môn: Pháp luật kinh tế
+Tiết: 2-5
+Phòng: P.08
+
+K17KXD1 (B2)
+Môn: Tin học ứng dụng ngành xây dựng 1
+Tiết: 8-11
+Phòng: PM2
+
+K17KXN1 (B1)
+Môn: Xét nghiệm cơ bản
+Tiết: 8-11
+Phòng: P.202A
+
+K17LHA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17LHA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17LKT1 (B1)
+Môn: Luật thương mại 1
+Tiết: 2-5
+Phòng: P.302
+
+K17LOG1 (B1)
+Môn: Quản trị mua hàng
+Tiết: 2-5
+Phòng: P.03
+
+K17LOG1 (B2)
+Môn: Quản trị mua hàng
+Tiết: 8-11
+Phòng: P.03
+
+K17LUA1 (B1)
+Môn: Luật thương mại 1
+Tiết: 2-5
+Phòng: P.302
+
+K17LUA1 (B1)
+Môn: Luật tố tụng hành chính
+Tiết: 8-11
+Phòng: P.302
+
+K17NNA1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17NNA2 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17NNA3 (B1)
+Môn: Nghe-Nói 3
+Tiết: 2-5
+Phòng: P.05
+
+K17OTO1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17OTO1-N1 (B1)
+Môn: Thực tập nguội
+Tiết: 8-11
+Phòng: XTH
+
+K17TCH1 (B1)
+Môn: Chuyên đề đọc báo cáo tài chính
+Tiết: 8-11
+Phòng: P.05
+
+K17TCH1 (B1)
+Môn: Pháp luật kinh tế
+Tiết: 2-5
+Phòng: P.08
+
+K17THO1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17THO1 (B1)
+Môn: Xác suất thống kê
+Tiết: 8-11
+Phòng: P.08
+
+K18DDT1 (B1)
+Môn: Mạch điện
+Tiết: 8-11
+Phòng: P.102
+
+K18DVA1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18KCK1 (B2)
+Môn: Nhập môn Kỹ thuật cơ khí
+Tiết: 2-5
+Phòng: P.06
+
+K18KDO1 (B1)
+Môn: Giáo dục thể chất 1
+Tiết: 2-4
+Phòng:
+
+K18KSA1-N2 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18KTO1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM3
+
+K18KTO1-N1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.201
+
+K18KXD1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 8-11
+Phòng: P.108
+
+K18KXN1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18KXN1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18LHA1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 2-5
+Phòng: PM1
+
+K18LKT1 (B1)
+Môn: Lịch sử Nhà nước và Pháp luật Việt Nam
+Tiết: 2-5
+Phòng: P.102
+
+K18LOG1 (B1)
+Môn: Giáo dục thể chất 1
+Tiết: 2-4
+Phòng:
+
+K18LUA1 (B1)
+Môn: Lịch sử Nhà nước và Pháp luật Việt Nam
+Tiết: 2-5
+Phòng: P.102
+
+K18NNA1 (B2)
+Môn: Nghe-Nói 1
+Tiết: 2-5
+Phòng: P.202A
+
+K18NNA2 (B1)
+Môn: Ngữ pháp 1
+Tiết: 2-5
+Phòng: P.108
+
+K18NNA2 (B2)
+Môn: Nghe-Nói 1
+Tiết: 8-11
+Phòng: P.206
+
+K18OTO1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 8-11
+Phòng: P.108
+
+K18TCH1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18TCH1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18THO1 (B1)
+Môn: Nhập môn công nghệ thông tin
+Tiết: 2-5
+Phòng: PM3
+
+VB226NNA1 (B2)
+Môn: Ngữ âm - âm vị
+Tiết: 12-15
+Phòng: Online","K15KXD1 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO1 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO1-N2 (B2)
+Môn: Thực tập khung gầm ô tô
+Tiết: 2-5
+Phòng: XTH
+Ghi chú: Nhóm 2
+K15OTO2 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO2-N2 (B2)
+Môn: Thực tập khung gầm ô tô
+Tiết: 2-5
+Phòng: XTH
+
+K16DVA1 (B1)
+Môn: Tiếng Anh chuyên ngành nhà hàng 1
+Tiết: 2-5
+Phòng: P.202B
+
+K16DVA1 (B2)
+Môn: Tiếng Anh chuyên ngành nhà hàng 1
+Tiết: 8-11
+Phòng: P.202B
+
+K16KCK1 (B1)
+Môn: Vật liệu kỹ thuật
+Tiết: 8-11
+Phòng: P.303
+
+K16KCK1 (B2)
+Môn: Thực tập cơ khí
+Tiết: 2-5
+Phòng: XTH
+
+K16KDO1 (B1)
+Môn: Quản trị thương hiệu
+Tiết: 8-11
+Phòng: P.201
+
+K16KDO2 (IMC) (B1)
+Môn: Quản trị thương hiệu
+Tiết: 8-11
+Phòng: P.201
+
+K16KTO1 (B1)
+Môn: Nghiệp vụ ngân hàng thương mại
+Tiết: 2-5
+Phòng: P.10
+
+K16KTO1 (B1)
+Môn: Thuế và Kế toán thuế
+Tiết: 8-11
+Phòng: P.10
+
+K16KXD1 (B1)
+Môn: Kết cấu thép 1
+Tiết: 2-5
+Phòng: P.304
+
+K16KXD1 (B2)
+Môn: Kết cấu thép 1
+Tiết: 8-11
+Phòng: P.304
+
+K16KXN1 (B2)
+Môn: Kỹ thuật thiết bị xét nghiệm sinh hóa
+Tiết: 8-11
+Phòng: P.207A
+
+K16LKT1 (B1)
+Môn: Tư pháp quốc tế
+Tiết: 2-5
+Phòng: P.103
+
+K16LKT1 (B2)
+Môn: Tư pháp quốc tế
+Tiết: 8-11
+Phòng: P.103
+
+K16LOG1 (B1)
+Môn: Quản trị chuỗi cung ứng
+Tiết: 2-5
+Phòng: P.207B
+
+K16LOG1 (B2)
+Môn: Quản trị chuỗi cung ứng
+Tiết: 8-11
+Phòng: P.207B
+
+K16LUA1 (B1)
+Môn: Tư pháp quốc tế
+Tiết: 2-5
+Phòng: P.103
+
+K16LUA1 (B2)
+Môn: Tư pháp quốc tế
+Tiết: 8-11
+Phòng: P.103
+
+K16NNA1-GD (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.02
+Ghi chú: CN Giảng dạy
+K16NNA2-GD (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 8-11
+Phòng: P.02
+Ghi chú: CN Giảng dạy
+K16NNA3-TM (B1)
+Môn: Kinh tế quốc tế
+Tiết: 8-11
+Phòng: P.01
+Ghi chú: CN Thương mại
+K16NNA3-TM (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.07
+Ghi chú: CN Thương mại
+K16NNA4-DL (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.07
+Ghi chú: CN Du lịch
+K16OTO1 + K16OTO2 (B1)
+Môn: Vật liệu kỹ thuật
+Tiết: 8-11
+Phòng: P.303
+
+K16OTO1 + K16OTO2-N1 (B2)
+Môn: Ngôn ngữ lập trình C
+Tiết: 2-5
+Phòng: PM2
+
+K16TCH1 (B1)
+Môn: Quản trị rủi ro tài chính
+Tiết: 8-11
+Phòng: P.06
+
+K17DVA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17DVA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KCK1 (B1)
+Môn: Xác suất thống kê
+Tiết: 8-11
+Phòng: P.08
+
+K17KSA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17KSA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KSA2 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17KSA2 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KTO1 (B1)
+Môn: Kế toán hành chính sự nghiệp
+Tiết: 8-11
+Phòng: P.07
+
+K17KTO1 (B1)
+Môn: Pháp luật kinh tế
+Tiết: 2-5
+Phòng: P.08
+
+K17KXD1 (B2)
+Môn: Tin học ứng dụng ngành xây dựng 1
+Tiết: 8-11
+Phòng: PM2
+
+K17KXN1 (B1)
+Môn: Xét nghiệm cơ bản
+Tiết: 8-11
+Phòng: P.202A
+
+K17LHA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17LHA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17LKT1 (B1)
+Môn: Luật thương mại 1
+Tiết: 2-5
+Phòng: P.302
+
+K17LOG1 (B1)
+Môn: Quản trị mua hàng
+Tiết: 2-5
+Phòng: P.03
+
+K17LOG1 (B2)
+Môn: Quản trị mua hàng
+Tiết: 8-11
+Phòng: P.03
+
+K17LUA1 (B1)
+Môn: Luật thương mại 1
+Tiết: 2-5
+Phòng: P.302
+
+K17LUA1 (B1)
+Môn: Luật tố tụng hành chính
+Tiết: 8-11
+Phòng: P.302
+
+K17NNA1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17NNA2 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17NNA3 (B1)
+Môn: Nghe-Nói 3
+Tiết: 2-5
+Phòng: P.05
+
+K17OTO1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17OTO1-N1 (B1)
+Môn: Thực tập nguội
+Tiết: 8-11
+Phòng: XTH
+
+K17TCH1 (B1)
+Môn: Chuyên đề đọc báo cáo tài chính
+Tiết: 8-11
+Phòng: P.05
+
+K17TCH1 (B1)
+Môn: Pháp luật kinh tế
+Tiết: 2-5
+Phòng: P.08
+
+K17THO1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17THO1 (B1)
+Môn: Xác suất thống kê
+Tiết: 8-11
+Phòng: P.08
+
+K18DDT1 (B1)
+Môn: Mạch điện
+Tiết: 8-11
+Phòng: P.102
+
+K18DVA1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18KCK1 (B2)
+Môn: Nhập môn Kỹ thuật cơ khí
+Tiết: 2-5
+Phòng: P.06
+
+K18KDO1 (B1)
+Môn: Giáo dục thể chất 1
+Tiết: 2-4
+Phòng:
+
+K18KSA1-N2 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18KTO1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM3
+
+K18KTO1-N1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.201
+
+K18KXD1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 8-11
+Phòng: P.108
+
+K18KXN1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18KXN1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18LHA1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 2-5
+Phòng: PM1
+
+K18LKT1 (B1)
+Môn: Lịch sử Nhà nước và Pháp luật Việt Nam
+Tiết: 2-5
+Phòng: P.102
+
+K18LOG1 (B1)
+Môn: Giáo dục thể chất 1
+Tiết: 2-4
+Phòng:
+
+K18LUA1 (B1)
+Môn: Lịch sử Nhà nước và Pháp luật Việt Nam
+Tiết: 2-5
+Phòng: P.102
+
+K18NNA1 (B2)
+Môn: Nghe-Nói 1
+Tiết: 2-5
+Phòng: P.202A
+
+K18NNA2 (B1)
+Môn: Ngữ pháp 1
+Tiết: 2-5
+Phòng: P.108
+
+K18NNA2 (B2)
+Môn: Nghe-Nói 1
+Tiết: 8-11
+Phòng: P.206
+
+K18OTO1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 8-11
+Phòng: P.108
+
+K18TCH1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18TCH1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18THO1 (B1)
+Môn: Nhập môn công nghệ thông tin
+Tiết: 2-5
+Phòng: PM3
+
+VB226NNA1 (B2)
+Môn: Ngữ âm - âm vị
+Tiết: 12-15
+Phòng: Online"
+"K15KXD1 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO1 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO1-N2 (B2)
+Môn: Thực tập khung gầm ô tô
+Tiết: 2-5
+Phòng: XTH
+Ghi chú: Nhóm 2
+K15OTO2 (B1)
+Môn: Kỹ năng mềm
+Tiết: 8-11
+Phòng: P.206
+
+K15OTO2-N2 (B2)
+Môn: Thực tập khung gầm ô tô
+Tiết: 2-5
+Phòng: XTH
+
+K16DVA1 (B1)
+Môn: Tiếng Anh chuyên ngành nhà hàng 1
+Tiết: 2-5
+Phòng: P.202B
+
+K16DVA1 (B2)
+Môn: Tiếng Anh chuyên ngành nhà hàng 1
+Tiết: 8-11
+Phòng: P.202B
+
+K16KCK1 (B1)
+Môn: Vật liệu kỹ thuật
+Tiết: 8-11
+Phòng: P.303
+
+K16KCK1 (B2)
+Môn: Thực tập cơ khí
+Tiết: 2-5
+Phòng: XTH
+
+K16KDO1 (B1)
+Môn: Quản trị thương hiệu
+Tiết: 8-11
+Phòng: P.201
+
+K16KDO2 (IMC) (B1)
+Môn: Quản trị thương hiệu
+Tiết: 8-11
+Phòng: P.201
+
+K16KTO1 (B1)
+Môn: Nghiệp vụ ngân hàng thương mại
+Tiết: 2-5
+Phòng: P.10
+
+K16KTO1 (B1)
+Môn: Thuế và Kế toán thuế
+Tiết: 8-11
+Phòng: P.10
+
+K16KXD1 (B1)
+Môn: Kết cấu thép 1
+Tiết: 2-5
+Phòng: P.304
+
+K16KXD1 (B2)
+Môn: Kết cấu thép 1
+Tiết: 8-11
+Phòng: P.304
+
+K16KXN1 (B2)
+Môn: Kỹ thuật thiết bị xét nghiệm sinh hóa
+Tiết: 8-11
+Phòng: P.207A
+
+K16LKT1 (B1)
+Môn: Tư pháp quốc tế
+Tiết: 2-5
+Phòng: P.103
+
+K16LKT1 (B2)
+Môn: Tư pháp quốc tế
+Tiết: 8-11
+Phòng: P.103
+
+K16LOG1 (B1)
+Môn: Quản trị chuỗi cung ứng
+Tiết: 2-5
+Phòng: P.207B
+
+K16LOG1 (B2)
+Môn: Quản trị chuỗi cung ứng
+Tiết: 8-11
+Phòng: P.207B
+
+K16LUA1 (B1)
+Môn: Tư pháp quốc tế
+Tiết: 2-5
+Phòng: P.103
+
+K16LUA1 (B2)
+Môn: Tư pháp quốc tế
+Tiết: 8-11
+Phòng: P.103
+
+K16NNA1-GD (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.02
+Ghi chú: CN Giảng dạy
+K16NNA2-GD (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 8-11
+Phòng: P.02
+Ghi chú: CN Giảng dạy
+K16NNA3-TM (B1)
+Môn: Kinh tế quốc tế
+Tiết: 8-11
+Phòng: P.01
+Ghi chú: CN Thương mại
+K16NNA3-TM (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.07
+Ghi chú: CN Thương mại
+K16NNA4-DL (B1)
+Môn: Nghệ thuật nói trước công chúng (Public speaking)
+Tiết: 2-5
+Phòng: P.07
+Ghi chú: CN Du lịch
+K16OTO1 + K16OTO2 (B1)
+Môn: Vật liệu kỹ thuật
+Tiết: 8-11
+Phòng: P.303
+
+K16OTO1 + K16OTO2-N1 (B2)
+Môn: Ngôn ngữ lập trình C
+Tiết: 2-5
+Phòng: PM2
+
+K16TCH1 (B1)
+Môn: Quản trị rủi ro tài chính
+Tiết: 8-11
+Phòng: P.06
+
+K17DVA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17DVA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KCK1 (B1)
+Môn: Xác suất thống kê
+Tiết: 8-11
+Phòng: P.08
+
+K17KSA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17KSA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KSA2 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17KSA2 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17KTO1 (B1)
+Môn: Kế toán hành chính sự nghiệp
+Tiết: 8-11
+Phòng: P.07
+
+K17KTO1 (B1)
+Môn: Pháp luật kinh tế
+Tiết: 2-5
+Phòng: P.08
+
+K17KXD1 (B2)
+Môn: Tin học ứng dụng ngành xây dựng 1
+Tiết: 8-11
+Phòng: PM2
+
+K17KXN1 (B1)
+Môn: Xét nghiệm cơ bản
+Tiết: 8-11
+Phòng: P.202A
+
+K17LHA1 (B1)
+Môn: Tổng quan du lịch
+Tiết: 2-5
+Phòng: P.203
+
+K17LHA1 (B2)
+Môn: Tổng quan du lịch
+Tiết: 8-11
+Phòng: P.203
+
+K17LKT1 (B1)
+Môn: Luật thương mại 1
+Tiết: 2-5
+Phòng: P.302
+
+K17LOG1 (B1)
+Môn: Quản trị mua hàng
+Tiết: 2-5
+Phòng: P.03
+
+K17LOG1 (B2)
+Môn: Quản trị mua hàng
+Tiết: 8-11
+Phòng: P.03
+
+K17LUA1 (B1)
+Môn: Luật thương mại 1
+Tiết: 2-5
+Phòng: P.302
+
+K17LUA1 (B1)
+Môn: Luật tố tụng hành chính
+Tiết: 8-11
+Phòng: P.302
+
+K17NNA1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17NNA2 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17NNA3 (B1)
+Môn: Nghe-Nói 3
+Tiết: 2-5
+Phòng: P.05
+
+K17OTO1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17OTO1-N1 (B1)
+Môn: Thực tập nguội
+Tiết: 8-11
+Phòng: XTH
+
+K17TCH1 (B1)
+Môn: Chuyên đề đọc báo cáo tài chính
+Tiết: 8-11
+Phòng: P.05
+
+K17TCH1 (B1)
+Môn: Pháp luật kinh tế
+Tiết: 2-5
+Phòng: P.08
+
+K17THO1 (B1)
+Môn: Lịch sử Đảng Cộng sản Việt Nam
+Tiết: 2-5
+Phòng: HT
+
+K17THO1 (B1)
+Môn: Xác suất thống kê
+Tiết: 8-11
+Phòng: P.08
+
+K18DDT1 (B1)
+Môn: Mạch điện
+Tiết: 8-11
+Phòng: P.102
+
+K18DVA1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18KCK1 (B2)
+Môn: Nhập môn Kỹ thuật cơ khí
+Tiết: 2-5
+Phòng: P.06
+
+K18KDO1 (B1)
+Môn: Giáo dục thể chất 1
+Tiết: 2-4
+Phòng:
+
+K18KSA1-N2 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18KTO1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM3
+
+K18KTO1-N1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.201
+
+K18KXD1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 8-11
+Phòng: P.108
+
+K18KXN1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18KXN1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18LHA1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 2-5
+Phòng: PM1
+
+K18LKT1 (B1)
+Môn: Lịch sử Nhà nước và Pháp luật Việt Nam
+Tiết: 2-5
+Phòng: P.102
+
+K18LOG1 (B1)
+Môn: Giáo dục thể chất 1
+Tiết: 2-4
+Phòng:
+
+K18LUA1 (B1)
+Môn: Lịch sử Nhà nước và Pháp luật Việt Nam
+Tiết: 2-5
+Phòng: P.102
+
+K18NNA1 (B2)
+Môn: Nghe-Nói 1
+Tiết: 2-5
+Phòng: P.202A
+
+K18NNA2 (B1)
+Môn: Ngữ pháp 1
+Tiết: 2-5
+Phòng: P.108
+
+K18NNA2 (B2)
+Môn: Nghe-Nói 1
+Tiết: 8-11
+Phòng: P.206
+
+K18OTO1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 8-11
+Phòng: P.108
+
+K18TCH1 (B1)
+Môn: Tiếng Anh 1
+Tiết: 2-5
+Phòng: P.303
+
+K18TCH1 (B1)
+Môn: Tin học và trí tuệ nhân tạo ứng dụng
+Tiết: 8-11
+Phòng: PM1
+
+K18THO1 (B1)
+Môn: Nhập môn công nghệ thông tin
+Tiết: 2-5
+Phòng: PM3
+
+VB226NNA1 (B2)
+Môn: Ngữ âm - âm vị
+Tiết: 12-15
+Phòng: Online"

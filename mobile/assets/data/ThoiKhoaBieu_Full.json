@@ -1,0 +1,1358 @@
+{
+  "source": "ThoiKhoaBieu_Full.csv",
+  "count": 100,
+  "classes": [
+    "K15DVA1",
+    "K15KDO1",
+    "K15KDO2",
+    "K15KSA1",
+    "K15KTO1",
+    "K15KTO2",
+    "K15KXD1",
+    "K15KXN1",
+    "K15LHA1",
+    "K15LKT1",
+    "K15LOG1",
+    "K15LUA1",
+    "K15NNA1",
+    "K15NNA2",
+    "K15NNA3",
+    "K15OTO1",
+    "K15OTO1-N1",
+    "K15OTO1-N2",
+    "K15OTO2",
+    "K15OTO2-N1",
+    "K15OTO2-N2",
+    "K15TCH1",
+    "K15THO1",
+    "K15THO2",
+    "K15TTH1",
+    "K16DVA1",
+    "K16KCK1",
+    "K16KDO1",
+    "K16KDO2 (IMC)",
+    "K16KSA1"
+  ],
+  "data": [
+    {
+      "className": "K15DVA1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15DVA1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15DVA1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KDO1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KDO1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KDO1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KDO2",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": "CN marketing"
+    },
+    {
+      "className": "K15KDO2",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KDO2",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KSA1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KSA1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KSA1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KTO1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KTO1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KTO1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Đào Thị Kim Anh",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KTO2",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KTO2",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KTO2",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Đào Thị Kim Anh",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXD1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Trần Thị Thùy Trang",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.206"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXD1",
+      "subjectName": "Kỹ thuật điện xây dựng",
+      "lecturer": "Ngô Đình Thành",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.304"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.304"
+        }
+      ],
+      "startDate": "05-10-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXD1",
+      "subjectName": "Quản lý dự án xây dựng",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXD1",
+      "subjectName": "Thực tập công nhân xây dựng",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXD1",
+      "subjectName": "Kết cấu nhà cao tầng (môn tự chọn)",
+      "lecturer": "Đỗ Thị Kim Oanh",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "Online"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "Online"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXN1",
+      "subjectName": "Thực tập cuối khóa",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXN1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXN1",
+      "subjectName": "Tổ chức quản lý khoa xét nghiệm LT",
+      "lecturer": "Nguyễn Bá Tòng",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "PTH03"
+        },
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "PTH03"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXN1",
+      "subjectName": "Tổ chức quản lý khoa xét nghiệm TH",
+      "lecturer": "Nguyễn Thị Ngọc Thảo",
+      "sessions": [],
+      "startDate": "25-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXN1",
+      "subjectName": "Y sinh học phân tử (nâng cao)",
+      "lecturer": "Lê Việt Kỳ",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "P.207B"
+        },
+        {
+          "day": "4",
+          "periods": "8-11",
+          "room": "P.207B"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15KXN1",
+      "subjectName": "Xét nghiệm vi sinh trong an toàn thực phẩm",
+      "lecturer": "Lê Việt Kỳ",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "2-5",
+          "room": "P.207B"
+        },
+        {
+          "day": "4",
+          "periods": "2-5",
+          "room": "P.207B"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LHA1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LHA1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LHA1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LKT1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LKT1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LKT1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LOG1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LOG1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LOG1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LUA1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LUA1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15LUA1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Đào Thị Kim Anh",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15NNA1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15NNA1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15NNA1",
+      "subjectName": "Tiếng Anh thực hành",
+      "lecturer": "Trần Thị Quỳnh Lê",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "P.09"
+        },
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.09"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15NNA2",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": "CN Giảng dạy"
+    },
+    {
+      "className": "K15NNA2",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": "CN Giảng dạy"
+    },
+    {
+      "className": "K15NNA2",
+      "subjectName": "Tiếng Anh thực hành",
+      "lecturer": "Trần Thị Quỳnh Lê",
+      "sessions": [
+        {
+          "day": "4",
+          "periods": "2-5",
+          "room": "P.09"
+        },
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "P.09"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": "CN Giảng dạy"
+    },
+    {
+      "className": "K15NNA3",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": "CN Giảng dạy"
+    },
+    {
+      "className": "K15NNA3",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": "CN Giảng dạy"
+    },
+    {
+      "className": "K15NNA3",
+      "subjectName": "Tiếng Anh thực hành",
+      "lecturer": "Trần Thị Quỳnh Lê",
+      "sessions": [
+        {
+          "day": "4",
+          "periods": "8-11",
+          "room": "P.09"
+        },
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.09"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": "CN Giảng dạy"
+    },
+    {
+      "className": "K15OTO1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Trần Thị Thùy Trang",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.206"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO1",
+      "subjectName": "Công nghệ bảo dưỡng và sửa chữa ô tô",
+      "lecturer": "Trần Thanh Phe",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.103"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.103"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO1",
+      "subjectName": "Đồ án điện và điện tử ô tô",
+      "lecturer": "Vũ Kế Hoạch",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO1",
+      "subjectName": "Thực tập hệ thống điện và điều khiển tự động trên ô tô",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO1",
+      "subjectName": "Kiểm định và chẩn đoán ô tô LT",
+      "lecturer": "Trần Thanh Phe",
+      "sessions": [
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.303"
+        },
+        {
+          "day": "6",
+          "periods": "8-11",
+          "room": "P.303"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO1",
+      "subjectName": "Kiểm định và chẩn đoán ô tô TH",
+      "lecturer": "Trần Thanh Phe",
+      "sessions": [
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "05-10-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO1-N1",
+      "subjectName": "Thực tập khung gầm ô tô",
+      "lecturer": "Nguyễn Thanh Điền",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "XTH"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": "Nhóm 1"
+    },
+    {
+      "className": "K15OTO1-N2",
+      "subjectName": "Thực tập khung gầm ô tô",
+      "lecturer": "Nguyễn Thanh Điền",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "XTH"
+        },
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": "Nhóm 2"
+    },
+    {
+      "className": "K15OTO2",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Trần Thị Thùy Trang",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.206"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2",
+      "subjectName": "Công nghệ bảo dưỡng và sửa chữa ô tô",
+      "lecturer": "Trần Thanh Phe",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.103"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.103"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2",
+      "subjectName": "Đồ án điện và điện tử ô tô",
+      "lecturer": "Vũ Kế Hoạch",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2",
+      "subjectName": "Thực tập hệ thống điện và điều khiển tự động trên ô tô",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2",
+      "subjectName": "Kiểm định và chẩn đoán ô tô LT",
+      "lecturer": "Trần Thanh Phe",
+      "sessions": [
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.303"
+        },
+        {
+          "day": "6",
+          "periods": "8-11",
+          "room": "P.303"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2",
+      "subjectName": "Kiểm định và chẩn đoán ô tô TH",
+      "lecturer": "Trần Thanh Phe",
+      "sessions": [
+        {
+          "day": "6",
+          "periods": "8-11",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "05-10-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2-N1",
+      "subjectName": "Thực tập khung gầm ô tô",
+      "lecturer": "Nguyễn Thanh Điền",
+      "sessions": [
+        {
+          "day": "4",
+          "periods": "2-5",
+          "room": "XTH"
+        },
+        {
+          "day": "4",
+          "periods": "8-11",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15OTO2-N2",
+      "subjectName": "Thực tập khung gầm ô tô",
+      "lecturer": "Nguyễn Thanh Điền",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "XTH"
+        },
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15TCH1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15TCH1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15TCH1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K15THO1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15THO1",
+      "subjectName": "Khai thác dữ liệu",
+      "lecturer": "Phan Văn Huy",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "PM2"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "PM2"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15THO2",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15THO2",
+      "subjectName": "Khai thác dữ liệu",
+      "lecturer": "Phan Văn Huy",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "PM2"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "PM2"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15TTH1",
+      "subjectName": "Khóa luận tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15TTH1",
+      "subjectName": "Thực tập tốt nghiệp",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K15TTH1",
+      "subjectName": "Kỹ năng mềm",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "P.04"
+        },
+        {
+          "day": "3",
+          "periods": "8-11",
+          "room": "P.04"
+        }
+      ],
+      "startDate": "03-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K16DVA1",
+      "subjectName": "Quản trị chi phí và xây dựng thực đơn",
+      "lecturer": "Trương Thị Hải Thuận",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.06"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.06"
+        }
+      ],
+      "startDate": "21-11-2026",
+      "note": ""
+    },
+    {
+      "className": "K16DVA1",
+      "subjectName": "Thực hành phần mềm nhà hàng",
+      "lecturer": "Phạm Văn Vui",
+      "sessions": [
+        {
+          "day": "4",
+          "periods": "2-5",
+          "room": "PM3"
+        }
+      ],
+      "startDate": "21-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16DVA1",
+      "subjectName": "Tiếng Anh chuyên ngành nhà hàng 1",
+      "lecturer": "Phạm Quỳnh Hoa",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "P.202B"
+        },
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.202B"
+        }
+      ],
+      "startDate": "21-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16DVA1",
+      "subjectName": "Thực tập 2",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "24-08-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KCK1",
+      "subjectName": "Vật liệu kỹ thuật",
+      "lecturer": "Nguyễn Minh Tâm",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.303"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KCK1",
+      "subjectName": "Thực tập cơ khí",
+      "lecturer": "Phùng Tấn Đức",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "2-5",
+          "room": "XTH"
+        },
+        {
+          "day": "5",
+          "periods": "2-5",
+          "room": "XTH"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KCK1",
+      "subjectName": "CAD/CAM-CNC",
+      "lecturer": "Nguyễn Ngọc Tâm",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "P.102"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KCK1",
+      "subjectName": "Cơ sở công nghệ chế tạo máy",
+      "lecturer": "Nguyễn Duy Tân",
+      "sessions": [
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.102"
+        },
+        {
+          "day": "6",
+          "periods": "8-11",
+          "room": "P.102"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KCK1",
+      "subjectName": "Đồ án Thiết kế máy",
+      "lecturer": "Phan Thế Nhân",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KCK1",
+      "subjectName": "Máy thủy lực (môn tự chọn)",
+      "lecturer": "Nguyễn Nghĩa Danh",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.105"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.105"
+        }
+      ],
+      "startDate": "14-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO1",
+      "subjectName": "Quản trị bán hàng",
+      "lecturer": "Lâm Ngọc Điệp",
+      "sessions": [
+        {
+          "day": "4",
+          "periods": "2-5",
+          "room": "P.201"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO1",
+      "subjectName": "Quản trị thương hiệu",
+      "lecturer": "Võ Thị An Nhi",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.201"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO1",
+      "subjectName": "Thương mại điện tử",
+      "lecturer": "Lương Bảo Trâm",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.05"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO1",
+      "subjectName": "Quản trị chuỗi cung ứng",
+      "lecturer": "Lê Đăng Minh",
+      "sessions": [
+        {
+          "day": "6",
+          "periods": "2-5",
+          "room": "P.207B"
+        },
+        {
+          "day": "6",
+          "periods": "8-11",
+          "room": "P.207B"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO1",
+      "subjectName": "Kiến tập",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO2 (IMC)",
+      "subjectName": "Quản trị thương hiệu",
+      "lecturer": "Võ Thị An Nhi",
+      "sessions": [
+        {
+          "day": "5",
+          "periods": "8-11",
+          "room": "P.201"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO2 (IMC)",
+      "subjectName": "Marketing qua công cụ tìm kiếm",
+      "lecturer": "Lương Bảo Trâm",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.01"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO2 (IMC)",
+      "subjectName": "Kỹ năng quay phim, chụp ảnh và xử lý hậu kỳ",
+      "lecturer": "Lê Mậu Duy Phong",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.03"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO2 (IMC)",
+      "subjectName": "Sáng tạo nội dung marketing",
+      "lecturer": "Lê Ngọc Thanh Mai",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "P.09"
+        }
+      ],
+      "startDate": "07-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KDO2 (IMC)",
+      "subjectName": "Kiến tập",
+      "lecturer": "",
+      "sessions": [],
+      "startDate": "03-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KSA1",
+      "subjectName": "Chăm sóc khách hàng",
+      "lecturer": "Đỗ Thị Hoàng Yến",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "2-5",
+          "room": "P.05"
+        },
+        {
+          "day": "4",
+          "periods": "2-5",
+          "room": "P.05"
+        }
+      ],
+      "startDate": "21-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KSA1",
+      "subjectName": "Thực hành phần mềm lễ tân",
+      "lecturer": "Phạm Văn Vui",
+      "sessions": [
+        {
+          "day": "3",
+          "periods": "2-5",
+          "room": "PM3"
+        }
+      ],
+      "startDate": "21-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KSA1",
+      "subjectName": "Quản trị Phòng",
+      "lecturer": "Trần Đình Phương",
+      "sessions": [
+        {
+          "day": "7",
+          "periods": "2-5",
+          "room": "P.206"
+        },
+        {
+          "day": "7",
+          "periods": "8-11",
+          "room": "P.206"
+        }
+      ],
+      "startDate": "21-09-2026",
+      "note": ""
+    },
+    {
+      "className": "K16KSA1",
+      "subjectName": "Văn hóa ẩm thực",
+      "lecturer": "Tạ Xuân Hoài",
+      "sessions": [
+        {
+          "day": "2",
+          "periods": "8-11",
+          "room": "P.08"
+        }
+      ],
+      "startDate": "21-09-2026",
+      "note": ""
+    }
+  ]
+}

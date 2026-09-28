@@ -18,8 +18,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { API_URL } from "../services/api";
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } =
-  Dimensions.get("window");
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const isSmallScreen = SCREEN_WIDTH < 380;
 const isShortScreen = SCREEN_HEIGHT < 700;
@@ -59,19 +58,15 @@ export default function ForgotPasswordScreen() {
   const [otpVerified, setOtpVerified] = useState(false);
 
   const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
-  const [showPassword, setShowPassword] =
-    useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [countdown, setCountdown] = useState(0);
 
   const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] =
-    useState(false);
-  const [resettingPassword, setResettingPassword] =
-    useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
 
   // =========================
   // COUNTDOWN
@@ -101,9 +96,7 @@ export default function ForgotPasswordScreen() {
   // =========================
 
   const isValidUptEmail = (value: string) => {
-    return /^[a-zA-Z0-9._%+-]+@stu\.upt\.edu\.vn$/i.test(
-      value.trim()
-    );
+    return /^[a-zA-Z0-9._%+-]+@(stu\.)?upt\.edu\.vn$/i.test(value.trim());
   };
 
   // =========================
@@ -111,21 +104,17 @@ export default function ForgotPasswordScreen() {
   // =========================
 
   const handleSendOtp = async () => {
-    const normalizedEmail =
-      email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail) {
-      Alert.alert(
-        "Thông báo",
-        "Vui lòng nhập email sinh viên."
-      );
+      Alert.alert("Thông báo", "Vui lòng nhập email sinh viên.");
       return;
     }
 
     if (!isValidUptEmail(normalizedEmail)) {
       Alert.alert(
         "Email không hợp lệ",
-        "Vui lòng sử dụng email @stu.upt.edu.vn."
+        "Vui lòng sử dụng email @stu.upt.edu.vn.",
       );
       return;
     }
@@ -137,38 +126,25 @@ export default function ForgotPasswordScreen() {
     try {
       setSendingOtp(true);
 
-      const response = await fetch(
-        `${API_URL}/api/auth/forgot-password`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: normalizedEmail,
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: normalizedEmail,
+        }),
+      });
 
       const result = await response.json();
 
-      console.log(
-        "========== FORGOT PASSWORD =========="
-      );
+      console.log("========== FORGOT PASSWORD ==========");
       console.log("STATUS:", response.status);
-      console.log(
-        "RESULT:",
-        JSON.stringify(result, null, 2)
-      );
-      console.log(
-        "======================================"
-      );
+      console.log("RESULT:", JSON.stringify(result, null, 2));
+      console.log("======================================");
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message ||
-            "Không thể gửi mã OTP."
-        );
+        throw new Error(result.message || "Không thể gửi mã OTP.");
       }
 
       setEmail(normalizedEmail);
@@ -179,14 +155,12 @@ export default function ForgotPasswordScreen() {
 
       Alert.alert(
         "Đã gửi OTP",
-        `Mã xác nhận đã được gửi đến ${normalizedEmail}.`
+        `Mã xác nhận đã được gửi đến ${normalizedEmail}.`,
       );
     } catch (error) {
       Alert.alert(
         "Gửi OTP thất bại",
-        error instanceof Error
-          ? error.message
-          : "Không thể gửi OTP."
+        error instanceof Error ? error.message : "Không thể gửi OTP.",
       );
     } finally {
       setSendingOtp(false);
@@ -198,16 +172,12 @@ export default function ForgotPasswordScreen() {
   // =========================
 
   const handleVerifyOtp = async () => {
-    const normalizedEmail =
-      email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
     const normalizedOtp = otp.trim();
 
     if (!/^\d{6}$/.test(normalizedOtp)) {
-      Alert.alert(
-        "OTP không hợp lệ",
-        "Vui lòng nhập đủ 6 chữ số."
-      );
+      Alert.alert("OTP không hợp lệ", "Vui lòng nhập đủ 6 chữ số.");
       return;
     }
 
@@ -218,41 +188,30 @@ export default function ForgotPasswordScreen() {
     try {
       setVerifyingOtp(true);
 
-      const response = await fetch(
-        `${API_URL}/api/auth/verify-reset-otp`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: normalizedEmail,
-            code: normalizedOtp,
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/auth/verify-reset-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          code: normalizedOtp,
+        }),
+      });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message ||
-            "OTP không chính xác."
-        );
+        throw new Error(result.message || "OTP không chính xác.");
       }
 
       setOtpVerified(true);
 
-      Alert.alert(
-        "Xác nhận thành công",
-        "Bạn có thể tạo mật khẩu mới."
-      );
+      Alert.alert("Xác nhận thành công", "Bạn có thể tạo mật khẩu mới.");
     } catch (error) {
       Alert.alert(
         "Xác nhận thất bại",
-        error instanceof Error
-          ? error.message
-          : "OTP không chính xác."
+        error instanceof Error ? error.message : "OTP không chính xác.",
       );
     } finally {
       setVerifyingOtp(false);
@@ -265,33 +224,24 @@ export default function ForgotPasswordScreen() {
 
   const handleResetPassword = async () => {
     if (!newPassword) {
-      Alert.alert(
-        "Thông báo",
-        "Vui lòng nhập mật khẩu mới."
-      );
+      Alert.alert("Thông báo", "Vui lòng nhập mật khẩu mới.");
       return;
     }
 
     if (newPassword.length < 6) {
-      Alert.alert(
-        "Mật khẩu quá ngắn",
-        "Mật khẩu phải có ít nhất 6 ký tự."
-      );
+      Alert.alert("Mật khẩu quá ngắn", "Mật khẩu phải có ít nhất 6 ký tự.");
       return;
     }
 
     if (!confirmPassword) {
-      Alert.alert(
-        "Thông báo",
-        "Vui lòng nhập lại mật khẩu."
-      );
+      Alert.alert("Thông báo", "Vui lòng nhập lại mật khẩu.");
       return;
     }
 
     if (newPassword !== confirmPassword) {
       Alert.alert(
         "Mật khẩu không khớp",
-        "Vui lòng nhập lại mật khẩu chính xác."
+        "Vui lòng nhập lại mật khẩu chính xác.",
       );
       return;
     }
@@ -303,27 +253,21 @@ export default function ForgotPasswordScreen() {
     try {
       setResettingPassword(true);
 
-      const response = await fetch(
-        `${API_URL}/api/auth/reset-password`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: email.trim().toLowerCase(),
-            newPassword,
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/auth/reset-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          newPassword,
+        }),
+      });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message ||
-            "Không thể đổi mật khẩu."
-        );
+        throw new Error(result.message || "Không thể đổi mật khẩu.");
       }
 
       Alert.alert(
@@ -336,14 +280,12 @@ export default function ForgotPasswordScreen() {
               router.replace("/login");
             },
           },
-        ]
+        ],
       );
     } catch (error) {
       Alert.alert(
         "Đổi mật khẩu thất bại",
-        error instanceof Error
-          ? error.message
-          : "Không thể đổi mật khẩu."
+        error instanceof Error ? error.message : "Không thể đổi mật khẩu.",
       );
     } finally {
       setResettingPassword(false);
@@ -398,11 +340,7 @@ export default function ForgotPasswordScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={styles.keyboard}
-        behavior={
-          Platform.OS === "ios"
-            ? "padding"
-            : "height"
-        }
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -411,26 +349,15 @@ export default function ForgotPasswordScreen() {
           bounces={false}
         >
           <View style={styles.wrapper}>
-
             {/* =========================
                 BACK BUTTON
             ========================= */}
 
             <TouchableOpacity
               style={styles.backButton}
-              onPress={() => router.replace("/login")}
-              activeOpacity={0.7}
-              disabled={
-                sendingOtp ||
-                verifyingOtp ||
-                resettingPassword
-              }
+              onPress={() => router.back()}
             >
-              <Ionicons
-                name="arrow-back"
-                size={21}
-                color={COLORS.text}
-              />
+              <Ionicons name="arrow-back" size={22} color="#222" />
             </TouchableOpacity>
 
             {/* =========================
@@ -438,7 +365,6 @@ export default function ForgotPasswordScreen() {
             ========================= */}
 
             <View style={styles.logoContainer}>
-
               <View style={styles.logoWrapper}>
                 <Image
                   source={require("../../assets/images/upt-logo.png")}
@@ -447,28 +373,19 @@ export default function ForgotPasswordScreen() {
                 />
               </View>
 
-              <Text style={styles.appName}>
-                UPT Life
-              </Text>
+              <Text style={styles.appName}>UPT Life</Text>
 
               <Text style={styles.tagline}>
                 Kết nối – Chia sẻ – Trải nghiệm
               </Text>
 
               <View style={styles.brandLine}>
-                <View
-                  style={styles.brandLineBlue}
-                />
+                <View style={styles.brandLineBlue} />
 
-                <View
-                  style={styles.brandLineYellow}
-                />
+                <View style={styles.brandLineYellow} />
 
-                <View
-                  style={styles.brandLineRed}
-                />
+                <View style={styles.brandLineRed} />
               </View>
-
             </View>
 
             {/* =========================
@@ -476,7 +393,6 @@ export default function ForgotPasswordScreen() {
             ========================= */}
 
             <View style={styles.card}>
-
               {/* STEP ICON */}
 
               <View style={styles.stepIcon}>
@@ -489,15 +405,11 @@ export default function ForgotPasswordScreen() {
 
               {/* TITLE */}
 
-              <Text style={styles.title}>
-                {getStepTitle()}
-              </Text>
+              <Text style={styles.title}>{getStepTitle()}</Text>
 
               {/* DESCRIPTION */}
 
-              <Text style={styles.description}>
-                {getStepDescription()}
-              </Text>
+              <Text style={styles.description}>{getStepDescription()}</Text>
 
               {/* =========================
                   STEP 1
@@ -505,13 +417,9 @@ export default function ForgotPasswordScreen() {
 
               {!otpSent && (
                 <>
-                  <Text style={styles.label}>
-                    Email sinh viên
-                  </Text>
+                  <Text style={styles.label}>Email sinh viên</Text>
 
-                  <View
-                    style={styles.inputContainer}
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="mail-outline"
                       size={19}
@@ -538,25 +446,17 @@ export default function ForgotPasswordScreen() {
                   <TouchableOpacity
                     style={[
                       styles.primaryButton,
-                      sendingOtp &&
-                        styles.buttonDisabled,
+                      sendingOtp && styles.buttonDisabled,
                     ]}
                     onPress={handleSendOtp}
                     activeOpacity={0.8}
                     disabled={sendingOtp}
                   >
                     {sendingOtp ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={COLORS.white}
-                      />
+                      <ActivityIndicator size="small" color={COLORS.white} />
                     ) : (
                       <>
-                        <Text
-                          style={styles.buttonText}
-                        >
-                          Gửi mã OTP
-                        </Text>
+                        <Text style={styles.buttonText}>Gửi mã OTP</Text>
 
                         <Ionicons
                           name="arrow-forward"
@@ -577,27 +477,16 @@ export default function ForgotPasswordScreen() {
               {otpSent && !otpVerified && (
                 <>
                   <View style={styles.emailBox}>
-                    <Ionicons
-                      name="mail"
-                      size={18}
-                      color={COLORS.primary}
-                    />
+                    <Ionicons name="mail" size={18} color={COLORS.primary} />
 
-                    <Text
-                      style={styles.emailText}
-                      numberOfLines={1}
-                    >
+                    <Text style={styles.emailText} numberOfLines={1}>
                       {email}
                     </Text>
                   </View>
 
-                  <Text style={styles.label}>
-                    Mã OTP
-                  </Text>
+                  <Text style={styles.label}>Mã OTP</Text>
 
-                  <View
-                    style={styles.inputContainer}
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="keypad-outline"
                       size={20}
@@ -610,14 +499,7 @@ export default function ForgotPasswordScreen() {
                       placeholderTextColor="#999"
                       value={otp}
                       onChangeText={(value) => {
-                        setOtp(
-                          value
-                            .replace(/\D/g, "")
-                            .slice(
-                              0,
-                              OTP_LENGTH
-                            )
-                        );
+                        setOtp(value.replace(/\D/g, "").slice(0, OTP_LENGTH));
                       }}
                       keyboardType="number-pad"
                       maxLength={OTP_LENGTH}
@@ -628,25 +510,17 @@ export default function ForgotPasswordScreen() {
                   <TouchableOpacity
                     style={[
                       styles.primaryButton,
-                      verifyingOtp &&
-                        styles.buttonDisabled,
+                      verifyingOtp && styles.buttonDisabled,
                     ]}
                     onPress={handleVerifyOtp}
                     activeOpacity={0.8}
                     disabled={verifyingOtp}
                   >
                     {verifyingOtp ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={COLORS.white}
-                      />
+                      <ActivityIndicator size="small" color={COLORS.white} />
                     ) : (
                       <>
-                        <Text
-                          style={styles.buttonText}
-                        >
-                          Xác nhận OTP
-                        </Text>
+                        <Text style={styles.buttonText}>Xác nhận OTP</Text>
 
                         <Ionicons
                           name="checkmark-circle-outline"
@@ -658,30 +532,17 @@ export default function ForgotPasswordScreen() {
                     )}
                   </TouchableOpacity>
 
-                  <View
-                    style={styles.resendContainer}
-                  >
+                  <View style={styles.resendContainer}>
                     {countdown > 0 ? (
-                      <Text
-                        style={
-                          styles.resendDisabled
-                        }
-                      >
-                        Gửi lại mã sau{" "}
-                        {countdown}s
+                      <Text style={styles.resendDisabled}>
+                        Gửi lại mã sau {countdown}s
                       </Text>
                     ) : (
                       <TouchableOpacity
                         onPress={handleSendOtp}
                         disabled={sendingOtp}
                       >
-                        <Text
-                          style={
-                            styles.resendLink
-                          }
-                        >
-                          Gửi lại mã OTP
-                        </Text>
+                        <Text style={styles.resendLink}>Gửi lại mã OTP</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -694,13 +555,9 @@ export default function ForgotPasswordScreen() {
 
               {otpVerified && (
                 <>
-                  <Text style={styles.label}>
-                    Mật khẩu mới
-                  </Text>
+                  <Text style={styles.label}>Mật khẩu mới</Text>
 
-                  <View
-                    style={styles.inputContainer}
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="lock-closed-outline"
                       size={19}
@@ -712,47 +569,29 @@ export default function ForgotPasswordScreen() {
                       placeholder="Nhập mật khẩu mới"
                       placeholderTextColor="#999"
                       value={newPassword}
-                      onChangeText={
-                        setNewPassword
-                      }
-                      secureTextEntry={
-                        !showPassword
-                      }
+                      onChangeText={setNewPassword}
+                      secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
                       editable={!resettingPassword}
                     />
 
                     <TouchableOpacity
-                      onPress={() =>
-                        setShowPassword(
-                          !showPassword
-                        )
-                      }
+                      onPress={() => setShowPassword(!showPassword)}
                       style={styles.eyeButton}
                       disabled={resettingPassword}
                     >
                       <Ionicons
-                        name={
-                          showPassword
-                            ? "eye-outline"
-                            : "eye-off-outline"
-                        }
+                        name={showPassword ? "eye-outline" : "eye-off-outline"}
                         size={19}
-                        color={
-                          COLORS.textSecondary
-                        }
+                        color={COLORS.textSecondary}
                       />
                     </TouchableOpacity>
                   </View>
 
-                  <Text style={styles.label}>
-                    Nhập lại mật khẩu
-                  </Text>
+                  <Text style={styles.label}>Nhập lại mật khẩu</Text>
 
-                  <View
-                    style={styles.inputContainer}
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="lock-closed-outline"
                       size={19}
@@ -764,12 +603,8 @@ export default function ForgotPasswordScreen() {
                       placeholder="Nhập lại mật khẩu"
                       placeholderTextColor="#999"
                       value={confirmPassword}
-                      onChangeText={
-                        setConfirmPassword
-                      }
-                      secureTextEntry={
-                        !showPassword
-                      }
+                      onChangeText={setConfirmPassword}
+                      secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
                       editable={!resettingPassword}
@@ -783,27 +618,17 @@ export default function ForgotPasswordScreen() {
                   <TouchableOpacity
                     style={[
                       styles.primaryButton,
-                      resettingPassword &&
-                        styles.buttonDisabled,
+                      resettingPassword && styles.buttonDisabled,
                     ]}
-                    onPress={
-                      handleResetPassword
-                    }
+                    onPress={handleResetPassword}
                     activeOpacity={0.8}
                     disabled={resettingPassword}
                   >
                     {resettingPassword ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={COLORS.white}
-                      />
+                      <ActivityIndicator size="small" color={COLORS.white} />
                     ) : (
                       <>
-                        <Text
-                          style={styles.buttonText}
-                        >
-                          Đổi mật khẩu
-                        </Text>
+                        <Text style={styles.buttonText}>Đổi mật khẩu</Text>
 
                         <Ionicons
                           name="checkmark-circle-outline"
@@ -823,15 +648,9 @@ export default function ForgotPasswordScreen() {
 
               <TouchableOpacity
                 style={styles.loginButton}
-                onPress={() =>
-                  router.replace("/login")
-                }
+                onPress={() => router.replace("/login")}
                 activeOpacity={0.7}
-                disabled={
-                  sendingOtp ||
-                  verifyingOtp ||
-                  resettingPassword
-                }
+                disabled={sendingOtp || verifyingOtp || resettingPassword}
               >
                 <Ionicons
                   name="arrow-back"
@@ -839,11 +658,8 @@ export default function ForgotPasswordScreen() {
                   color={COLORS.textSecondary}
                 />
 
-                <Text style={styles.loginText}>
-                  Quay lại đăng nhập
-                </Text>
+                <Text style={styles.loginText}>Quay lại đăng nhập</Text>
               </TouchableOpacity>
-
             </View>
 
             {/* =========================
@@ -851,7 +667,6 @@ export default function ForgotPasswordScreen() {
             ========================= */}
 
             <View style={styles.footerContainer}>
-
               <Ionicons
                 name="school-outline"
                 size={14}
@@ -861,9 +676,7 @@ export default function ForgotPasswordScreen() {
               <Text style={styles.footer}>
                 Dành riêng cho sinh viên Đại học Phan Thiết
               </Text>
-
             </View>
-
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -876,7 +689,6 @@ export default function ForgotPasswordScreen() {
 // ======================================================
 
 const styles = StyleSheet.create({
-
   // =========================
   // CONTAINER
   // =========================
@@ -1042,11 +854,9 @@ const styles = StyleSheet.create({
 
     borderRadius: 20,
 
-    paddingHorizontal:
-      isSmallScreen ? 18 : 21,
+    paddingHorizontal: isSmallScreen ? 18 : 21,
 
-    paddingVertical:
-      isShortScreen ? 18 : 21,
+    paddingVertical: isShortScreen ? 18 : 21,
 
     borderWidth: 1,
     borderColor: "#F0F0F0",
@@ -1102,8 +912,7 @@ const styles = StyleSheet.create({
 
     marginTop: 5,
 
-    marginBottom:
-      isShortScreen ? 15 : 19,
+    marginBottom: isShortScreen ? 15 : 19,
 
     lineHeight: 18,
   },
@@ -1390,4 +1199,4 @@ const styles = StyleSheet.create({
 
     marginLeft: 5,
   },
-}); 
+});
