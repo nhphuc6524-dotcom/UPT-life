@@ -33,6 +33,20 @@ enum UserRole {
   ADMIN
 }
 
+enum ClubCategory {
+  ACADEMIC
+  SPORT
+  ART
+  VOLUNTEER
+  OTHER
+}
+
+enum ClubMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
 model User {
   id        Int    @id @default(autoincrement())
   fullName  String @db.VarChar(100)
@@ -77,7 +91,8 @@ model User {
 
   defaultPostPrivacy Privacy @default(PUBLIC)
 
-  savedPosts SavedPost[]
+  savedPosts      SavedPost[]
+  clubMemberships ClubMember[]
 }
 
 model Post {
@@ -93,6 +108,11 @@ model Post {
   authorId Int
   author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
+  // null = bài viết thường
+  // có giá trị = bài viết thuộc CLB
+  clubId Int?
+  club   Club? @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
   comments Comment[]
   likes    Like[]
   images   PostImage[]
@@ -103,6 +123,7 @@ model Post {
   savedBy SavedPost[]
 
   @@index([authorId])
+  @@index([clubId])
   @@index([createdAt])
 }
 
@@ -189,6 +210,11 @@ model Conversation {
   name      String? @db.VarChar(100)
   isGroup   Boolean @default(false)
   avatarUrl String? @db.VarChar(500)
+
+  // Mỗi CLB có tối đa 1 group chat.
+  // Conversation bình thường thì clubId = null.
+  clubId Int?  @unique
+  club   Club? @relation(fields: [clubId], references: [id], onDelete: Cascade)
 
   members  ConversationMember[]
   messages Message[]
@@ -298,4 +324,48 @@ model EmailOtp {
 model ConfessionCounter {
   id    Int @id
   value Int @default(0)
+}
+
+model Club {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  shortName   String
+  description String
+  about       String?
+  category    ClubCategory
+
+  icon            String?
+  color           String?
+  backgroundColor String?
+
+  foundedYear     Int?
+  meetingSchedule String?
+  contact         String?
+
+  isFeatured Boolean @default(false)
+
+  members      ClubMember[]
+  posts        Post[]
+  conversation Conversation?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([isFeatured])
+}
+
+model ClubMember {
+  id       Int            @id @default(autoincrement())
+  clubId   Int
+  userId   Int
+  role     ClubMemberRole @default(MEMBER)
+  joinedAt DateTime       @default(now())
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([clubId])
+  @@index([userId])
 }

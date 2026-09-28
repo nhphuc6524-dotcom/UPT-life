@@ -1,56 +1,23 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, router } from "expo-router";
-
-import { useMemo, useState } from "react";
-
+import { Stack, router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { COLORS } from "@/constants/colors";
 
-// ============================================================
-// TYPES
-// ============================================================
-
-type ClubCategory = "ACADEMIC" | "SPORT" | "ART" | "VOLUNTEER" | "OTHER";
-
-type Club = {
-  id: number;
-
-  name: string;
-  shortName: string;
-
-  description: string;
-
-  category: ClubCategory;
-
-  members: number;
-
-  featured: boolean;
-
-  joined: boolean;
-
-  icon: keyof typeof Ionicons.glyphMap;
-
-  color: string;
-
-  backgroundColor: string;
-};
+import { Club, ClubCategory, getClubs } from "../services/api";
 
 type CategoryFilter = "ALL" | ClubCategory;
-
-// ============================================================
-// CATEGORIES
-// ============================================================
 
 const CATEGORIES: {
   id: CategoryFilter;
@@ -84,209 +51,6 @@ const CATEGORIES: {
   },
 ];
 
-// ============================================================
-// DEMO DATA
-// Sau này thay bằng API /api/clubs
-// ============================================================
-
-const INITIAL_CLUBS: Club[] = [
-  {
-    id: 1,
-
-    name: "CLB Công nghệ thông tin",
-    shortName: "IT Club",
-
-    description:
-      "Nơi giao lưu, học hỏi và chia sẻ kiến thức về lập trình, công nghệ và các dự án thực tế.",
-
-    category: "ACADEMIC",
-
-    members: 128,
-
-    featured: true,
-
-    joined: false,
-
-    icon: "code-slash-outline",
-
-    color: "#2563EB",
-
-    backgroundColor: "#EFF6FF",
-  },
-
-  {
-    id: 2,
-
-    name: "CLB Tiếng Anh",
-    shortName: "English Club",
-
-    description:
-      "Cùng luyện giao tiếp, phát triển kỹ năng ngoại ngữ và kết nối sinh viên yêu thích tiếng Anh.",
-
-    category: "ACADEMIC",
-
-    members: 96,
-
-    featured: true,
-
-    joined: true,
-
-    icon: "language-outline",
-
-    color: "#7C3AED",
-
-    backgroundColor: "#F5F3FF",
-  },
-
-  {
-    id: 3,
-
-    name: "CLB Bóng đá",
-    shortName: "Football Club",
-
-    description:
-      "Sân chơi dành cho sinh viên yêu bóng đá, rèn luyện thể lực và tham gia các giải đấu sinh viên.",
-
-    category: "SPORT",
-
-    members: 82,
-
-    featured: true,
-
-    joined: false,
-
-    icon: "football-outline",
-
-    color: "#16A34A",
-
-    backgroundColor: "#F0FDF4",
-  },
-
-  {
-    id: 4,
-
-    name: "CLB Văn nghệ",
-    shortName: "Music Club",
-
-    description:
-      "Kết nối những bạn yêu ca hát, nhảy múa, biểu diễn và các hoạt động nghệ thuật trong trường.",
-
-    category: "ART",
-
-    members: 74,
-
-    featured: false,
-
-    joined: false,
-
-    icon: "musical-notes-outline",
-
-    color: "#DB2777",
-
-    backgroundColor: "#FDF2F8",
-  },
-
-  {
-    id: 5,
-
-    name: "CLB Tình nguyện",
-    shortName: "Volunteer Club",
-
-    description:
-      "Cùng nhau thực hiện các hoạt động thiện nguyện, cộng đồng và chiến dịch vì xã hội.",
-
-    category: "VOLUNTEER",
-
-    members: 145,
-
-    featured: true,
-
-    joined: false,
-
-    icon: "heart-outline",
-
-    color: "#EA580C",
-
-    backgroundColor: "#FFF7ED",
-  },
-
-  {
-    id: 6,
-
-    name: "CLB Truyền thông",
-    shortName: "Media Club",
-
-    description:
-      "Dành cho sinh viên yêu thích nhiếp ảnh, quay phim, thiết kế, nội dung và truyền thông.",
-
-    category: "ART",
-
-    members: 61,
-
-    featured: false,
-
-    joined: false,
-
-    icon: "camera-outline",
-
-    color: "#0891B2",
-
-    backgroundColor: "#ECFEFF",
-  },
-
-  {
-    id: 7,
-
-    name: "CLB Cầu lông",
-    shortName: "Badminton Club",
-
-    description:
-      "Giao lưu và luyện tập cầu lông sau giờ học dành cho sinh viên mọi trình độ.",
-
-    category: "SPORT",
-
-    members: 57,
-
-    featured: false,
-
-    joined: false,
-
-    icon: "fitness-outline",
-
-    color: "#059669",
-
-    backgroundColor: "#ECFDF5",
-  },
-
-  {
-    id: 8,
-
-    name: "CLB Khởi nghiệp",
-    shortName: "Startup Club",
-
-    description:
-      "Môi trường trao đổi ý tưởng, kỹ năng xây dựng dự án và phát triển tư duy khởi nghiệp.",
-
-    category: "ACADEMIC",
-
-    members: 68,
-
-    featured: false,
-
-    joined: false,
-
-    icon: "rocket-outline",
-
-    color: "#D97706",
-
-    backgroundColor: "#FFFBEB",
-  },
-];
-
-// ============================================================
-// HELPERS
-// ============================================================
-
 function normalizeText(value: string) {
   return String(value || "")
     .normalize("NFD")
@@ -301,45 +65,67 @@ function getCategoryLabel(category: ClubCategory) {
   switch (category) {
     case "ACADEMIC":
       return "Học thuật";
-
     case "SPORT":
       return "Thể thao";
-
     case "ART":
       return "Nghệ thuật";
-
     case "VOLUNTEER":
       return "Tình nguyện";
-
     default:
       return "Khác";
   }
 }
 
-// ============================================================
-// SCREEN
-// ============================================================
+function getClubIcon(icon?: string | null): keyof typeof Ionicons.glyphMap {
+  if (icon && icon in Ionicons.glyphMap) {
+    return icon as keyof typeof Ionicons.glyphMap;
+  }
+
+  return "people-outline";
+}
 
 export default function ClubsScreen() {
-  const [clubs, setClubs] = useState<Club[]>(INITIAL_CLUBS);
+  const [clubs, setClubs] = useState<Club[]>([]);
+
+  const [loading, setLoading] = useState(true);
+
+  const [refreshing, setRefreshing] = useState(false);
 
   const [searchText, setSearchText] = useState("");
 
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryFilter>("ALL");
 
-  // ==========================================================
-  // FILTER
-  // ==========================================================
+  const loadClubs = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      const data = await getClubs();
+
+      setClubs(data);
+    } catch (error) {
+      console.error("LOAD CLUBS ERROR:", error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadClubs();
+    }, [loadClubs]),
+  );
 
   const filteredClubs = useMemo(() => {
     const keyword = normalizeText(searchText);
 
     return clubs.filter((club) => {
-      const categoryMatch =
-        selectedCategory === "ALL" || club.category === selectedCategory;
-
-      if (!categoryMatch) {
+      if (selectedCategory !== "ALL" && club.category !== selectedCategory) {
         return false;
       }
 
@@ -347,16 +133,14 @@ export default function ClubsScreen() {
         return true;
       }
 
-      const searchable = normalizeText(
+      return normalizeText(
         [
           club.name,
           club.shortName,
           club.description,
           getCategoryLabel(club.category),
         ].join(" "),
-      );
-
-      return searchable.includes(keyword);
+      ).includes(keyword);
     });
   }, [clubs, searchText, selectedCategory]);
 
@@ -370,76 +154,47 @@ export default function ClubsScreen() {
     [clubs],
   );
 
-  // ==========================================================
-  // JOIN / LEAVE
-  // ==========================================================
-
-  const toggleJoinClub = (clubId: number) => {
-    const club = clubs.find((item) => item.id === clubId);
-
-    if (!club) {
-      return;
-    }
-
-    if (club.joined) {
-      Alert.alert("Rời câu lạc bộ", `Bạn có muốn rời ${club.name}?`, [
-        {
-          text: "Hủy",
-          style: "cancel",
-        },
-        {
-          text: "Rời CLB",
-          style: "destructive",
-
-          onPress: () => {
-            setClubs((current) =>
-              current.map((item) =>
-                item.id === clubId
-                  ? {
-                      ...item,
-
-                      joined: false,
-
-                      members: Math.max(0, item.members - 1),
-                    }
-                  : item,
-              ),
-            );
-          },
-        },
-      ]);
-
-      return;
-    }
-
-    setClubs((current) =>
-      current.map((item) =>
-        item.id === clubId
-          ? {
-              ...item,
-
-              joined: true,
-
-              members: item.members + 1,
-            }
-          : item,
-      ),
-    );
-
-    Alert.alert("Tham gia thành công 🎉", `Bạn đã tham gia ${club.name}.`);
-  };
-
-  // ==========================================================
-  // OPEN DETAIL
-  // ==========================================================
+  const totalMembers = useMemo(
+    () => clubs.reduce((total, club) => total + club.members, 0),
+    [clubs],
+  );
 
   const openClub = (clubId: number) => {
     router.push(`/clubs/${clubId}` as any);
   };
 
-  // ==========================================================
-  // RENDER
-  // ==========================================================
+  if (loading) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            headerShown: false,
+          }}
+        />
+
+        <SafeAreaView style={styles.container} edges={["top"]}>
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.headerButton}
+              onPress={() => router.back()}
+            >
+              <Ionicons name="arrow-back" size={23} color={COLORS.text} />
+            </TouchableOpacity>
+
+            <Text style={styles.headerTitle}>CLB sinh viên</Text>
+
+            <View style={styles.headerButton} />
+          </View>
+
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+
+            <Text style={styles.loadingText}>Đang tải câu lạc bộ...</Text>
+          </View>
+        </SafeAreaView>
+      </>
+    );
+  }
 
   return (
     <>
@@ -450,8 +205,6 @@ export default function ClubsScreen() {
       />
 
       <SafeAreaView style={styles.container} edges={["top"]}>
-        {/* HEADER */}
-
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.headerButton}
@@ -469,18 +222,7 @@ export default function ClubsScreen() {
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.headerButton}
-            activeOpacity={0.7}
-            onPress={() => {
-              Alert.alert(
-                "CLB của tôi",
-                joinedCount > 0
-                  ? `Bạn đang tham gia ${joinedCount} câu lạc bộ.`
-                  : "Bạn chưa tham gia câu lạc bộ nào.",
-              );
-            }}
-          >
+          <View style={styles.headerButton}>
             <View style={styles.myClubIcon}>
               <Ionicons
                 name="people-outline"
@@ -494,16 +236,20 @@ export default function ClubsScreen() {
                 </View>
               )}
             </View>
-          </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadClubs(true)}
+            />
+          }
           contentContainerStyle={styles.content}
         >
-          {/* HERO */}
-
           <View style={styles.hero}>
             <View style={styles.heroIcon}>
               <Ionicons
@@ -517,74 +263,31 @@ export default function ClubsScreen() {
               <Text style={styles.heroTitle}>Khám phá cộng đồng UPT</Text>
 
               <Text style={styles.heroDescription}>
-                Tìm một câu lạc bộ phù hợp với sở thích và kết nối với nhiều
-                sinh viên hơn.
+                Tham gia câu lạc bộ, trao đổi trong nhóm chat và theo dõi bài
+                đăng của CLB.
               </Text>
             </View>
           </View>
-
-          {/* STATS */}
 
           <View style={styles.statsRow}>
-            <View style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  {
-                    backgroundColor: "#EFF6FF",
-                  },
-                ]}
-              >
-                <Ionicons name="albums-outline" size={19} color="#2563EB" />
-              </View>
+            <StatCard
+              icon="albums-outline"
+              value={String(clubs.length)}
+              label="Câu lạc bộ"
+            />
 
-              <Text style={styles.statValue}>{clubs.length}</Text>
+            <StatCard
+              icon="people-outline"
+              value={String(totalMembers)}
+              label="Thành viên"
+            />
 
-              <Text style={styles.statLabel}>Câu lạc bộ</Text>
-            </View>
-
-            <View style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  {
-                    backgroundColor: "#ECFDF5",
-                  },
-                ]}
-              >
-                <Ionicons name="people-outline" size={19} color="#059669" />
-              </View>
-
-              <Text style={styles.statValue}>
-                {clubs.reduce((total, club) => total + club.members, 0)}
-              </Text>
-
-              <Text style={styles.statLabel}>Thành viên</Text>
-            </View>
-
-            <View style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  {
-                    backgroundColor: "#F5F3FF",
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={19}
-                  color="#7C3AED"
-                />
-              </View>
-
-              <Text style={styles.statValue}>{joinedCount}</Text>
-
-              <Text style={styles.statLabel}>Đã tham gia</Text>
-            </View>
+            <StatCard
+              icon="checkmark-circle-outline"
+              value={String(joinedCount)}
+              label="Đã tham gia"
+            />
           </View>
-
-          {/* SEARCH */}
 
           <View style={styles.searchBox}>
             <Ionicons name="search-outline" size={20} color="#94A3B8" />
@@ -596,22 +299,16 @@ export default function ClubsScreen() {
               placeholder="Tìm câu lạc bộ..."
               placeholderTextColor="#94A3B8"
               autoCorrect={false}
-              returnKeyType="search"
             />
 
             {!!searchText && (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => setSearchText("")}
-              >
+              <TouchableOpacity onPress={() => setSearchText("")}>
                 <Ionicons name="close-circle" size={20} color="#94A3B8" />
               </TouchableOpacity>
             )}
           </View>
 
-          {/* CATEGORY */}
-
-          <Text style={styles.sectionTitle}>Danh mục</Text>
+          <Text style={styles.sectionLabel}>Danh mục</Text>
 
           <ScrollView
             horizontal
@@ -626,7 +323,6 @@ export default function ClubsScreen() {
                   key={category.id}
                   style={[
                     styles.categoryChip,
-
                     active && styles.categoryChipActive,
                   ]}
                   activeOpacity={0.8}
@@ -641,7 +337,6 @@ export default function ClubsScreen() {
                   <Text
                     style={[
                       styles.categoryText,
-
                       active && styles.categoryTextActive,
                     ]}
                   >
@@ -652,94 +347,94 @@ export default function ClubsScreen() {
             })}
           </ScrollView>
 
-          {/* FEATURED */}
+          {selectedCategory === "ALL" &&
+            !searchText &&
+            featuredClubs.length > 0 && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <View>
+                    <Text style={styles.sectionTitle}>CLB nổi bật</Text>
 
-          {selectedCategory === "ALL" && !searchText && (
-            <>
-              <View style={styles.sectionHeader}>
-                <View>
-                  <Text style={styles.sectionTitleLarge}>CLB nổi bật</Text>
+                    <Text style={styles.sectionSubtitle}>
+                      Các CLB được đề xuất
+                    </Text>
+                  </View>
 
-                  <Text style={styles.sectionSubtitle}>
-                    Được nhiều sinh viên quan tâm
-                  </Text>
+                  <Ionicons name="sparkles-outline" size={21} color="#F59E0B" />
                 </View>
 
-                <Ionicons name="sparkles-outline" size={21} color="#F59E0B" />
-              </View>
-
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.featuredList}
-              >
-                {featuredClubs.map((club) => (
-                  <TouchableOpacity
-                    key={club.id}
-                    style={styles.featuredCard}
-                    activeOpacity={0.9}
-                    onPress={() => openClub(club.id)}
-                  >
-                    <View
-                      style={[
-                        styles.featuredBanner,
-
-                        {
-                          backgroundColor: club.backgroundColor,
-                        },
-                      ]}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.featuredList}
+                >
+                  {featuredClubs.map((club) => (
+                    <TouchableOpacity
+                      key={club.id}
+                      style={styles.featuredCard}
+                      activeOpacity={0.9}
+                      onPress={() => openClub(club.id)}
                     >
                       <View
                         style={[
-                          styles.featuredIcon,
-
+                          styles.featuredBanner,
                           {
-                            backgroundColor: club.color,
+                            backgroundColor: club.backgroundColor || "#EFF6FF",
                           },
                         ]}
                       >
-                        <Ionicons name={club.icon} size={28} color="#FFFFFF" />
+                        <View
+                          style={[
+                            styles.featuredIcon,
+                            {
+                              backgroundColor: club.color || COLORS.primary,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={getClubIcon(club.icon)}
+                            size={28}
+                            color="#FFFFFF"
+                          />
+                        </View>
+
+                        <View style={styles.featuredBadge}>
+                          <Ionicons name="star" size={11} color="#D97706" />
+
+                          <Text style={styles.featuredBadgeText}>Nổi bật</Text>
+                        </View>
                       </View>
 
-                      <View style={styles.featuredBadge}>
-                        <Ionicons name="star" size={11} color="#D97706" />
-
-                        <Text style={styles.featuredBadgeText}>Nổi bật</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.featuredContent}>
-                      <Text style={styles.featuredName} numberOfLines={1}>
-                        {club.name}
-                      </Text>
-
-                      <Text style={styles.featuredCategory}>
-                        {getCategoryLabel(club.category)}
-                      </Text>
-
-                      <View style={styles.memberRow}>
-                        <Ionicons
-                          name="people-outline"
-                          size={14}
-                          color="#64748B"
-                        />
-
-                        <Text style={styles.memberText}>
-                          {club.members} thành viên
+                      <View style={styles.featuredContent}>
+                        <Text style={styles.featuredName} numberOfLines={1}>
+                          {club.name}
                         </Text>
+
+                        <Text style={styles.featuredCategory}>
+                          {getCategoryLabel(club.category)}
+                        </Text>
+
+                        <View style={styles.memberRow}>
+                          <Ionicons
+                            name="people-outline"
+                            size={14}
+                            color="#64748B"
+                          />
+
+                          <Text style={styles.memberText}>
+                            {club.members} thành viên
+                          </Text>
+                        </View>
                       </View>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </>
-          )}
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </>
+            )}
 
-          {/* ALL CLUBS */}
-
-          <View style={styles.listHeader}>
+          <View style={styles.sectionHeader}>
             <View>
-              <Text style={styles.sectionTitleLarge}>
+              <Text style={styles.sectionTitle}>
                 {selectedCategory === "ALL"
                   ? "Tất cả câu lạc bộ"
                   : CATEGORIES.find((item) => item.id === selectedCategory)
@@ -754,14 +449,12 @@ export default function ClubsScreen() {
 
           {filteredClubs.length === 0 ? (
             <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}>
-                <Ionicons name="search-outline" size={30} color="#94A3B8" />
-              </View>
+              <Ionicons name="search-outline" size={32} color="#94A3B8" />
 
               <Text style={styles.emptyTitle}>Không tìm thấy CLB</Text>
 
               <Text style={styles.emptyText}>
-                Thử thay đổi từ khóa hoặc danh mục tìm kiếm.
+                Thử thay đổi từ khóa hoặc danh mục.
               </Text>
             </View>
           ) : (
@@ -775,13 +468,16 @@ export default function ClubsScreen() {
                 <View
                   style={[
                     styles.clubIcon,
-
                     {
-                      backgroundColor: club.backgroundColor,
+                      backgroundColor: club.backgroundColor || "#EFF6FF",
                     },
                   ]}
                 >
-                  <Ionicons name={club.icon} size={27} color={club.color} />
+                  <Ionicons
+                    name={getClubIcon(club.icon)}
+                    size={27}
+                    color={club.color || COLORS.primary}
+                  />
                 </View>
 
                 <View style={styles.clubInfo}>
@@ -790,226 +486,190 @@ export default function ClubsScreen() {
                       {club.name}
                     </Text>
 
-                    {club.featured && (
-                      <Ionicons name="star" size={13} color="#F59E0B" />
+                    {club.joined && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={16}
+                        color="#16A34A"
+                      />
                     )}
                   </View>
 
                   <View style={styles.clubMetaRow}>
-                    <View style={styles.categoryBadgeSmall}>
-                      <Text style={styles.categoryBadgeSmallText}>
-                        {getCategoryLabel(club.category)}
-                      </Text>
-                    </View>
+                    <Text style={styles.categorySmall}>
+                      {getCategoryLabel(club.category)}
+                    </Text>
 
                     <View style={styles.dot} />
 
                     <Ionicons name="people-outline" size={13} color="#64748B" />
 
                     <Text style={styles.clubMemberText}>{club.members}</Text>
+
+                    <View style={styles.dot} />
+
+                    <Ionicons
+                      name="newspaper-outline"
+                      size={13}
+                      color="#64748B"
+                    />
+
+                    <Text style={styles.clubMemberText}>{club.posts}</Text>
                   </View>
 
                   <Text style={styles.clubDescription} numberOfLines={2}>
                     {club.description}
                   </Text>
 
-                  <View style={styles.clubActions}>
-                    <TouchableOpacity
-                      style={[
-                        styles.joinButton,
+                  <View style={styles.clubFooter}>
+                    {club.joined ? (
+                      <View style={styles.joinedPill}>
+                        <Ionicons name="checkmark" size={14} color="#15803D" />
 
-                        club.joined && styles.joinedButton,
-                      ]}
-                      activeOpacity={0.8}
-                      onPress={(event) => {
-                        event.stopPropagation();
+                        <Text style={styles.joinedPillText}>Đã tham gia</Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.openText}>Xem CLB</Text>
+                    )}
 
-                        toggleJoinClub(club.id);
-                      }}
-                    >
-                      <Ionicons
-                        name={
-                          club.joined
-                            ? "checkmark-circle"
-                            : "add-circle-outline"
-                        }
-                        size={16}
-                        color={club.joined ? "#16A34A" : "#FFFFFF"}
-                      />
-
-                      <Text
-                        style={[
-                          styles.joinButtonText,
-
-                          club.joined && styles.joinedButtonText,
-                        ]}
-                      >
-                        {club.joined ? "Đã tham gia" : "Tham gia"}
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.detailButton}
-                      activeOpacity={0.8}
-                      onPress={(event) => {
-                        event.stopPropagation();
-
-                        openClub(club.id);
-                      }}
-                    >
-                      <Text style={styles.detailButtonText}>Xem CLB</Text>
-
-                      <Ionicons
-                        name="chevron-forward"
-                        size={15}
-                        color={COLORS.primary}
-                      />
-                    </TouchableOpacity>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={17}
+                      color="#94A3B8"
+                    />
                   </View>
                 </View>
               </TouchableOpacity>
             ))
           )}
-
-          {/* FOOTER */}
-
-          <View style={styles.footer}>
-            <Ionicons name="school-outline" size={17} color={COLORS.primary} />
-
-            <Text style={styles.footerText}>Cộng đồng sinh viên UPT Life</Text>
-          </View>
         </ScrollView>
       </SafeAreaView>
     </>
   );
 }
 
-// ============================================================
-// STYLES
-// ============================================================
+function StatCard({
+  icon,
+  value,
+  label,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  value: string;
+  label: string;
+}) {
+  return (
+    <View style={styles.statCard}>
+      <Ionicons name={icon} size={20} color={COLORS.primary} />
+
+      <Text style={styles.statValue}>{value}</Text>
+
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-
     backgroundColor: COLORS.background,
   },
 
   header: {
     height: 62,
-
     paddingHorizontal: 12,
-
     flexDirection: "row",
     alignItems: "center",
-
     borderBottomWidth: StyleSheet.hairlineWidth,
-
     borderBottomColor: COLORS.border,
-
     backgroundColor: "#FFFFFF",
   },
 
   headerButton: {
     width: 44,
     height: 44,
-
     alignItems: "center",
     justifyContent: "center",
   },
 
   headerCenter: {
     flex: 1,
-
     alignItems: "center",
   },
 
   headerTitle: {
     fontSize: 17,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   headerSubtitle: {
     marginTop: 2,
-
     fontSize: 9,
-
     color: COLORS.textSecondary,
   },
 
   myClubIcon: {
     width: 38,
     height: 38,
-
     borderRadius: 12,
-
     alignItems: "center",
     justifyContent: "center",
-
     backgroundColor: "#EFF6FF",
   },
 
   badge: {
     position: "absolute",
-
-    top: -3,
-    right: -3,
-
-    minWidth: 16,
-    height: 16,
-
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
     paddingHorizontal: 4,
-
-    borderRadius: 8,
-
+    borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-
     backgroundColor: "#EF4444",
-
     borderWidth: 2,
     borderColor: "#FFFFFF",
   },
 
   badgeText: {
     fontSize: 8,
-
     fontWeight: "900",
-
     color: "#FFFFFF",
+  },
+
+  loadingBox: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  loadingText: {
+    marginTop: 12,
+    fontSize: 11,
+    color: COLORS.textSecondary,
   },
 
   content: {
     padding: 15,
-
     paddingBottom: 45,
   },
 
   hero: {
     padding: 16,
-
     borderRadius: 20,
-
     flexDirection: "row",
     alignItems: "center",
-
     backgroundColor: COLORS.primary,
   },
 
   heroIcon: {
     width: 62,
     height: 62,
-
     marginRight: 14,
-
     borderRadius: 20,
-
     alignItems: "center",
     justifyContent: "center",
-
     backgroundColor: "rgba(255,255,255,0.16)",
   },
 
@@ -1019,146 +679,99 @@ const styles = StyleSheet.create({
 
   heroTitle: {
     fontSize: 16,
-
     fontWeight: "900",
-
     color: "#FFFFFF",
   },
 
   heroDescription: {
     marginTop: 5,
-
     fontSize: 10,
     lineHeight: 15,
-
-    color: "rgba(255,255,255,0.85)",
+    color: "rgba(255,255,255,0.86)",
   },
 
   statsRow: {
     marginTop: 12,
-
     flexDirection: "row",
-
     gap: 8,
   },
 
   statCard: {
     flex: 1,
-
-    paddingVertical: 12,
-
+    minHeight: 88,
     borderRadius: 15,
-
-    alignItems: "center",
-
     borderWidth: 1,
     borderColor: COLORS.border,
-
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
 
-  statIcon: {
-    width: 34,
-    height: 34,
-
-    marginBottom: 6,
-
-    borderRadius: 11,
-
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
   statValue: {
+    marginTop: 4,
     fontSize: 15,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   statLabel: {
     marginTop: 2,
-
     fontSize: 8,
-
     color: COLORS.textSecondary,
   },
 
   searchBox: {
     height: 50,
-
     marginTop: 15,
-
     paddingHorizontal: 13,
-
     borderRadius: 15,
-
     borderWidth: 1,
     borderColor: COLORS.border,
-
     flexDirection: "row",
     alignItems: "center",
-
     backgroundColor: "#FFFFFF",
   },
 
   searchInput: {
     flex: 1,
-
     marginHorizontal: 9,
-
     fontSize: 12,
-
     color: COLORS.text,
   },
 
-  sectionTitle: {
+  sectionLabel: {
     marginTop: 19,
     marginBottom: 9,
-
     fontSize: 12,
-
     fontWeight: "800",
-
     color: COLORS.textSecondary,
   },
 
   categoryList: {
     gap: 8,
-
     paddingRight: 10,
   },
 
   categoryChip: {
     minHeight: 38,
-
     paddingHorizontal: 12,
-
     borderRadius: 19,
-
     borderWidth: 1,
     borderColor: COLORS.border,
-
     flexDirection: "row",
     alignItems: "center",
-
     backgroundColor: "#FFFFFF",
   },
 
   categoryChipActive: {
     borderColor: COLORS.primary,
-
     backgroundColor: COLORS.primary,
   },
 
   categoryText: {
     marginLeft: 5,
-
     fontSize: 10,
-
     fontWeight: "700",
-
     color: COLORS.textSecondary,
   },
 
@@ -1169,65 +782,49 @@ const styles = StyleSheet.create({
   sectionHeader: {
     marginTop: 22,
     marginBottom: 10,
-
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
 
-  sectionTitleLarge: {
+  sectionTitle: {
     fontSize: 15,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   sectionSubtitle: {
     marginTop: 2,
-
     fontSize: 9,
-
     color: COLORS.textSecondary,
   },
 
   featuredList: {
     gap: 10,
-
     paddingRight: 10,
   },
 
   featuredCard: {
     width: 210,
-
     borderRadius: 18,
-
     overflow: "hidden",
-
     borderWidth: 1,
     borderColor: COLORS.border,
-
     backgroundColor: "#FFFFFF",
   },
 
   featuredBanner: {
     height: 95,
-
     padding: 12,
-
     flexDirection: "row",
-
     alignItems: "flex-start",
-
     justifyContent: "space-between",
   },
 
   featuredIcon: {
     width: 52,
     height: 52,
-
     borderRadius: 16,
-
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1235,22 +832,16 @@ const styles = StyleSheet.create({
   featuredBadge: {
     paddingHorizontal: 7,
     paddingVertical: 4,
-
     borderRadius: 10,
-
     flexDirection: "row",
     alignItems: "center",
-
     backgroundColor: "#FFFFFF",
   },
 
   featuredBadgeText: {
     marginLeft: 3,
-
     fontSize: 8,
-
     fontWeight: "800",
-
     color: "#92400E",
   },
 
@@ -1260,65 +851,44 @@ const styles = StyleSheet.create({
 
   featuredName: {
     fontSize: 13,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   featuredCategory: {
     marginTop: 3,
-
     fontSize: 9,
-
     color: COLORS.textSecondary,
   },
 
   memberRow: {
     marginTop: 9,
-
     flexDirection: "row",
     alignItems: "center",
   },
 
   memberText: {
     marginLeft: 5,
-
     fontSize: 9,
-
     color: "#64748B",
-  },
-
-  listHeader: {
-    marginTop: 24,
-    marginBottom: 10,
   },
 
   clubCard: {
     marginBottom: 10,
-
     padding: 12,
-
     borderRadius: 18,
-
     borderWidth: 1,
     borderColor: COLORS.border,
-
     flexDirection: "row",
-
     alignItems: "flex-start",
-
     backgroundColor: "#FFFFFF",
   },
 
   clubIcon: {
     width: 56,
     height: 56,
-
     marginRight: 12,
-
     borderRadius: 17,
-
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1330,200 +900,93 @@ const styles = StyleSheet.create({
   clubTitleRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 6,
   },
 
   clubName: {
     flex: 1,
-
-    marginRight: 5,
-
     fontSize: 13,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   clubMetaRow: {
     marginTop: 5,
-
     flexDirection: "row",
     alignItems: "center",
   },
 
-  categoryBadgeSmall: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-
-    borderRadius: 8,
-
-    backgroundColor: "#F1F5F9",
-  },
-
-  categoryBadgeSmallText: {
+  categorySmall: {
     fontSize: 8,
-
     fontWeight: "700",
-
     color: "#475569",
   },
 
   dot: {
     width: 3,
     height: 3,
-
     marginHorizontal: 6,
-
     borderRadius: 2,
-
     backgroundColor: "#CBD5E1",
   },
 
   clubMemberText: {
     marginLeft: 3,
-
     fontSize: 9,
-
     color: "#64748B",
   },
 
   clubDescription: {
     marginTop: 7,
-
     fontSize: 9,
     lineHeight: 14,
-
     color: COLORS.textSecondary,
   },
 
-  clubActions: {
+  clubFooter: {
     marginTop: 10,
-
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
   },
 
-  joinButton: {
-    minHeight: 34,
-
-    paddingHorizontal: 11,
-
-    borderRadius: 11,
-
+  joinedPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-
-    backgroundColor: COLORS.primary,
-  },
-
-  joinButtonText: {
-    marginLeft: 5,
-
-    fontSize: 9,
-
-    fontWeight: "800",
-
-    color: "#FFFFFF",
-  },
-
-  joinedButton: {
-    borderWidth: 1,
-
-    borderColor: "#BBF7D0",
-
     backgroundColor: "#F0FDF4",
   },
 
-  joinedButtonText: {
+  joinedPillText: {
+    marginLeft: 4,
+    fontSize: 9,
+    fontWeight: "800",
     color: "#15803D",
   },
 
-  detailButton: {
-    marginLeft: 8,
-
-    minHeight: 34,
-
-    paddingHorizontal: 10,
-
-    borderRadius: 11,
-
-    flexDirection: "row",
-    alignItems: "center",
-
-    backgroundColor: "#F8FAFC",
-  },
-
-  detailButtonText: {
+  openText: {
     fontSize: 9,
-
     fontWeight: "800",
-
     color: COLORS.primary,
   },
 
   emptyState: {
-    paddingVertical: 45,
-
+    paddingVertical: 50,
     alignItems: "center",
-  },
-
-  emptyIcon: {
-    width: 64,
-    height: 64,
-
-    marginBottom: 12,
-
-    borderRadius: 22,
-
-    alignItems: "center",
-    justifyContent: "center",
-
-    backgroundColor: "#F1F5F9",
   },
 
   emptyTitle: {
+    marginTop: 10,
     fontSize: 14,
-
-    fontWeight: "800",
-
+    fontWeight: "900",
     color: COLORS.text,
   },
 
   emptyText: {
-    maxWidth: 240,
-
-    marginTop: 5,
-
-    textAlign: "center",
-
+    marginTop: 4,
     fontSize: 10,
-    lineHeight: 15,
-
     color: COLORS.textSecondary,
-  },
-
-  footer: {
-    marginTop: 15,
-
-    padding: 12,
-
-    borderRadius: 14,
-
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-
-    backgroundColor: "#EFF6FF",
-  },
-
-  footerText: {
-    marginLeft: 6,
-
-    fontSize: 9,
-
-    fontWeight: "700",
-
-    color: COLORS.primary,
   },
 });

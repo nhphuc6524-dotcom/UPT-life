@@ -1,617 +1,114 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, router, useLocalSearchParams } from "expo-router";
-
-import { useMemo, useState } from "react";
-
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Stack,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+} from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { COLORS } from "@/constants/colors";
 
-// ============================================================
-// TYPES
-// ============================================================
-
-type ClubCategory = "ACADEMIC" | "SPORT" | "ART" | "VOLUNTEER" | "OTHER";
-
-type ClubMember = {
-  id: number;
-  name: string;
-  role: string;
-  initials: string;
-};
-
-type ClubEvent = {
-  id: number;
-  title: string;
-  date: string;
-  time: string;
-  location: string;
-};
-
-type ClubPost = {
-  id: number;
-  content: string;
-  time: string;
-  likes: number;
-  comments: number;
-};
-
-type ClubDetail = {
-  id: number;
-
-  name: string;
-  shortName: string;
-
-  description: string;
-  about: string;
-
-  category: ClubCategory;
-
-  members: number;
-
-  joined: boolean;
-
-  icon: keyof typeof Ionicons.glyphMap;
-
-  color: string;
-
-  backgroundColor: string;
-
-  foundedYear: number;
-
-  meetingSchedule: string;
-
-  contact: string;
-
-  membersPreview: ClubMember[];
-
-  events: ClubEvent[];
-
-  posts: ClubPost[];
-};
-
-type TabType = "ABOUT" | "POSTS" | "EVENTS" | "MEMBERS";
-
-// ============================================================
-// MOCK DATA
-// Sau này thay bằng GET /api/clubs/:id
-// ============================================================
-
-const CLUBS: ClubDetail[] = [
-  {
-    id: 1,
-
-    name: "CLB Công nghệ thông tin",
-    shortName: "IT Club",
-
-    description:
-      "Nơi giao lưu, học hỏi và chia sẻ kiến thức về lập trình, công nghệ và các dự án thực tế.",
-
-    about:
-      "CLB Công nghệ thông tin là cộng đồng dành cho sinh viên yêu thích lập trình, công nghệ, trí tuệ nhân tạo, thiết kế phần mềm và các sản phẩm số. CLB thường xuyên tổ chức workshop, chia sẻ kiến thức, hoạt động nhóm và các dự án thực tế.",
-
-    category: "ACADEMIC",
-
-    members: 128,
-
-    joined: false,
-
-    icon: "code-slash-outline",
-
-    color: "#2563EB",
-
-    backgroundColor: "#EFF6FF",
-
-    foundedYear: 2022,
-
-    meetingSchedule: "Thứ 5 hàng tuần • 17:30",
-
-    contact: "itclub@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Nguyễn Minh Anh",
-        role: "Chủ nhiệm",
-        initials: "MA",
-      },
-      {
-        id: 2,
-        name: "Trần Quốc Huy",
-        role: "Phó chủ nhiệm",
-        initials: "QH",
-      },
-      {
-        id: 3,
-        name: "Lê Hoàng Nam",
-        role: "Thành viên",
-        initials: "HN",
-      },
-      {
-        id: 4,
-        name: "Phạm Gia Bảo",
-        role: "Thành viên",
-        initials: "GB",
-      },
-    ],
-
-    events: [
-      {
-        id: 1,
-        title: "Workshop React Native cơ bản",
-        date: "05/10/2026",
-        time: "14:00",
-        location: "PM1",
-      },
-      {
-        id: 2,
-        title: "Mini Hackathon UPT 2026",
-        date: "18/10/2026",
-        time: "08:00",
-        location: "Hội trường",
-      },
-    ],
-
-    posts: [
-      {
-        id: 1,
-        content:
-          "CLB đang tuyển thành viên cho nhóm phát triển ứng dụng mobile. Các bạn quan tâm có thể đăng ký tham gia nhé!",
-        time: "2 giờ trước",
-        likes: 24,
-        comments: 8,
-      },
-      {
-        id: 2,
-        content:
-          "Tài liệu buổi chia sẻ React Native tuần trước đã được cập nhật cho các thành viên.",
-        time: "1 ngày trước",
-        likes: 17,
-        comments: 4,
-      },
-    ],
-  },
-
-  {
-    id: 2,
-
-    name: "CLB Tiếng Anh",
-    shortName: "English Club",
-
-    description:
-      "Cùng luyện giao tiếp, phát triển kỹ năng ngoại ngữ và kết nối sinh viên yêu thích tiếng Anh.",
-
-    about:
-      "English Club tạo môi trường giao tiếp tiếng Anh thân thiện thông qua trò chơi, thuyết trình, thảo luận nhóm và các buổi giao lưu theo chủ đề.",
-
-    category: "ACADEMIC",
-
-    members: 96,
-
-    joined: true,
-
-    icon: "language-outline",
-
-    color: "#7C3AED",
-
-    backgroundColor: "#F5F3FF",
-
-    foundedYear: 2021,
-
-    meetingSchedule: "Thứ 4 hàng tuần • 17:00",
-
-    contact: "englishclub@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Nguyễn Thảo Vy",
-        role: "Chủ nhiệm",
-        initials: "TV",
-      },
-      {
-        id: 2,
-        name: "Trần Minh Khang",
-        role: "Phó chủ nhiệm",
-        initials: "MK",
-      },
-      {
-        id: 3,
-        name: "Lê Ngọc Anh",
-        role: "Thành viên",
-        initials: "NA",
-      },
-    ],
-
-    events: [
-      {
-        id: 1,
-        title: "English Speaking Day",
-        date: "07/10/2026",
-        time: "17:00",
-        location: "P.201",
-      },
-    ],
-
-    posts: [
-      {
-        id: 1,
-        content:
-          "Chủ đề tuần này: Travel & Culture. Chuẩn bị một câu chuyện ngắn bằng tiếng Anh nhé!",
-        time: "5 giờ trước",
-        likes: 19,
-        comments: 7,
-      },
-    ],
-  },
-
-  {
-    id: 3,
-
-    name: "CLB Bóng đá",
-    shortName: "Football Club",
-
-    description:
-      "Sân chơi dành cho sinh viên yêu bóng đá, rèn luyện thể lực và tham gia các giải đấu sinh viên.",
-
-    about:
-      "CLB Bóng đá UPT tổ chức các buổi luyện tập định kỳ, giao lưu giữa các khoa và tham gia các giải bóng đá sinh viên.",
-
-    category: "SPORT",
-
-    members: 82,
-
-    joined: false,
-
-    icon: "football-outline",
-
-    color: "#16A34A",
-
-    backgroundColor: "#F0FDF4",
-
-    foundedYear: 2020,
-
-    meetingSchedule: "Thứ 3 & Thứ 6 • 17:30",
-
-    contact: "football@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Nguyễn Thành Công",
-        role: "Đội trưởng",
-        initials: "TC",
-      },
-      {
-        id: 2,
-        name: "Phạm Quốc Việt",
-        role: "Thành viên",
-        initials: "QV",
-      },
-    ],
-
-    events: [
-      {
-        id: 1,
-        title: "Giao hữu Khoa CNTT - Khoa Kinh tế",
-        date: "10/10/2026",
-        time: "17:30",
-        location: "Sân bóng UPT",
-      },
-    ],
-
-    posts: [
-      {
-        id: 1,
-        content:
-          "Chiều thứ 6 tuần này CLB tập luyện bình thường. Mọi người có mặt trước 17:20.",
-        time: "3 giờ trước",
-        likes: 31,
-        comments: 12,
-      },
-    ],
-  },
-
-  {
-    id: 4,
-
-    name: "CLB Văn nghệ",
-    shortName: "Music Club",
-
-    description:
-      "Kết nối những bạn yêu ca hát, nhảy múa, biểu diễn và các hoạt động nghệ thuật trong trường.",
-
-    about:
-      "CLB Văn nghệ là nơi các sinh viên có năng khiếu hoặc đam mê âm nhạc, ca hát, nhảy múa và biểu diễn sân khấu cùng nhau luyện tập và phát triển.",
-
-    category: "ART",
-
-    members: 74,
-
-    joined: false,
-
-    icon: "musical-notes-outline",
-
-    color: "#DB2777",
-
-    backgroundColor: "#FDF2F8",
-
-    foundedYear: 2021,
-
-    meetingSchedule: "Thứ 6 hàng tuần • 17:30",
-
-    contact: "musicclub@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Lê Khánh Linh",
-        role: "Chủ nhiệm",
-        initials: "KL",
-      },
-      {
-        id: 2,
-        name: "Nguyễn Hoàng Anh",
-        role: "Thành viên",
-        initials: "HA",
-      },
-    ],
-
-    events: [
-      {
-        id: 1,
-        title: "Casting văn nghệ sinh viên",
-        date: "12/10/2026",
-        time: "17:00",
-        location: "Hội trường",
-      },
-    ],
-
-    posts: [
-      {
-        id: 1,
-        content: "CLB mở đăng ký casting cho chương trình văn nghệ sắp tới.",
-        time: "1 ngày trước",
-        likes: 42,
-        comments: 15,
-      },
-    ],
-  },
-
-  {
-    id: 5,
-
-    name: "CLB Tình nguyện",
-    shortName: "Volunteer Club",
-
-    description:
-      "Cùng nhau thực hiện các hoạt động thiện nguyện, cộng đồng và chiến dịch vì xã hội.",
-
-    about:
-      "CLB Tình nguyện tập hợp sinh viên mong muốn đóng góp cho cộng đồng thông qua các chiến dịch môi trường, thiện nguyện và hỗ trợ xã hội.",
-
-    category: "VOLUNTEER",
-
-    members: 145,
-
-    joined: false,
-
-    icon: "heart-outline",
-
-    color: "#EA580C",
-
-    backgroundColor: "#FFF7ED",
-
-    foundedYear: 2019,
-
-    meetingSchedule: "Lịch hoạt động theo chương trình",
-
-    contact: "volunteer@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Trần Ngọc Mai",
-        role: "Chủ nhiệm",
-        initials: "NM",
-      },
-      {
-        id: 2,
-        name: "Nguyễn Đức Huy",
-        role: "Thành viên",
-        initials: "ĐH",
-      },
-    ],
-
-    events: [
-      {
-        id: 1,
-        title: "Ngày Chủ nhật xanh",
-        date: "11/10/2026",
-        time: "07:00",
-        location: "Sân trường UPT",
-      },
-    ],
-
-    posts: [
-      {
-        id: 1,
-        content: "Mở đăng ký tham gia hoạt động Ngày Chủ nhật xanh tháng 10.",
-        time: "4 giờ trước",
-        likes: 55,
-        comments: 21,
-      },
-    ],
-  },
-
-  {
-    id: 6,
-
-    name: "CLB Truyền thông",
-    shortName: "Media Club",
-
-    description:
-      "Dành cho sinh viên yêu thích nhiếp ảnh, quay phim, thiết kế, nội dung và truyền thông.",
-
-    about:
-      "Media Club là nơi sinh viên thực hành nhiếp ảnh, quay dựng video, thiết kế và sáng tạo nội dung truyền thông cho các hoạt động sinh viên.",
-
-    category: "ART",
-
-    members: 61,
-
-    joined: false,
-
-    icon: "camera-outline",
-
-    color: "#0891B2",
-
-    backgroundColor: "#ECFEFF",
-
-    foundedYear: 2023,
-
-    meetingSchedule: "Thứ 5 hàng tuần • 17:00",
-
-    contact: "media@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Võ Minh Quân",
-        role: "Chủ nhiệm",
-        initials: "MQ",
-      },
-    ],
-
-    events: [],
-
-    posts: [],
-  },
-
-  {
-    id: 7,
-
-    name: "CLB Cầu lông",
-    shortName: "Badminton Club",
-
-    description:
-      "Giao lưu và luyện tập cầu lông sau giờ học dành cho sinh viên mọi trình độ.",
-
-    about:
-      "CLB Cầu lông tạo sân chơi thể thao lành mạnh, thường xuyên tổ chức các buổi giao lưu và giải đấu nội bộ.",
-
-    category: "SPORT",
-
-    members: 57,
-
-    joined: false,
-
-    icon: "fitness-outline",
-
-    color: "#059669",
-
-    backgroundColor: "#ECFDF5",
-
-    foundedYear: 2022,
-
-    meetingSchedule: "Thứ 4 & Thứ 7 • 17:30",
-
-    contact: "badminton@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Phan Anh Tuấn",
-        role: "Chủ nhiệm",
-        initials: "AT",
-      },
-    ],
-
-    events: [],
-
-    posts: [],
-  },
-
-  {
-    id: 8,
-
-    name: "CLB Khởi nghiệp",
-    shortName: "Startup Club",
-
-    description:
-      "Môi trường trao đổi ý tưởng, kỹ năng xây dựng dự án và phát triển tư duy khởi nghiệp.",
-
-    about:
-      "Startup Club kết nối những sinh viên quan tâm đến kinh doanh, đổi mới sáng tạo và phát triển sản phẩm.",
-
-    category: "ACADEMIC",
-
-    members: 68,
-
-    joined: false,
-
-    icon: "rocket-outline",
-
-    color: "#D97706",
-
-    backgroundColor: "#FFFBEB",
-
-    foundedYear: 2023,
-
-    meetingSchedule: "Thứ 7 hàng tuần • 14:00",
-
-    contact: "startup@stu.upt.edu.vn",
-
-    membersPreview: [
-      {
-        id: 1,
-        name: "Lê Minh Huy",
-        role: "Chủ nhiệm",
-        initials: "MH",
-      },
-    ],
-
-    events: [],
-
-    posts: [],
-  },
-];
-
-// ============================================================
-// HELPERS
-// ============================================================
-
-function getCategoryLabel(category: ClubCategory) {
-  switch (category) {
-    case "ACADEMIC":
-      return "Học thuật";
-
-    case "SPORT":
-      return "Thể thao";
-
-    case "ART":
-      return "Nghệ thuật";
-
-    case "VOLUNTEER":
-      return "Tình nguyện";
-
-    default:
-      return "Khác";
+import {
+  API_URL,
+  Club,
+  ClubMemberRole,
+  Post,
+  createClubPost,
+  getClub,
+  getClubChat,
+  getClubPosts,
+  joinClub,
+  leaveClub,
+} from "../../services/api";
+
+type TabType = "ABOUT" | "POSTS" | "MEMBERS";
+
+function getClubIcon(icon?: string | null): keyof typeof Ionicons.glyphMap {
+  if (icon && icon in Ionicons.glyphMap) {
+    return icon as keyof typeof Ionicons.glyphMap;
   }
+
+  return "people-outline";
 }
 
-// ============================================================
-// SCREEN
-// ============================================================
+function getInitials(name: string) {
+  const words = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (words.length === 0) {
+    return "UP";
+  }
+
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+}
+
+function getMediaUrl(value?: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  if (value.startsWith("http://") || value.startsWith("https://")) {
+    return value;
+  }
+
+  return `${API_URL}${value}`;
+}
+
+function formatTime(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+
+  if (diffSeconds < 60) {
+    return "Vừa xong";
+  }
+
+  if (diffSeconds < 3600) {
+    return `${Math.floor(diffSeconds / 60)} phút trước`;
+  }
+
+  if (diffSeconds < 86400) {
+    return `${Math.floor(diffSeconds / 3600)} giờ trước`;
+  }
+
+  return date.toLocaleDateString("vi-VN");
+}
+
+function getRoleLabel(role: ClubMemberRole) {
+  switch (role) {
+    case "OWNER":
+      return "Chủ nhiệm";
+    case "ADMIN":
+      return "Quản trị viên";
+    default:
+      return "Thành viên";
+  }
+}
 
 export default function ClubDetailScreen() {
   const params = useLocalSearchParams<{
@@ -620,22 +117,207 @@ export default function ClubDetailScreen() {
 
   const clubId = Number(params.id);
 
-  const clubData = useMemo(
-    () => CLUBS.find((item) => item.id === clubId) ?? null,
-    [clubId],
-  );
+  const [club, setClub] = useState<Club | null>(null);
+
+  const [posts, setPosts] = useState<Post[]>([]);
+
+  const [loading, setLoading] = useState(true);
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [joining, setJoining] = useState(false);
 
   const [activeTab, setActiveTab] = useState<TabType>("ABOUT");
 
-  const [joined, setJoined] = useState(clubData?.joined ?? false);
+  const [showComposer, setShowComposer] = useState(false);
 
-  const [memberCount, setMemberCount] = useState(clubData?.members ?? 0);
+  const [postText, setPostText] = useState("");
 
-  // ==========================================================
-  // NOT FOUND
-  // ==========================================================
+  const [posting, setPosting] = useState(false);
 
-  if (!clubData) {
+  const loadData = useCallback(
+    async (isRefresh = false) => {
+      if (!Number.isInteger(clubId) || clubId <= 0) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        if (isRefresh) {
+          setRefreshing(true);
+        } else {
+          setLoading(true);
+        }
+
+        const [clubData, postData] = await Promise.all([
+          getClub(clubId),
+          getClubPosts(clubId),
+        ]);
+
+        setClub(clubData);
+        setPosts(postData);
+      } catch (error) {
+        console.error("LOAD CLUB DETAIL ERROR:", error);
+
+        Alert.alert(
+          "Lỗi",
+          error instanceof Error
+            ? error.message
+            : "Không thể tải thông tin CLB.",
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [clubId],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData]),
+  );
+
+  const canPost = club?.memberRole === "OWNER" || club?.memberRole === "ADMIN";
+
+  const handleJoinOrLeave = async () => {
+    if (!club || joining) {
+      return;
+    }
+
+    if (club.joined) {
+      if (club.memberRole === "OWNER") {
+        Alert.alert(
+          "Chủ nhiệm CLB",
+          "Chủ nhiệm không thể rời CLB trực tiếp. Bạn cần chuyển quyền chủ nhiệm trước.",
+        );
+        return;
+      }
+
+      Alert.alert(
+        "Rời câu lạc bộ",
+        `Bạn có chắc muốn rời ${club.name}? Bạn cũng sẽ rời nhóm chat của CLB.`,
+        [
+          {
+            text: "Hủy",
+            style: "cancel",
+          },
+          {
+            text: "Rời CLB",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                setJoining(true);
+
+                await leaveClub(club.id);
+
+                await loadData();
+              } catch (error) {
+                Alert.alert(
+                  "Không thể rời CLB",
+                  error instanceof Error ? error.message : "Vui lòng thử lại.",
+                );
+              } finally {
+                setJoining(false);
+              }
+            },
+          },
+        ],
+      );
+
+      return;
+    }
+
+    try {
+      setJoining(true);
+
+      await joinClub(club.id);
+
+      await loadData();
+
+      Alert.alert(
+        "Tham gia thành công 🎉",
+        "Bạn đã được thêm vào CLB và nhóm chat của CLB.",
+      );
+    } catch (error) {
+      Alert.alert(
+        "Không thể tham gia",
+        error instanceof Error ? error.message : "Vui lòng thử lại.",
+      );
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const handleOpenChat = async () => {
+    if (!club) {
+      return;
+    }
+
+    if (!club.joined) {
+      Alert.alert(
+        "Nhóm chat CLB",
+        "Bạn cần tham gia CLB trước khi vào nhóm chat.",
+      );
+      return;
+    }
+
+    try {
+      const chat = await getClubChat(club.id);
+
+      router.push(`/chat/${chat.conversationId}` as any);
+    } catch (error) {
+      Alert.alert(
+        "Nhóm chat CLB",
+        error instanceof Error ? error.message : "Không thể mở nhóm chat.",
+      );
+    }
+  };
+
+  const handleCreatePost = async () => {
+    if (!club || posting) {
+      return;
+    }
+
+    const content = postText.trim();
+
+    if (!content) {
+      Alert.alert("Chưa có nội dung", "Vui lòng nhập nội dung bài viết.");
+      return;
+    }
+
+    try {
+      setPosting(true);
+
+      const created = await createClubPost(club.id, content);
+
+      setPosts((current) => [created, ...current]);
+
+      setClub((current) =>
+        current
+          ? {
+              ...current,
+              posts: current.posts + 1,
+            }
+          : current,
+      );
+
+      setPostText("");
+      setShowComposer(false);
+
+      Alert.alert("Đăng bài thành công", "Bài viết đã được đăng lên CLB.");
+    } catch (error) {
+      Alert.alert(
+        "Không thể đăng bài",
+        error instanceof Error ? error.message : "Vui lòng thử lại.",
+      );
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  if (loading) {
     return (
       <>
         <Stack.Screen
@@ -645,329 +327,39 @@ export default function ClubDetailScreen() {
         />
 
         <SafeAreaView style={styles.container} edges={["top"]}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              style={styles.headerButton}
-              onPress={() => router.back()}
-            >
-              <Ionicons name="arrow-back" size={23} color={COLORS.text} />
-            </TouchableOpacity>
+          <Header />
 
-            <Text style={styles.headerTitle}>Chi tiết CLB</Text>
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
 
-            <View style={styles.headerButton} />
-          </View>
-
-          <View style={styles.notFound}>
-            <Ionicons name="alert-circle-outline" size={48} color="#94A3B8" />
-
-            <Text style={styles.notFoundTitle}>Không tìm thấy CLB</Text>
-
-            <TouchableOpacity
-              style={styles.backToClubsButton}
-              onPress={() => router.replace("/clubs" as any)}
-            >
-              <Text style={styles.backToClubsText}>Quay lại danh sách</Text>
-            </TouchableOpacity>
+            <Text style={styles.loadingText}>Đang tải thông tin CLB...</Text>
           </View>
         </SafeAreaView>
       </>
     );
   }
 
-  // ==========================================================
-  // JOIN
-  // ==========================================================
-
-  const toggleJoin = () => {
-    if (joined) {
-      Alert.alert("Rời câu lạc bộ", `Bạn có chắc muốn rời ${clubData.name}?`, [
-        {
-          text: "Hủy",
-          style: "cancel",
-        },
-        {
-          text: "Rời CLB",
-          style: "destructive",
-
-          onPress: () => {
-            setJoined(false);
-
-            setMemberCount((current) => Math.max(0, current - 1));
-          },
-        },
-      ]);
-
-      return;
-    }
-
-    setJoined(true);
-
-    setMemberCount((current) => current + 1);
-
-    Alert.alert("Tham gia thành công 🎉", `Bạn đã tham gia ${clubData.name}.`);
-  };
-
-  // ==========================================================
-  // TABS
-  // ==========================================================
-
-  const renderAbout = () => (
-    <View>
-      <Text style={styles.sectionTitle}>Giới thiệu</Text>
-
-      <Text style={styles.aboutText}>{clubData.about}</Text>
-
-      <Text
-        style={[
-          styles.sectionTitle,
-          {
-            marginTop: 22,
-          },
-        ]}
-      >
-        Thông tin CLB
-      </Text>
-
-      <View style={styles.infoCard}>
-        <View style={styles.infoItem}>
-          <View
-            style={[
-              styles.infoIcon,
-              {
-                backgroundColor: clubData.backgroundColor,
-              },
-            ]}
-          >
-            <Ionicons
-              name="calendar-outline"
-              size={18}
-              color={clubData.color}
-            />
-          </View>
-
-          <View style={styles.infoContent}>
-            <Text style={styles.infoLabel}>Thành lập</Text>
-
-            <Text style={styles.infoValue}>{clubData.foundedYear}</Text>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.infoItem}>
-          <View
-            style={[
-              styles.infoIcon,
-              {
-                backgroundColor: clubData.backgroundColor,
-              },
-            ]}
-          >
-            <Ionicons name="time-outline" size={18} color={clubData.color} />
-          </View>
-
-          <View style={styles.infoContent}>
-            <Text style={styles.infoLabel}>Lịch sinh hoạt</Text>
-
-            <Text style={styles.infoValue}>{clubData.meetingSchedule}</Text>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.infoItem}>
-          <View
-            style={[
-              styles.infoIcon,
-              {
-                backgroundColor: clubData.backgroundColor,
-              },
-            ]}
-          >
-            <Ionicons name="mail-outline" size={18} color={clubData.color} />
-          </View>
-
-          <View style={styles.infoContent}>
-            <Text style={styles.infoLabel}>Liên hệ</Text>
-
-            <Text style={styles.infoValue}>{clubData.contact}</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Thành viên nổi bật</Text>
-
-        <TouchableOpacity onPress={() => setActiveTab("MEMBERS")}>
-          <Text style={styles.viewAllText}>Xem tất cả</Text>
-        </TouchableOpacity>
-      </View>
-
-      {clubData.membersPreview.slice(0, 3).map((member) => (
-        <MemberRow
-          key={member.id}
-          member={member}
-          color={clubData.color}
-          backgroundColor={clubData.backgroundColor}
-        />
-      ))}
-    </View>
-  );
-
-  const renderPosts = () => {
-    if (clubData.posts.length === 0) {
-      return (
-        <EmptySection
-          icon="newspaper-outline"
-          title="Chưa có bài viết"
-          text="CLB chưa đăng bài viết nào."
-        />
-      );
-    }
-
+  if (!club) {
     return (
-      <View>
-        {clubData.posts.map((post) => (
-          <View key={post.id} style={styles.postCard}>
-            <View style={styles.postHeader}>
-              <View
-                style={[
-                  styles.smallClubIcon,
-                  {
-                    backgroundColor: clubData.backgroundColor,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={clubData.icon}
-                  size={18}
-                  color={clubData.color}
-                />
-              </View>
-
-              <View style={styles.postHeaderInfo}>
-                <Text style={styles.postAuthor}>{clubData.shortName}</Text>
-
-                <Text style={styles.postTime}>{post.time}</Text>
-              </View>
-            </View>
-
-            <Text style={styles.postContent}>{post.content}</Text>
-
-            <View style={styles.postActions}>
-              <View style={styles.postAction}>
-                <Ionicons name="heart-outline" size={17} color="#64748B" />
-
-                <Text style={styles.postActionText}>{post.likes}</Text>
-              </View>
-
-              <View style={styles.postAction}>
-                <Ionicons name="chatbubble-outline" size={16} color="#64748B" />
-
-                <Text style={styles.postActionText}>{post.comments}</Text>
-              </View>
-            </View>
-          </View>
-        ))}
-      </View>
-    );
-  };
-
-  const renderEvents = () => {
-    if (clubData.events.length === 0) {
-      return (
-        <EmptySection
-          icon="calendar-outline"
-          title="Chưa có sự kiện"
-          text="CLB chưa có sự kiện sắp tới."
+      <>
+        <Stack.Screen
+          options={{
+            headerShown: false,
+          }}
         />
-      );
-    }
 
-    return (
-      <View>
-        {clubData.events.map((event) => (
-          <View key={event.id} style={styles.eventCard}>
-            <View
-              style={[
-                styles.eventDateBox,
-                {
-                  backgroundColor: clubData.backgroundColor,
-                },
-              ]}
-            >
-              <Ionicons name="calendar" size={22} color={clubData.color} />
-            </View>
+        <SafeAreaView style={styles.container} edges={["top"]}>
+          <Header />
 
-            <View style={styles.eventInfo}>
-              <Text style={styles.eventTitle}>{event.title}</Text>
+          <View style={styles.loadingBox}>
+            <Ionicons name="alert-circle-outline" size={48} color="#94A3B8" />
 
-              <View style={styles.eventMeta}>
-                <Ionicons name="calendar-outline" size={13} color="#64748B" />
-
-                <Text style={styles.eventMetaText}>{event.date}</Text>
-              </View>
-
-              <View style={styles.eventMeta}>
-                <Ionicons name="time-outline" size={13} color="#64748B" />
-
-                <Text style={styles.eventMetaText}>{event.time}</Text>
-              </View>
-
-              <View style={styles.eventMeta}>
-                <Ionicons
-                  name="location-outline"
-                  size={13}
-                  color={clubData.color}
-                />
-
-                <Text
-                  style={[
-                    styles.eventMetaText,
-                    {
-                      color: clubData.color,
-                    },
-                  ]}
-                >
-                  {event.location}
-                </Text>
-              </View>
-            </View>
+            <Text style={styles.notFoundTitle}>Không tìm thấy CLB</Text>
           </View>
-        ))}
-      </View>
+        </SafeAreaView>
+      </>
     );
-  };
-
-  const renderMembers = () => (
-    <View>
-      <View style={styles.memberSummary}>
-        <Ionicons name="people-outline" size={20} color={clubData.color} />
-
-        <Text style={styles.memberSummaryText}>{memberCount} thành viên</Text>
-      </View>
-
-      {clubData.membersPreview.map((member) => (
-        <MemberRow
-          key={member.id}
-          member={member}
-          color={clubData.color}
-          backgroundColor={clubData.backgroundColor}
-        />
-      ))}
-
-      {memberCount > clubData.membersPreview.length && (
-        <Text style={styles.moreMembersText}>
-          Và {memberCount - clubData.membersPreview.length} thành viên khác
-        </Text>
-      )}
-    </View>
-  );
-
-  // ==========================================================
-  // UI
-  // ==========================================================
+  }
 
   return (
     <>
@@ -978,144 +370,117 @@ export default function ClubDetailScreen() {
       />
 
       <SafeAreaView style={styles.container} edges={["top"]}>
-        {/* HEADER */}
-
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerButton}
-            activeOpacity={0.7}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={23} color={COLORS.text} />
-          </TouchableOpacity>
-
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              Chi tiết CLB
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.headerButton}
-            activeOpacity={0.7}
-            onPress={() => {
-              Alert.alert(
-                "Chia sẻ CLB",
-                `Chia sẻ ${clubData.name} với bạn bè.`,
-              );
-            }}
-          >
-            <Ionicons
-              name="share-social-outline"
-              size={21}
-              color={COLORS.text}
-            />
-          </TouchableOpacity>
-        </View>
+        <Header />
 
         <ScrollView
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadData(true)}
+            />
+          }
           contentContainerStyle={styles.content}
         >
-          {/* COVER */}
-
           <View
             style={[
               styles.cover,
               {
-                backgroundColor: clubData.backgroundColor,
+                backgroundColor: club.backgroundColor || "#EFF6FF",
               },
             ]}
           >
-            <View style={styles.coverDecoration1} />
-
-            <View style={styles.coverDecoration2} />
-
             <View
               style={[
                 styles.mainClubIcon,
                 {
-                  backgroundColor: clubData.color,
+                  backgroundColor: club.color || COLORS.primary,
                 },
               ]}
             >
-              <Ionicons name={clubData.icon} size={40} color="#FFFFFF" />
+              <Ionicons
+                name={getClubIcon(club.icon)}
+                size={42}
+                color="#FFFFFF"
+              />
             </View>
           </View>
 
-          {/* CLUB INFO */}
-
           <View style={styles.clubInfoSection}>
-            <View style={styles.categoryBadge}>
-              <Text style={styles.categoryBadgeText}>
-                {getCategoryLabel(clubData.category)}
-              </Text>
-            </View>
+            <Text style={styles.clubName}>{club.name}</Text>
 
-            <Text style={styles.clubName}>{clubData.name}</Text>
+            <Text style={styles.shortName}>{club.shortName}</Text>
 
-            <Text style={styles.shortName}>{clubData.shortName}</Text>
-
-            <Text style={styles.description}>{clubData.description}</Text>
-
-            {/* COUNTS */}
+            <Text style={styles.description}>{club.description}</Text>
 
             <View style={styles.statsRow}>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{memberCount}</Text>
-
-                <Text style={styles.statLabel}>Thành viên</Text>
-              </View>
+              <StatItem value={club.members} label="Thành viên" />
 
               <View style={styles.verticalDivider} />
 
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{clubData.posts.length}</Text>
-
-                <Text style={styles.statLabel}>Bài viết</Text>
-              </View>
+              <StatItem value={club.posts} label="Bài viết" />
 
               <View style={styles.verticalDivider} />
 
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{clubData.events.length}</Text>
-
-                <Text style={styles.statLabel}>Sự kiện</Text>
-              </View>
+              <StatItem
+                value={club.joined ? 1 : 0}
+                label={club.joined ? "Đã tham gia" : "Chưa tham gia"}
+              />
             </View>
 
-            {/* JOIN */}
-
             <TouchableOpacity
-              style={[styles.joinButton, joined && styles.joinedButton]}
+              style={[styles.joinButton, club.joined && styles.joinedButton]}
               activeOpacity={0.85}
-              onPress={toggleJoin}
+              disabled={joining}
+              onPress={handleJoinOrLeave}
             >
-              <Ionicons
-                name={joined ? "checkmark-circle" : "add-circle-outline"}
-                size={20}
-                color={joined ? "#15803D" : "#FFFFFF"}
-              />
+              {joining ? (
+                <ActivityIndicator
+                  size="small"
+                  color={club.joined ? "#15803D" : "#FFFFFF"}
+                />
+              ) : (
+                <Ionicons
+                  name={club.joined ? "checkmark-circle" : "add-circle-outline"}
+                  size={20}
+                  color={club.joined ? "#15803D" : "#FFFFFF"}
+                />
+              )}
 
               <Text
                 style={[
                   styles.joinButtonText,
-
-                  joined && styles.joinedButtonText,
+                  club.joined && styles.joinedButtonText,
                 ]}
               >
-                {joined ? "Đã tham gia CLB" : "Tham gia CLB"}
+                {club.joined
+                  ? club.memberRole === "OWNER"
+                    ? "Bạn là chủ nhiệm CLB"
+                    : "Đã tham gia CLB"
+                  : "Tham gia CLB"}
               </Text>
             </TouchableOpacity>
+
+            {club.joined && (
+              <TouchableOpacity
+                style={styles.chatButton}
+                activeOpacity={0.85}
+                onPress={handleOpenChat}
+              >
+                <Ionicons
+                  name="chatbubbles-outline"
+                  size={20}
+                  color={COLORS.primary}
+                />
+
+                <Text style={styles.chatButtonText}>Nhóm chat CLB</Text>
+
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+            )}
           </View>
 
-          {/* TABS */}
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabs}
-          >
+          <View style={styles.tabs}>
             <TabButton
               title="Giới thiệu"
               active={activeTab === "ABOUT"}
@@ -1123,44 +488,133 @@ export default function ClubDetailScreen() {
             />
 
             <TabButton
-              title="Bài viết"
+              title={`Bài viết (${club.posts})`}
               active={activeTab === "POSTS"}
               onPress={() => setActiveTab("POSTS")}
             />
 
             <TabButton
-              title="Sự kiện"
-              active={activeTab === "EVENTS"}
-              onPress={() => setActiveTab("EVENTS")}
-            />
-
-            <TabButton
-              title="Thành viên"
+              title={`Thành viên (${club.members})`}
               active={activeTab === "MEMBERS"}
               onPress={() => setActiveTab("MEMBERS")}
             />
-          </ScrollView>
-
-          {/* TAB CONTENT */}
+          </View>
 
           <View style={styles.tabContent}>
-            {activeTab === "ABOUT" && renderAbout()}
+            {activeTab === "ABOUT" && <AboutTab club={club} />}
 
-            {activeTab === "POSTS" && renderPosts()}
+            {activeTab === "POSTS" && (
+              <PostsTab
+                posts={posts}
+                canPost={canPost}
+                onCreatePost={() => setShowComposer(true)}
+              />
+            )}
 
-            {activeTab === "EVENTS" && renderEvents()}
-
-            {activeTab === "MEMBERS" && renderMembers()}
+            {activeTab === "MEMBERS" && <MembersTab club={club} />}
           </View>
         </ScrollView>
+
+        <Modal
+          visible={showComposer}
+          transparent
+          animationType="slide"
+          onRequestClose={() => {
+            if (!posting) {
+              setShowComposer(false);
+            }
+          }}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.composer}>
+              <View style={styles.composerHeader}>
+                <View>
+                  <Text style={styles.composerTitle}>Đăng bài CLB</Text>
+
+                  <Text style={styles.composerSubtitle}>{club.name}</Text>
+                </View>
+
+                <TouchableOpacity
+                  disabled={posting}
+                  onPress={() => setShowComposer(false)}
+                >
+                  <Ionicons name="close" size={24} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+
+              <TextInput
+                style={styles.composerInput}
+                value={postText}
+                onChangeText={setPostText}
+                placeholder="Chia sẻ thông báo hoặc nội dung của CLB..."
+                placeholderTextColor="#94A3B8"
+                multiline
+                maxLength={2000}
+                textAlignVertical="top"
+              />
+
+              <View style={styles.composerFooter}>
+                <Text style={styles.counter}>
+                  {postText.length}
+                  /2000
+                </Text>
+
+                <TouchableOpacity
+                  style={[
+                    styles.publishButton,
+                    (!postText.trim() || posting) &&
+                      styles.publishButtonDisabled,
+                  ]}
+                  disabled={!postText.trim() || posting}
+                  onPress={handleCreatePost}
+                >
+                  {posting ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <Ionicons name="send" size={16} color="#FFFFFF" />
+
+                      <Text style={styles.publishText}>Đăng</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </>
   );
 }
 
-// ============================================================
-// COMPONENTS
-// ============================================================
+function Header() {
+  return (
+    <View style={styles.header}>
+      <TouchableOpacity
+        style={styles.headerButton}
+        onPress={() => router.back()}
+      >
+        <Ionicons name="arrow-back" size={23} color={COLORS.text} />
+      </TouchableOpacity>
+
+      <Text style={styles.headerTitle}>Chi tiết CLB</Text>
+
+      <View style={styles.headerButton} />
+    </View>
+  );
+}
+
+function StatItem({ value, label }: { value: number; label: string }) {
+  return (
+    <View style={styles.statItem}>
+      <Text style={styles.statValue}>{value}</Text>
+
+      <Text style={styles.statLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 function TabButton({
   title,
@@ -1174,7 +628,6 @@ function TabButton({
   return (
     <TouchableOpacity
       style={[styles.tabButton, active && styles.tabButtonActive]}
-      activeOpacity={0.8}
       onPress={onPress}
     >
       <Text
@@ -1186,115 +639,296 @@ function TabButton({
   );
 }
 
-function MemberRow({
-  member,
-  color,
-  backgroundColor,
-}: {
-  member: ClubMember;
-  color: string;
-  backgroundColor: string;
-}) {
+function AboutTab({ club }: { club: Club }) {
   return (
-    <View style={styles.memberRow}>
-      <View
+    <View>
+      <Text style={styles.sectionTitle}>Giới thiệu</Text>
+
+      <Text style={styles.aboutText}>{club.about || club.description}</Text>
+
+      <Text
         style={[
-          styles.memberAvatar,
+          styles.sectionTitle,
           {
-            backgroundColor,
+            marginTop: 22,
           },
         ]}
       >
-        <Text
-          style={[
-            styles.memberAvatarText,
-            {
-              color,
-            },
-          ]}
-        >
-          {member.initials}
-        </Text>
-      </View>
+        Thông tin CLB
+      </Text>
 
-      <View style={styles.memberInfo}>
-        <Text style={styles.memberName}>{member.name}</Text>
+      <InfoRow
+        icon="calendar-outline"
+        label="Thành lập"
+        value={club.foundedYear ? String(club.foundedYear) : "Chưa cập nhật"}
+      />
 
-        <Text style={styles.memberRole}>{member.role}</Text>
-      </View>
+      <InfoRow
+        icon="time-outline"
+        label="Lịch sinh hoạt"
+        value={club.meetingSchedule || "Chưa cập nhật"}
+      />
 
-      <Ionicons name="chevron-forward" size={17} color="#CBD5E1" />
+      <InfoRow
+        icon="mail-outline"
+        label="Liên hệ"
+        value={club.contact || "Chưa cập nhật"}
+      />
+
+      {club.memberRole && (
+        <InfoRow
+          icon="shield-checkmark-outline"
+          label="Vai trò của bạn"
+          value={getRoleLabel(club.memberRole)}
+        />
+      )}
     </View>
   );
 }
 
-function EmptySection({
+function InfoRow({
   icon,
-  title,
-  text,
+  label,
+  value,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  text: string;
+  label: string;
+  value: string;
 }) {
   return (
-    <View style={styles.emptySection}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={30} color="#94A3B8" />
+    <View style={styles.infoRow}>
+      <View style={styles.infoIcon}>
+        <Ionicons name={icon} size={18} color={COLORS.primary} />
       </View>
 
-      <Text style={styles.emptyTitle}>{title}</Text>
+      <View style={styles.infoContent}>
+        <Text style={styles.infoLabel}>{label}</Text>
 
-      <Text style={styles.emptyText}>{text}</Text>
+        <Text style={styles.infoValue}>{value}</Text>
+      </View>
     </View>
   );
 }
 
-// ============================================================
-// STYLES
-// ============================================================
+function PostsTab({
+  posts,
+  canPost,
+  onCreatePost,
+}: {
+  posts: Post[];
+  canPost: boolean;
+  onCreatePost: () => void;
+}) {
+  return (
+    <View>
+      {canPost && (
+        <TouchableOpacity
+          style={styles.createPostButton}
+          onPress={onCreatePost}
+        >
+          <Ionicons name="create-outline" size={18} color="#FFFFFF" />
+
+          <Text style={styles.createPostText}>Đăng bài cho CLB</Text>
+        </TouchableOpacity>
+      )}
+
+      {posts.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Ionicons name="newspaper-outline" size={34} color="#94A3B8" />
+
+          <Text style={styles.emptyTitle}>Chưa có bài viết</Text>
+
+          <Text style={styles.emptyText}>
+            Bài đăng chính thức của CLB sẽ xuất hiện tại đây.
+          </Text>
+        </View>
+      ) : (
+        posts.map((post) => {
+          const avatar = getMediaUrl(post.author.avatarUrl);
+
+          return (
+            <TouchableOpacity
+              key={post.id}
+              style={styles.postCard}
+              activeOpacity={0.9}
+              onPress={() => router.push(`/post/${post.id}` as any)}
+            >
+              <View style={styles.postHeader}>
+                {avatar ? (
+                  <Image
+                    source={{
+                      uri: avatar,
+                    }}
+                    style={styles.avatar}
+                  />
+                ) : (
+                  <View style={styles.avatarFallback}>
+                    <Text style={styles.avatarText}>
+                      {getInitials(post.author.fullName)}
+                    </Text>
+                  </View>
+                )}
+
+                <View style={styles.postHeaderInfo}>
+                  <Text style={styles.postAuthor}>{post.author.fullName}</Text>
+
+                  <Text style={styles.postTime}>
+                    {formatTime(post.createdAt)}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.postContent}>{post.content}</Text>
+
+              {post.images?.length > 0 && (
+                <Image
+                  source={{
+                    uri: getMediaUrl(post.images[0].imageUrl) || "",
+                  }}
+                  style={styles.postImage}
+                />
+              )}
+
+              <View style={styles.postActions}>
+                <View style={styles.postAction}>
+                  <Ionicons
+                    name={post.liked ? "heart" : "heart-outline"}
+                    size={17}
+                    color={post.liked ? "#EF4444" : "#64748B"}
+                  />
+
+                  <Text style={styles.postActionText}>{post.likes}</Text>
+                </View>
+
+                <View style={styles.postAction}>
+                  <Ionicons
+                    name="chatbubble-outline"
+                    size={16}
+                    color="#64748B"
+                  />
+
+                  <Text style={styles.postActionText}>{post.comments}</Text>
+                </View>
+
+                <Text style={styles.detailText}>Xem chi tiết</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })
+      )}
+    </View>
+  );
+}
+
+function MembersTab({ club }: { club: Club }) {
+  const members = club.membersPreview || [];
+
+  if (members.length === 0) {
+    return (
+      <View style={styles.emptyBox}>
+        <Ionicons name="people-outline" size={34} color="#94A3B8" />
+
+        <Text style={styles.emptyTitle}>Chưa có thành viên</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      {members.map((member) => {
+        const avatar = getMediaUrl(member.avatarUrl);
+
+        return (
+          <TouchableOpacity
+            key={member.id}
+            style={styles.memberItem}
+            activeOpacity={0.8}
+            onPress={() => router.push(`/students/${member.id}` as any)}
+          >
+            {avatar ? (
+              <Image
+                source={{
+                  uri: avatar,
+                }}
+                style={styles.memberAvatar}
+              />
+            ) : (
+              <View style={styles.memberAvatarFallback}>
+                <Text style={styles.memberAvatarText}>
+                  {getInitials(member.fullName)}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.memberInfo}>
+              <View style={styles.memberNameRow}>
+                <Text style={styles.memberName}>{member.fullName}</Text>
+
+                {member.isOnline && <View style={styles.onlineDot} />}
+              </View>
+
+              <Text style={styles.memberRole}>
+                {getRoleLabel(member.role)}
+                {member.className ? ` • ${member.className}` : ""}
+              </Text>
+            </View>
+
+            <Ionicons name="chevron-forward" size={17} color="#CBD5E1" />
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-
     backgroundColor: COLORS.background,
   },
 
   header: {
     height: 60,
-
     paddingHorizontal: 12,
-
     flexDirection: "row",
     alignItems: "center",
-
     borderBottomWidth: StyleSheet.hairlineWidth,
-
     borderBottomColor: COLORS.border,
-
     backgroundColor: "#FFFFFF",
   },
 
   headerButton: {
     width: 44,
     height: 44,
-
     alignItems: "center",
     justifyContent: "center",
   },
 
-  headerCenter: {
+  headerTitle: {
     flex: 1,
-
-    alignItems: "center",
+    textAlign: "center",
+    fontSize: 17,
+    fontWeight: "900",
+    color: COLORS.text,
   },
 
-  headerTitle: {
-    fontSize: 17,
+  loadingBox: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
 
+  loadingText: {
+    marginTop: 12,
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+
+  notFoundTitle: {
+    marginTop: 12,
+    fontSize: 16,
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
@@ -1304,179 +938,96 @@ const styles = StyleSheet.create({
 
   cover: {
     height: 175,
-
     alignItems: "center",
     justifyContent: "center",
-
-    overflow: "hidden",
-  },
-
-  coverDecoration1: {
-    position: "absolute",
-
-    width: 130,
-    height: 130,
-
-    top: -45,
-    right: -25,
-
-    borderRadius: 65,
-
-    backgroundColor: "rgba(255,255,255,0.50)",
-  },
-
-  coverDecoration2: {
-    position: "absolute",
-
-    width: 110,
-    height: 110,
-
-    bottom: -45,
-    left: -30,
-
-    borderRadius: 55,
-
-    backgroundColor: "rgba(255,255,255,0.40)",
   },
 
   mainClubIcon: {
-    width: 88,
-    height: 88,
-
-    borderRadius: 28,
-
+    width: 92,
+    height: 92,
+    borderRadius: 30,
+    borderWidth: 5,
+    borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-
-    borderWidth: 5,
-
-    borderColor: "#FFFFFF",
   },
 
   clubInfoSection: {
     padding: 16,
-
     backgroundColor: "#FFFFFF",
   },
 
-  categoryBadge: {
-    alignSelf: "flex-start",
-
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-
-    borderRadius: 10,
-
-    backgroundColor: "#F1F5F9",
-  },
-
-  categoryBadgeText: {
-    fontSize: 9,
-
-    fontWeight: "800",
-
-    color: "#475569",
-  },
-
   clubName: {
-    marginTop: 10,
-
     fontSize: 21,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   shortName: {
     marginTop: 3,
-
     fontSize: 11,
-
-    fontWeight: "600",
-
+    fontWeight: "700",
     color: COLORS.primary,
   },
 
   description: {
     marginTop: 9,
-
     fontSize: 11,
     lineHeight: 17,
-
     color: COLORS.textSecondary,
   },
 
   statsRow: {
     marginTop: 17,
-
     paddingVertical: 13,
-
     borderTopWidth: 1,
     borderBottomWidth: 1,
-
     borderColor: COLORS.border,
-
     flexDirection: "row",
   },
 
   statItem: {
     flex: 1,
-
     alignItems: "center",
   },
 
   statValue: {
     fontSize: 16,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   statLabel: {
     marginTop: 3,
-
     fontSize: 8,
-
     color: COLORS.textSecondary,
   },
 
   verticalDivider: {
     width: 1,
-
     backgroundColor: COLORS.border,
   },
 
   joinButton: {
     height: 48,
-
     marginTop: 15,
-
     borderRadius: 14,
-
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-
     backgroundColor: COLORS.primary,
   },
 
   joinButtonText: {
     marginLeft: 7,
-
     fontSize: 12,
-
     fontWeight: "900",
-
     color: "#FFFFFF",
   },
 
   joinedButton: {
     borderWidth: 1,
-
     borderColor: "#BBF7D0",
-
     backgroundColor: "#F0FDF4",
   },
 
@@ -1484,37 +1035,54 @@ const styles = StyleSheet.create({
     color: "#15803D",
   },
 
-  tabs: {
-    paddingHorizontal: 15,
-    paddingTop: 15,
+  chatButton: {
+    minHeight: 48,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#DBEAFE",
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#EFF6FF",
+  },
 
+  chatButtonText: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 11,
+    fontWeight: "900",
+    color: COLORS.primary,
+  },
+
+  tabs: {
+    marginTop: 12,
+    paddingHorizontal: 15,
+    paddingTop: 12,
+    flexDirection: "row",
     gap: 7,
   },
 
   tabButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-
-    borderRadius: 18,
-
+    flex: 1,
+    minHeight: 40,
+    paddingHorizontal: 7,
+    borderRadius: 13,
     borderWidth: 1,
-
     borderColor: COLORS.border,
-
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
 
   tabButtonActive: {
     borderColor: COLORS.primary,
-
     backgroundColor: COLORS.primary,
   },
 
   tabButtonText: {
-    fontSize: 10,
-
+    fontSize: 9,
     fontWeight: "800",
-
     color: COLORS.textSecondary,
   },
 
@@ -1523,47 +1091,31 @@ const styles = StyleSheet.create({
   },
 
   tabContent: {
-    marginTop: 12,
-
+    marginTop: 10,
     padding: 15,
-
     backgroundColor: "#FFFFFF",
   },
 
   sectionTitle: {
     fontSize: 14,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   aboutText: {
     marginTop: 9,
-
     fontSize: 11,
     lineHeight: 18,
-
     color: COLORS.textSecondary,
   },
 
-  infoCard: {
-    marginTop: 10,
-
-    paddingHorizontal: 13,
-
-    borderRadius: 16,
-
+  infoRow: {
+    minHeight: 60,
+    marginTop: 9,
+    padding: 10,
+    borderRadius: 14,
     borderWidth: 1,
-
     borderColor: COLORS.border,
-
-    backgroundColor: "#FFFFFF",
-  },
-
-  infoItem: {
-    paddingVertical: 12,
-
     flexDirection: "row",
     alignItems: "center",
   },
@@ -1571,153 +1123,52 @@ const styles = StyleSheet.create({
   infoIcon: {
     width: 40,
     height: 40,
-
     borderRadius: 12,
-
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#EFF6FF",
   },
 
   infoContent: {
     flex: 1,
-
-    marginLeft: 11,
+    marginLeft: 10,
   },
 
   infoLabel: {
     fontSize: 8,
-
     color: COLORS.textSecondary,
   },
 
   infoValue: {
     marginTop: 2,
-
     fontSize: 11,
-
     fontWeight: "700",
-
     color: COLORS.text,
   },
 
-  divider: {
-    height: 1,
-
-    backgroundColor: COLORS.border,
-  },
-
-  sectionHeader: {
-    marginTop: 22,
-    marginBottom: 8,
-
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  viewAllText: {
-    fontSize: 9,
-
-    fontWeight: "800",
-
-    color: COLORS.primary,
-  },
-
-  memberRow: {
-    minHeight: 62,
-
-    paddingVertical: 8,
-
-    flexDirection: "row",
-    alignItems: "center",
-
-    borderBottomWidth: StyleSheet.hairlineWidth,
-
-    borderBottomColor: COLORS.border,
-  },
-
-  memberAvatar: {
-    width: 44,
+  createPostButton: {
     height: 44,
-
-    borderRadius: 15,
-
+    marginBottom: 12,
+    borderRadius: 13,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: COLORS.primary,
   },
 
-  memberAvatarText: {
-    fontSize: 12,
-
-    fontWeight: "900",
-  },
-
-  memberInfo: {
-    flex: 1,
-
-    marginLeft: 10,
-  },
-
-  memberName: {
-    fontSize: 11,
-
-    fontWeight: "800",
-
-    color: COLORS.text,
-  },
-
-  memberRole: {
-    marginTop: 3,
-
-    fontSize: 9,
-
-    color: COLORS.textSecondary,
-  },
-
-  memberSummary: {
-    marginBottom: 10,
-
-    padding: 12,
-
-    borderRadius: 13,
-
-    flexDirection: "row",
-    alignItems: "center",
-
-    backgroundColor: "#F8FAFC",
-  },
-
-  memberSummaryText: {
+  createPostText: {
     marginLeft: 7,
-
-    fontSize: 11,
-
-    fontWeight: "800",
-
-    color: COLORS.text,
-  },
-
-  moreMembersText: {
-    marginTop: 14,
-
-    textAlign: "center",
-
-    fontSize: 9,
-
-    color: COLORS.textSecondary,
+    fontSize: 10,
+    fontWeight: "900",
+    color: "#FFFFFF",
   },
 
   postCard: {
     marginBottom: 12,
-
     padding: 13,
-
     borderRadius: 16,
-
     borderWidth: 1,
-
     borderColor: COLORS.border,
-
     backgroundColor: "#FFFFFF",
   },
 
@@ -1726,14 +1177,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  smallClubIcon: {
-    width: 38,
-    height: 38,
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+  },
 
-    borderRadius: 12,
-
+  avatarFallback: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#EFF6FF",
+  },
+
+  avatarText: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: COLORS.primary,
   },
 
   postHeaderInfo: {
@@ -1742,40 +1204,39 @@ const styles = StyleSheet.create({
 
   postAuthor: {
     fontSize: 11,
-
-    fontWeight: "800",
-
+    fontWeight: "900",
     color: COLORS.text,
   },
 
   postTime: {
     marginTop: 2,
-
     fontSize: 8,
-
     color: COLORS.textSecondary,
   },
 
   postContent: {
     marginTop: 11,
-
     fontSize: 11,
     lineHeight: 17,
-
     color: COLORS.text,
+  },
+
+  postImage: {
+    width: "100%",
+    height: 190,
+    marginTop: 10,
+    borderRadius: 12,
+    backgroundColor: "#F1F5F9",
   },
 
   postActions: {
     marginTop: 12,
     paddingTop: 10,
-
     borderTopWidth: StyleSheet.hairlineWidth,
-
     borderTopColor: COLORS.border,
-
     flexDirection: "row",
-
-    gap: 20,
+    alignItems: "center",
+    gap: 18,
   },
 
   postAction: {
@@ -1785,140 +1246,175 @@ const styles = StyleSheet.create({
 
   postActionText: {
     marginLeft: 5,
-
     fontSize: 9,
-
     color: "#64748B",
   },
 
-  eventCard: {
-    marginBottom: 10,
-
-    padding: 12,
-
-    borderRadius: 16,
-
-    borderWidth: 1,
-
-    borderColor: COLORS.border,
-
-    flexDirection: "row",
-
-    backgroundColor: "#FFFFFF",
-  },
-
-  eventDateBox: {
-    width: 52,
-    height: 52,
-
-    borderRadius: 15,
-
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  eventInfo: {
-    flex: 1,
-
-    marginLeft: 11,
-  },
-
-  eventTitle: {
-    marginBottom: 5,
-
-    fontSize: 12,
-
-    fontWeight: "900",
-
-    color: COLORS.text,
-  },
-
-  eventMeta: {
-    marginTop: 4,
-
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  eventMetaText: {
-    marginLeft: 5,
-
+  detailText: {
+    marginLeft: "auto",
     fontSize: 9,
-
-    color: "#64748B",
+    fontWeight: "800",
+    color: COLORS.primary,
   },
 
-  emptySection: {
-    paddingVertical: 50,
-
+  emptyBox: {
+    paddingVertical: 45,
     alignItems: "center",
-  },
-
-  emptyIcon: {
-    width: 65,
-    height: 65,
-
-    marginBottom: 12,
-
-    borderRadius: 22,
-
-    alignItems: "center",
-    justifyContent: "center",
-
-    backgroundColor: "#F1F5F9",
   },
 
   emptyTitle: {
+    marginTop: 10,
     fontSize: 13,
-
     fontWeight: "900",
-
     color: COLORS.text,
   },
 
   emptyText: {
     marginTop: 5,
-
-    fontSize: 10,
-
+    maxWidth: 260,
+    textAlign: "center",
+    fontSize: 9,
+    lineHeight: 14,
     color: COLORS.textSecondary,
   },
 
-  notFound: {
-    flex: 1,
-
+  memberItem: {
+    minHeight: 62,
+    paddingVertical: 8,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-
-    padding: 25,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.border,
   },
 
-  notFoundTitle: {
-    marginTop: 12,
+  memberAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+  },
 
-    fontSize: 16,
+  memberAvatarFallback: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#EFF6FF",
+  },
 
+  memberAvatarText: {
+    fontSize: 11,
     fontWeight: "900",
+    color: COLORS.primary,
+  },
 
+  memberInfo: {
+    flex: 1,
+    marginLeft: 10,
+  },
+
+  memberNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  memberName: {
+    fontSize: 11,
+    fontWeight: "800",
     color: COLORS.text,
   },
 
-  backToClubsButton: {
-    marginTop: 16,
+  onlineDot: {
+    width: 7,
+    height: 7,
+    marginLeft: 6,
+    borderRadius: 4,
+    backgroundColor: "#22C55E",
+  },
 
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+  memberRole: {
+    marginTop: 3,
+    fontSize: 9,
+    color: COLORS.textSecondary,
+  },
 
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(15,23,42,0.45)",
+  },
+
+  composer: {
+    padding: 16,
+    paddingBottom: 24,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    backgroundColor: "#FFFFFF",
+  },
+
+  composerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  composerTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: COLORS.text,
+  },
+
+  composerSubtitle: {
+    marginTop: 3,
+    fontSize: 9,
+    color: COLORS.textSecondary,
+  },
+
+  composerInput: {
+    minHeight: 150,
+    maxHeight: 260,
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    fontSize: 11,
+    lineHeight: 17,
+    color: COLORS.text,
+    backgroundColor: "#F8FAFC",
+  },
+
+  composerFooter: {
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  counter: {
+    fontSize: 9,
+    color: COLORS.textSecondary,
+  },
+
+  publishButton: {
+    minWidth: 90,
+    height: 40,
+    paddingHorizontal: 14,
     borderRadius: 12,
-
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: COLORS.primary,
   },
 
-  backToClubsText: {
+  publishButtonDisabled: {
+    opacity: 0.45,
+  },
+
+  publishText: {
+    marginLeft: 6,
     fontSize: 10,
-
-    fontWeight: "800",
-
+    fontWeight: "900",
     color: "#FFFFFF",
   },
 });

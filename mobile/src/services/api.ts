@@ -1771,3 +1771,283 @@ export async function getTimetable(
     stale: result.stale === true,
   };
 }
+
+// ============================================================
+// CLUBS
+// Dán toàn bộ block này vào CUỐI src/services/api.ts
+// ============================================================
+
+export type ClubMemberRole = "OWNER" | "ADMIN" | "MEMBER";
+
+export type ClubCategory = "ACADEMIC" | "SPORT" | "ART" | "VOLUNTEER" | "OTHER";
+
+export type ClubMember = {
+  id: number;
+  fullName: string;
+  studentId: string;
+  major: string | null;
+  className: string | null;
+  avatarUrl: string | null;
+  isOnline: boolean;
+  role: ClubMemberRole;
+  joinedAt: string;
+};
+
+export type Club = {
+  id: number;
+
+  name: string;
+  shortName: string;
+  description: string;
+  about: string | null;
+
+  category: ClubCategory;
+
+  icon: string | null;
+  color: string | null;
+  backgroundColor: string | null;
+
+  foundedYear: number | null;
+  meetingSchedule: string | null;
+  contact: string | null;
+
+  featured: boolean;
+
+  members: number;
+  posts: number;
+
+  joined: boolean;
+  memberRole: ClubMemberRole | null;
+
+  conversationId: number | null;
+
+  membersPreview?: ClubMember[];
+
+  createdAt: string;
+  updatedAt: string;
+};
+
+async function getClubAuthHeaders(): Promise<{
+  Authorization: string;
+}> {
+  const { getAuthToken } = await import("./auth");
+
+  const token = await getAuthToken();
+
+  if (!token) {
+    throw new Error("Chưa đăng nhập.");
+  }
+
+  return {
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+// ============================================================
+// GET CLUBS
+// ============================================================
+
+export async function getClubs(search = "", category = ""): Promise<Club[]> {
+  const params = new URLSearchParams();
+
+  if (search.trim()) {
+    params.set("search", search.trim());
+  }
+
+  if (category.trim() && category !== "ALL") {
+    params.set("category", category.trim());
+  }
+
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/api/clubs${query ? `?${query}` : ""}`,
+    {
+      headers: await getClubAuthHeaders(),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lấy danh sách câu lạc bộ.");
+  }
+
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// ============================================================
+// GET CLUB DETAIL
+// ============================================================
+
+export async function getClub(clubId: number): Promise<Club> {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}`, {
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lấy thông tin câu lạc bộ.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// JOIN CLUB
+// ============================================================
+
+export async function joinClub(clubId: number): Promise<{
+  joined: boolean;
+  role: ClubMemberRole;
+  conversationId: number | null;
+}> {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}/join`, {
+    method: "POST",
+
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tham gia câu lạc bộ.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// LEAVE CLUB
+// ============================================================
+
+export async function leaveClub(clubId: number): Promise<{
+  joined: boolean;
+}> {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}/leave`, {
+    method: "DELETE",
+
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể rời câu lạc bộ.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// GET CLUB CHAT
+// ============================================================
+
+export async function getClubChat(clubId: number): Promise<{
+  conversationId: number;
+  name: string;
+  avatarUrl: string | null;
+}> {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}/chat`, {
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể mở nhóm chat của câu lạc bộ.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// GET CLUB POSTS
+// ============================================================
+
+export async function getClubPosts(clubId: number): Promise<Post[]> {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}/posts`, {
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể lấy bài viết câu lạc bộ.");
+  }
+
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// ============================================================
+// CREATE CLUB POST
+// OWNER / ADMIN ONLY
+// ============================================================
+
+export async function createClubPost(
+  clubId: number,
+  content: string,
+): Promise<Post> {
+  const authHeaders = await getClubAuthHeaders();
+
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}/posts`, {
+    method: "POST",
+
+    headers: {
+      ...authHeaders,
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      content,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể đăng bài câu lạc bộ.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// UPDATE CLUB MEMBER ROLE
+// OWNER ONLY
+// ============================================================
+
+export async function updateClubMemberRole(
+  clubId: number,
+  memberUserId: number,
+  role: "ADMIN" | "MEMBER",
+) {
+  const authHeaders = await getClubAuthHeaders();
+
+  const response = await fetch(
+    `${API_URL}/api/clubs/${clubId}/members/${memberUserId}/role`,
+    {
+      method: "PATCH",
+
+      headers: {
+        ...authHeaders,
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        role,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "Không thể cập nhật quyền thành viên CLB.",
+    );
+  }
+
+  return result.data;
+}

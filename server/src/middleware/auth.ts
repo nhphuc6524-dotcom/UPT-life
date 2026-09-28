@@ -5,10 +5,15 @@ import { prisma } from "../lib/prisma.js";
 const JWT_SECRET =
   process.env.JWT_SECRET || "development-secret";
 
-export type AuthenticatedRequest = Request & {
+export interface AuthenticatedRequest
+  extends Request {
   userId?: number;
-  role?: "STUDENT" | "ADMIN";
-};
+
+  role?:
+    | "STUDENT"
+    | "DEPARTMENT"
+    | "ADMIN";
+}
 
 export async function authenticateToken(
   req: Request,
