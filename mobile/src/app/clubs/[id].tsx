@@ -104,7 +104,7 @@ function getRoleLabel(role: ClubMemberRole) {
     case "OWNER":
       return "Chủ nhiệm";
     case "ADMIN":
-      return "Quản trị viên";
+      return "Phó chủ nhiệm / Quản trị viên";
     default:
       return "Thành viên";
   }
@@ -474,6 +474,20 @@ export default function ClubDetailScreen() {
                 />
 
                 <Text style={styles.chatButtonText}>Nhóm chat CLB</Text>
+
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+            )}
+
+            {(club.memberRole === "OWNER" || club.memberRole === "ADMIN") && (
+              <TouchableOpacity
+                style={styles.manageButton}
+                activeOpacity={0.85}
+                onPress={() => router.push(`/club-manage/${club.id}` as any)}
+              >
+                <Ionicons name="settings-outline" size={20} color="#7C3AED" />
+
+                <Text style={styles.manageButtonText}>Quản lý câu lạc bộ</Text>
 
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
@@ -1053,6 +1067,26 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "900",
     color: COLORS.primary,
+  },
+
+  manageButton: {
+    minHeight: 48,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E9D5FF",
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FAF5FF",
+  },
+
+  manageButtonText: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 11,
+    fontWeight: "900",
+    color: "#7C3AED",
   },
 
   tabs: {

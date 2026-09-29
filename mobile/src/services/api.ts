@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 import { fetch as expoFetch } from "expo/fetch";
-const API_HOST = "192.168.1.227";
+const API_HOST = "192.168.110.180";
 const API_PORT = 3000;
 
 export const API_URL = `http://${API_HOST}:${API_PORT}`;
@@ -2047,6 +2047,202 @@ export async function updateClubMemberRole(
     throw new Error(
       result.message || "Không thể cập nhật quyền thành viên CLB.",
     );
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// CREATE CLUB
+// Dán block này vào cuối mobile/src/services/api.ts
+// ============================================================
+
+export type CreateClubData = {
+  name: string;
+  shortName: string;
+  description: string;
+  about?: string;
+  category: ClubCategory;
+  meetingSchedule?: string;
+  contact?: string;
+};
+
+export async function createClub(data: CreateClubData): Promise<Club> {
+  const authHeaders = await getClubAuthHeaders();
+
+  const response = await fetch(`${API_URL}/api/clubs`, {
+    method: "POST",
+
+    headers: {
+      ...authHeaders,
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      name: data.name.trim(),
+      shortName: data.shortName.trim(),
+      description: data.description.trim(),
+      about: data.about?.trim() || "",
+      category: data.category,
+      meetingSchedule: data.meetingSchedule?.trim() || "",
+      contact: data.contact?.trim() || "",
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tạo câu lạc bộ.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// CLUB MANAGEMENT
+// Dán block này vào CUỐI mobile/src/services/api.ts
+// Yêu cầu api.ts đã có Club, ClubMember, ClubCategory,
+// CreateClubData và getClubAuthHeaders().
+// ============================================================
+
+export type UpdateClubData = {
+  name?: string;
+  shortName?: string;
+  description?: string;
+  about?: string;
+  category?: ClubCategory;
+  meetingSchedule?: string;
+  contact?: string;
+};
+
+// ============================================================
+// GET ALL CLUB MEMBERS
+// ============================================================
+
+export async function getClubMembers(clubId: number): Promise<ClubMember[]> {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}/members`, {
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "Không thể lấy danh sách thành viên CLB.",
+    );
+  }
+
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// ============================================================
+// UPDATE CLUB INFO
+// OWNER / ADMIN
+// ============================================================
+
+export async function updateClub(
+  clubId: number,
+  data: UpdateClubData,
+): Promise<Club> {
+  const authHeaders = await getClubAuthHeaders();
+
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}`, {
+    method: "PATCH",
+
+    headers: {
+      ...authHeaders,
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể cập nhật CLB.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// TRANSFER OWNER
+// OWNER ONLY
+// Chủ nhiệm cũ tự chuyển thành ADMIN.
+// ============================================================
+
+export async function transferClubOwner(
+  clubId: number,
+  newOwnerUserId: number,
+) {
+  const authHeaders = await getClubAuthHeaders();
+
+  const response = await fetch(
+    `${API_URL}/api/clubs/${clubId}/transfer-owner`,
+    {
+      method: "PATCH",
+
+      headers: {
+        ...authHeaders,
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        userId: newOwnerUserId,
+      }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể chuyển quyền chủ nhiệm.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// REMOVE CLUB MEMBER
+// OWNER ONLY
+// ============================================================
+
+export async function removeClubMember(clubId: number, memberUserId: number) {
+  const response = await fetch(
+    `${API_URL}/api/clubs/${clubId}/members/${memberUserId}`,
+    {
+      method: "DELETE",
+
+      headers: await getClubAuthHeaders(),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể xóa thành viên khỏi CLB.");
+  }
+
+  return result.data;
+}
+
+// ============================================================
+// DELETE CLUB
+// OWNER ONLY
+// ============================================================
+
+export async function deleteClub(clubId: number) {
+  const response = await fetch(`${API_URL}/api/clubs/${clubId}`, {
+    method: "DELETE",
+
+    headers: await getClubAuthHeaders(),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể xóa câu lạc bộ.");
   }
 
   return result.data;

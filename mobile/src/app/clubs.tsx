@@ -269,6 +269,30 @@ export default function ClubsScreen() {
             </View>
           </View>
 
+          <TouchableOpacity
+            style={styles.createClubButton}
+            activeOpacity={0.85}
+            onPress={() => router.push("/create-club" as any)}
+          >
+            <View style={styles.createClubIcon}>
+              <Ionicons
+                name="add-circle-outline"
+                size={22}
+                color={COLORS.primary}
+              />
+            </View>
+
+            <View style={styles.createClubInfo}>
+              <Text style={styles.createClubTitle}>Tạo câu lạc bộ mới</Text>
+
+              <Text style={styles.createClubSubtitle}>
+                Sinh viên có thể tự tạo CLB và trở thành chủ nhiệm
+              </Text>
+            </View>
+
+            <Ionicons name="chevron-forward" size={19} color="#94A3B8" />
+          </TouchableOpacity>
+
           <View style={styles.statsRow}>
             <StatCard
               icon="albums-outline"
@@ -688,6 +712,46 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 15,
     color: "rgba(255,255,255,0.86)",
+  },
+
+  createClubButton: {
+    minHeight: 66,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#DBEAFE",
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+  },
+
+  createClubIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#EFF6FF",
+  },
+
+  createClubInfo: {
+    flex: 1,
+    marginLeft: 10,
+  },
+
+  createClubTitle: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: COLORS.text,
+  },
+
+  createClubSubtitle: {
+    marginTop: 3,
+    fontSize: 9,
+    lineHeight: 13,
+    color: COLORS.textSecondary,
   },
 
   statsRow: {

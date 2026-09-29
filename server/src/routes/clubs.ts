@@ -162,6 +162,240 @@ router.get("/", async (req, res) => {
   }
 });
 
+
+// ============================================================
+// POST /api/clubs
+// Sinh viên tự tạo CLB và trở thành OWNER.
+// Đồng thời tạo group chat và thêm chủ nhiệm vào nhóm.
+// ============================================================
+
+router.post("/", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Không xác định được người dùng.",
+      });
+    }
+
+    const name = String(req.body.name || "").trim();
+    const shortName = String(req.body.shortName || "").trim();
+    const description = String(req.body.description || "").trim();
+    const about = String(req.body.about || "").trim();
+    const meetingSchedule = String(
+      req.body.meetingSchedule || "",
+    ).trim();
+    const contact = String(req.body.contact || "").trim();
+
+    const rawCategory = String(req.body.category || "")
+      .trim()
+      .toUpperCase();
+
+    const allowedCategories = new Set([
+      "ACADEMIC",
+      "SPORT",
+      "ART",
+      "VOLUNTEER",
+      "OTHER",
+    ]);
+
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập tên câu lạc bộ.",
+      });
+    }
+
+    if (name.length < 3 || name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Tên CLB phải từ 3 đến 100 ký tự.",
+      });
+    }
+
+    if (!shortName) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập tên viết tắt của CLB.",
+      });
+    }
+
+    if (shortName.length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: "Tên viết tắt không được vượt quá 50 ký tự.",
+      });
+    }
+
+    if (!description) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập mô tả câu lạc bộ.",
+      });
+    }
+
+    if (description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Mô tả CLB không được vượt quá 500 ký tự.",
+      });
+    }
+
+    if (!allowedCategories.has(rawCategory)) {
+      return res.status(400).json({
+        success: false,
+        message: "Danh mục câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    const existingClub = await prisma.club.findFirst({
+      where: {
+        name,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (existingClub) {
+      return res.status(409).json({
+        success: false,
+        message: "Tên câu lạc bộ này đã tồn tại.",
+      });
+    }
+
+    const appearanceByCategory: Record<
+      string,
+      {
+        icon: string;
+        color: string;
+        backgroundColor: string;
+      }
+    > = {
+      ACADEMIC: {
+        icon: "school-outline",
+        color: "#2563EB",
+        backgroundColor: "#EFF6FF",
+      },
+      SPORT: {
+        icon: "football-outline",
+        color: "#16A34A",
+        backgroundColor: "#F0FDF4",
+      },
+      ART: {
+        icon: "color-palette-outline",
+        color: "#DB2777",
+        backgroundColor: "#FDF2F8",
+      },
+      VOLUNTEER: {
+        icon: "heart-outline",
+        color: "#EA580C",
+        backgroundColor: "#FFF7ED",
+      },
+      OTHER: {
+        icon: "people-outline",
+        color: "#64748B",
+        backgroundColor: "#F8FAFC",
+      },
+    };
+
+    const appearance =
+      appearanceByCategory[rawCategory] ||
+      appearanceByCategory.OTHER;
+
+    const created = await prisma.$transaction(async (tx) => {
+      const club = await tx.club.create({
+        data: {
+          name,
+          shortName,
+          description,
+          about: about || null,
+          category: rawCategory as any,
+          icon: appearance.icon,
+          color: appearance.color,
+          backgroundColor: appearance.backgroundColor,
+          meetingSchedule: meetingSchedule || null,
+          contact: contact || null,
+          isFeatured: false,
+        },
+      });
+
+      const membership = await tx.clubMember.create({
+        data: {
+          clubId: club.id,
+          userId,
+          role: "OWNER",
+        },
+      });
+
+      const conversation = await tx.conversation.create({
+        data: {
+          name: club.name,
+          isGroup: true,
+          clubId: club.id,
+          updatedAt: new Date(),
+        },
+      });
+
+      await tx.conversationMember.create({
+        data: {
+          conversationId: conversation.id,
+          userId,
+          isOwner: true,
+          isAdmin: true,
+        },
+      });
+
+      return {
+        club,
+        membership,
+        conversation,
+      };
+    });
+
+    return res.status(201).json({
+      success: true,
+      message:
+        "Tạo câu lạc bộ thành công. Bạn hiện là chủ nhiệm CLB.",
+      data: {
+        id: created.club.id,
+        name: created.club.name,
+        shortName: created.club.shortName,
+        description: created.club.description,
+        about: created.club.about,
+        category: created.club.category,
+        icon: created.club.icon,
+        color: created.club.color,
+        backgroundColor: created.club.backgroundColor,
+        foundedYear: created.club.foundedYear,
+        meetingSchedule: created.club.meetingSchedule,
+        contact: created.club.contact,
+        featured: created.club.isFeatured,
+
+        members: 1,
+        posts: 0,
+
+        joined: true,
+        memberRole: created.membership.role,
+
+        conversationId: created.conversation.id,
+
+        createdAt: created.club.createdAt,
+        updatedAt: created.club.updatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("POST /api/clubs ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể tạo câu lạc bộ.",
+    });
+  }
+});
+
 // ============================================================
 // GET /api/clubs/:id/posts
 // ============================================================
@@ -871,6 +1105,776 @@ router.patch("/:id/members/:memberUserId/role", async (req, res) => {
   }
 });
 
+
+// ============================================================
+// GET /api/clubs/:id/members
+// Thành viên CLB có thể xem danh sách đầy đủ.
+// OWNER / ADMIN dùng danh sách này để quản lý thành viên.
+// ============================================================
+
+router.get("/:id/members", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const clubId = parseClubId(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Không xác định được người dùng.",
+      });
+    }
+
+    if (!clubId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    const myMembership = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId,
+        },
+      },
+      select: {
+        role: true,
+      },
+    });
+
+    if (!myMembership) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Bạn cần tham gia CLB trước khi xem danh sách thành viên.",
+      });
+    }
+
+    const members = await prisma.clubMember.findMany({
+      where: {
+        clubId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            studentId: true,
+            major: true,
+            className: true,
+            avatarUrl: true,
+            isOnline: true,
+          },
+        },
+      },
+      orderBy: {
+        joinedAt: "asc",
+      },
+    });
+
+    const rolePriority: Record<string, number> = {
+      OWNER: 0,
+      ADMIN: 1,
+      MEMBER: 2,
+    };
+
+    members.sort(
+      (a, b) =>
+        (rolePriority[a.role] ?? 99) -
+          (rolePriority[b.role] ?? 99) ||
+        a.joinedAt.getTime() - b.joinedAt.getTime(),
+    );
+
+    return res.json({
+      success: true,
+      data: members.map((member) => ({
+        id: member.user.id,
+        fullName: member.user.fullName,
+        studentId: member.user.studentId,
+        major: member.user.major,
+        className: member.user.className,
+        avatarUrl: member.user.avatarUrl,
+        isOnline: member.user.isOnline,
+        role: member.role,
+        joinedAt: member.joinedAt,
+      })),
+    });
+  } catch (error) {
+    console.error(
+      "GET /api/clubs/:id/members ERROR:",
+      error,
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể lấy danh sách thành viên CLB.",
+    });
+  }
+});
+
+// ============================================================
+// PATCH /api/clubs/:id
+// OWNER / ADMIN có thể chỉnh sửa thông tin CLB.
+// ============================================================
+
+router.patch("/:id", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const clubId = parseClubId(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Không xác định được người dùng.",
+      });
+    }
+
+    if (!clubId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    const myMembership = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId,
+        },
+      },
+      select: {
+        role: true,
+      },
+    });
+
+    if (
+      !myMembership ||
+      !["OWNER", "ADMIN"].includes(myMembership.role)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Chỉ chủ nhiệm hoặc quản trị viên mới được chỉnh sửa CLB.",
+      });
+    }
+
+    const currentClub = await prisma.club.findUnique({
+      where: {
+        id: clubId,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    if (!currentClub) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy câu lạc bộ.",
+      });
+    }
+
+    const name =
+      req.body.name !== undefined
+        ? String(req.body.name).trim()
+        : undefined;
+
+    const shortName =
+      req.body.shortName !== undefined
+        ? String(req.body.shortName).trim()
+        : undefined;
+
+    const description =
+      req.body.description !== undefined
+        ? String(req.body.description).trim()
+        : undefined;
+
+    const about =
+      req.body.about !== undefined
+        ? String(req.body.about).trim()
+        : undefined;
+
+    const meetingSchedule =
+      req.body.meetingSchedule !== undefined
+        ? String(req.body.meetingSchedule).trim()
+        : undefined;
+
+    const contact =
+      req.body.contact !== undefined
+        ? String(req.body.contact).trim()
+        : undefined;
+
+    const rawCategory =
+      req.body.category !== undefined
+        ? String(req.body.category).trim().toUpperCase()
+        : undefined;
+
+    const allowedCategories = new Set([
+      "ACADEMIC",
+      "SPORT",
+      "ART",
+      "VOLUNTEER",
+      "OTHER",
+    ]);
+
+    if (name !== undefined) {
+      if (name.length < 3 || name.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Tên CLB phải từ 3 đến 100 ký tự.",
+        });
+      }
+
+      const duplicate = await prisma.club.findFirst({
+        where: {
+          name,
+          NOT: {
+            id: clubId,
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          message: "Tên câu lạc bộ này đã tồn tại.",
+        });
+      }
+    }
+
+    if (
+      shortName !== undefined &&
+      (!shortName || shortName.length > 50)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Tên viết tắt phải có nội dung và không vượt quá 50 ký tự.",
+      });
+    }
+
+    if (
+      description !== undefined &&
+      (!description || description.length > 500)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Mô tả phải có nội dung và không vượt quá 500 ký tự.",
+      });
+    }
+
+    if (
+      rawCategory !== undefined &&
+      !allowedCategories.has(rawCategory)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Danh mục câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    const appearanceByCategory: Record<
+      string,
+      {
+        icon: string;
+        color: string;
+        backgroundColor: string;
+      }
+    > = {
+      ACADEMIC: {
+        icon: "school-outline",
+        color: "#2563EB",
+        backgroundColor: "#EFF6FF",
+      },
+      SPORT: {
+        icon: "football-outline",
+        color: "#16A34A",
+        backgroundColor: "#F0FDF4",
+      },
+      ART: {
+        icon: "color-palette-outline",
+        color: "#DB2777",
+        backgroundColor: "#FDF2F8",
+      },
+      VOLUNTEER: {
+        icon: "heart-outline",
+        color: "#EA580C",
+        backgroundColor: "#FFF7ED",
+      },
+      OTHER: {
+        icon: "people-outline",
+        color: "#64748B",
+        backgroundColor: "#F8FAFC",
+      },
+    };
+
+    const categoryAppearance =
+      rawCategory !== undefined
+        ? appearanceByCategory[rawCategory]
+        : null;
+
+    const data: any = {};
+
+    if (name !== undefined) data.name = name;
+    if (shortName !== undefined) data.shortName = shortName;
+    if (description !== undefined) data.description = description;
+    if (about !== undefined) data.about = about || null;
+
+    if (meetingSchedule !== undefined) {
+      data.meetingSchedule = meetingSchedule || null;
+    }
+
+    if (contact !== undefined) {
+      data.contact = contact || null;
+    }
+
+    if (rawCategory !== undefined) {
+      data.category = rawCategory as any;
+      data.icon = categoryAppearance?.icon;
+      data.color = categoryAppearance?.color;
+      data.backgroundColor =
+        categoryAppearance?.backgroundColor;
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const club = await tx.club.update({
+        where: {
+          id: clubId,
+        },
+        data,
+      });
+
+      if (name !== undefined && name !== currentClub.name) {
+        await tx.conversation.updateMany({
+          where: {
+            clubId,
+          },
+          data: {
+            name,
+          },
+        });
+      }
+
+      return club;
+    });
+
+    return res.json({
+      success: true,
+      message: "Đã cập nhật thông tin câu lạc bộ.",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("PATCH /api/clubs/:id ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể cập nhật câu lạc bộ.",
+    });
+  }
+});
+
+// ============================================================
+// PATCH /api/clubs/:id/transfer-owner
+// OWNER chuyển quyền chủ nhiệm cho một thành viên khác.
+// Chủ nhiệm cũ tự động trở thành ADMIN.
+// ============================================================
+
+router.patch("/:id/transfer-owner", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const clubId = parseClubId(req.params.id);
+    const newOwnerUserId = Number(req.body.userId);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Không xác định được người dùng.",
+      });
+    }
+
+    if (!clubId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    if (
+      !Number.isInteger(newOwnerUserId) ||
+      newOwnerUserId <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Thành viên nhận quyền không hợp lệ.",
+      });
+    }
+
+    if (newOwnerUserId === userId) {
+      return res.status(400).json({
+        success: false,
+        message: "Bạn đang là chủ nhiệm của CLB.",
+      });
+    }
+
+    const ownerMembership = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId,
+        },
+      },
+    });
+
+    if (
+      !ownerMembership ||
+      ownerMembership.role !== "OWNER"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Chỉ chủ nhiệm hiện tại mới được chuyển quyền.",
+      });
+    }
+
+    const targetMembership = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId: newOwnerUserId,
+        },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+          },
+        },
+      },
+    });
+
+    if (!targetMembership) {
+      return res.status(404).json({
+        success: false,
+        message:
+          "Người nhận quyền phải là thành viên của CLB.",
+      });
+    }
+
+    const conversation = await prisma.conversation.findUnique({
+      where: {
+        clubId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.clubMember.update({
+        where: {
+          clubId_userId: {
+            clubId,
+            userId,
+          },
+        },
+        data: {
+          role: "ADMIN",
+        },
+      });
+
+      await tx.clubMember.update({
+        where: {
+          clubId_userId: {
+            clubId,
+            userId: newOwnerUserId,
+          },
+        },
+        data: {
+          role: "OWNER",
+        },
+      });
+
+      if (conversation) {
+        await tx.conversationMember.updateMany({
+          where: {
+            conversationId: conversation.id,
+            userId,
+          },
+          data: {
+            isOwner: false,
+            isAdmin: true,
+          },
+        });
+
+        await tx.conversationMember.updateMany({
+          where: {
+            conversationId: conversation.id,
+            userId: newOwnerUserId,
+          },
+          data: {
+            isOwner: true,
+            isAdmin: true,
+          },
+        });
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: `Đã chuyển quyền chủ nhiệm cho ${targetMembership.user.fullName}.`,
+      data: {
+        previousOwnerRole: "ADMIN",
+        newOwnerUserId,
+        newOwnerName: targetMembership.user.fullName,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "PATCH /api/clubs/:id/transfer-owner ERROR:",
+      error,
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể chuyển quyền chủ nhiệm.",
+    });
+  }
+});
+
+// ============================================================
+// DELETE /api/clubs/:id/members/:memberUserId
+// OWNER xóa một thành viên khỏi CLB và group chat.
+// ============================================================
+
+router.delete("/:id/members/:memberUserId", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const clubId = parseClubId(req.params.id);
+    const memberUserId = Number(req.params.memberUserId);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Không xác định được người dùng.",
+      });
+    }
+
+    if (!clubId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    if (
+      !Number.isInteger(memberUserId) ||
+      memberUserId <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Thành viên không hợp lệ.",
+      });
+    }
+
+    const owner = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId,
+        },
+      },
+      select: {
+        role: true,
+      },
+    });
+
+    if (!owner || owner.role !== "OWNER") {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Chỉ chủ nhiệm CLB mới được xóa thành viên.",
+      });
+    }
+
+    if (memberUserId === userId) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Chủ nhiệm không thể tự xóa mình khỏi CLB. Hãy chuyển quyền hoặc xóa CLB.",
+      });
+    }
+
+    const target = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId: memberUserId,
+        },
+      },
+      include: {
+        user: {
+          select: {
+            fullName: true,
+          },
+        },
+      },
+    });
+
+    if (!target) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy thành viên.",
+      });
+    }
+
+    if (target.role === "OWNER") {
+      return res.status(400).json({
+        success: false,
+        message: "Không thể xóa chủ nhiệm hiện tại.",
+      });
+    }
+
+    const conversation = await prisma.conversation.findUnique({
+      where: {
+        clubId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.clubMember.delete({
+        where: {
+          clubId_userId: {
+            clubId,
+            userId: memberUserId,
+          },
+        },
+      });
+
+      if (conversation) {
+        await tx.conversationMember.deleteMany({
+          where: {
+            conversationId: conversation.id,
+            userId: memberUserId,
+          },
+        });
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: `Đã xóa ${target.user.fullName} khỏi CLB.`,
+      data: {
+        userId: memberUserId,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "DELETE /api/clubs/:id/members/:memberUserId ERROR:",
+      error,
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể xóa thành viên khỏi CLB.",
+    });
+  }
+});
+
+// ============================================================
+// DELETE /api/clubs/:id
+// OWNER tự xóa CLB.
+// Quan hệ onDelete: Cascade sẽ dọn ClubMember, Post và Conversation.
+// ============================================================
+
+router.delete("/:id", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const clubId = parseClubId(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Không xác định được người dùng.",
+      });
+    }
+
+    if (!clubId) {
+      return res.status(400).json({
+        success: false,
+        message: "ID câu lạc bộ không hợp lệ.",
+      });
+    }
+
+    const owner = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId,
+        },
+      },
+      select: {
+        role: true,
+      },
+    });
+
+    if (!owner || owner.role !== "OWNER") {
+      return res.status(403).json({
+        success: false,
+        message: "Chỉ chủ nhiệm CLB mới được xóa CLB.",
+      });
+    }
+
+    const club = await prisma.club.findUnique({
+      where: {
+        id: clubId,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    if (!club) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy câu lạc bộ.",
+      });
+    }
+
+    await prisma.club.delete({
+      where: {
+        id: clubId,
+      },
+    });
+
+    return res.json({
+      success: true,
+      message: `Đã xóa câu lạc bộ ${club.name}.`,
+      data: {
+        id: club.id,
+      },
+    });
+  } catch (error) {
+    console.error("DELETE /api/clubs/:id ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Không thể xóa câu lạc bộ.",
+    });
+  }
+});
+
 // ============================================================
 // GET /api/clubs/:id
 // ============================================================
@@ -946,9 +1950,17 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    const myMembership = club.members.find(
-      (member) => member.userId === userId,
-    );
+    const myMembership = await prisma.clubMember.findUnique({
+      where: {
+        clubId_userId: {
+          clubId,
+          userId,
+        },
+      },
+      select: {
+        role: true,
+      },
+    });
 
     return res.json({
       success: true,
