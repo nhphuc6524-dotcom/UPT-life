@@ -18,8 +18,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { API_URL } from "../services/api";
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } =
-  Dimensions.get("window");
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const isSmallScreen = SCREEN_WIDTH < 380;
 const isShortScreen = SCREEN_HEIGHT < 700;
@@ -107,9 +106,7 @@ export default function RegisterScreen() {
   // ======================================================
 
   const isValidUptEmail = (value: string) => {
-    return /^[a-zA-Z0-9._%+-]+@stu\.upt\.edu\.vn$/i.test(
-      value.trim()
-    );
+    return /^[a-zA-Z0-9._%+-]+@stu\.upt\.edu\.vn$/i.test(value.trim());
   };
 
   // ======================================================
@@ -122,58 +119,40 @@ export default function RegisterScreen() {
     const trimmedEmail = email.trim().toLowerCase();
 
     if (!trimmedName) {
-      Alert.alert(
-        "Thiếu thông tin",
-        "Vui lòng nhập họ và tên."
-      );
+      Alert.alert("Thiếu thông tin", "Vui lòng nhập họ và tên.");
       return false;
     }
 
     if (trimmedName.length < 2) {
-      Alert.alert(
-        "Họ tên không hợp lệ",
-        "Vui lòng nhập họ và tên đầy đủ."
-      );
+      Alert.alert("Họ tên không hợp lệ", "Vui lòng nhập họ và tên đầy đủ.");
       return false;
     }
 
     if (!trimmedStudentId) {
-      Alert.alert(
-        "Thiếu thông tin",
-        "Vui lòng nhập mã sinh viên."
-      );
+      Alert.alert("Thiếu thông tin", "Vui lòng nhập mã sinh viên.");
       return false;
     }
 
     if (!trimmedEmail) {
-      Alert.alert(
-        "Thiếu thông tin",
-        "Vui lòng nhập email sinh viên."
-      );
+      Alert.alert("Thiếu thông tin", "Vui lòng nhập email sinh viên.");
       return false;
     }
 
     if (!isValidUptEmail(trimmedEmail)) {
       Alert.alert(
         "Email không hợp lệ",
-        "Vui lòng sử dụng email sinh viên có dạng @stu.upt.edu.vn."
+        "Vui lòng sử dụng email sinh viên có dạng @stu.upt.edu.vn.",
       );
       return false;
     }
 
     if (!password) {
-      Alert.alert(
-        "Thiếu thông tin",
-        "Vui lòng nhập mật khẩu."
-      );
+      Alert.alert("Thiếu thông tin", "Vui lòng nhập mật khẩu.");
       return false;
     }
 
     if (password.length < 6) {
-      Alert.alert(
-        "Mật khẩu quá ngắn",
-        "Mật khẩu phải có ít nhất 6 ký tự."
-      );
+      Alert.alert("Mật khẩu quá ngắn", "Mật khẩu phải có ít nhất 6 ký tự.");
       return false;
     }
 
@@ -193,51 +172,34 @@ export default function RegisterScreen() {
       return;
     }
 
-    const normalizedEmail =
-      email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
     try {
       setSendingOtp(true);
 
-      const response = await fetch(
-        `${API_URL}/api/auth/send-otp`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            studentId: studentId.trim(),
-            email: normalizedEmail,
-            purpose: "REGISTER",
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/auth/send-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          studentId: studentId.trim(),
+          email: normalizedEmail,
+          purpose: "REGISTER",
+        }),
+      });
 
       const result = await response.json();
 
-      console.log(
-        "========== SEND OTP RESPONSE =========="
-      );
-      console.log(
-        "URL:",
-        `${API_URL}/api/auth/send-otp`
-      );
+      console.log("========== SEND OTP RESPONSE ==========");
+      console.log("URL:", `${API_URL}/api/auth/send-otp`);
       console.log("STATUS:", response.status);
       console.log("OK:", response.ok);
-      console.log(
-        "RESULT:",
-        JSON.stringify(result, null, 2)
-      );
-      console.log(
-        "========================================"
-      );
+      console.log("RESULT:", JSON.stringify(result, null, 2));
+      console.log("========================================");
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message ||
-            "Không thể gửi mã OTP."
-        );
+        throw new Error(result.message || "Không thể gửi mã OTP.");
       }
 
       setOtp("");
@@ -247,19 +209,16 @@ export default function RegisterScreen() {
 
       Alert.alert(
         "Đã gửi mã OTP",
-        `Mã xác nhận đã được gửi đến ${normalizedEmail}. Vui lòng kiểm tra hộp thư.`
+        `Mã xác nhận đã được gửi đến ${normalizedEmail}. Vui lòng kiểm tra hộp thư.`,
       );
     } catch (error) {
-      console.error(
-        "Send OTP error:",
-        error
-      );
+      console.error("Send OTP error:", error);
 
       Alert.alert(
         "Gửi OTP thất bại",
         error instanceof Error
           ? error.message
-          : "Không thể gửi mã OTP. Vui lòng thử lại."
+          : "Không thể gửi mã OTP. Vui lòng thử lại.",
       );
     } finally {
       setSendingOtp(false);
@@ -271,32 +230,22 @@ export default function RegisterScreen() {
   // ======================================================
 
   const handleVerifyOtp = async () => {
-    const normalizedEmail =
-      email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
     const normalizedOtp = otp.trim();
 
     if (!normalizedOtp) {
-      Alert.alert(
-        "Thiếu mã OTP",
-        "Vui lòng nhập mã OTP được gửi đến email."
-      );
+      Alert.alert("Thiếu mã OTP", "Vui lòng nhập mã OTP được gửi đến email.");
       return;
     }
 
     if (normalizedOtp.length !== OTP_LENGTH) {
-      Alert.alert(
-        "Mã OTP không hợp lệ",
-        "Mã OTP phải gồm 6 chữ số."
-      );
+      Alert.alert("Mã OTP không hợp lệ", "Mã OTP phải gồm 6 chữ số.");
       return;
     }
 
     if (!/^\d{6}$/.test(normalizedOtp)) {
-      Alert.alert(
-        "Mã OTP không hợp lệ",
-        "Mã OTP chỉ được chứa 6 chữ số."
-      );
+      Alert.alert("Mã OTP không hợp lệ", "Mã OTP chỉ được chứa 6 chữ số.");
       return;
     }
 
@@ -311,60 +260,33 @@ export default function RegisterScreen() {
       // 1. VERIFY OTP
       // ==================================================
 
-      const verifyResponse = await fetch(
-        `${API_URL}/api/auth/verify-otp`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            studentId: studentId.trim(),
-            email: normalizedEmail,
-            code: normalizedOtp,
-            purpose: "REGISTER",
-          }),
-        }
-      );
+      const verifyResponse = await fetch(`${API_URL}/api/auth/verify-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          studentId: studentId.trim(),
+          email: normalizedEmail,
+          code: normalizedOtp,
+          purpose: "REGISTER",
+        }),
+      });
 
-      const verifyResult =
-        await verifyResponse.json();
+      const verifyResult = await verifyResponse.json();
 
-      console.log(
-        "========== VERIFY OTP RESPONSE =========="
-      );
+      console.log("========== VERIFY OTP RESPONSE ==========");
 
-      console.log(
-        "URL:",
-        `${API_URL}/api/auth/verify-otp`
-      );
+      console.log("URL:", `${API_URL}/api/auth/verify-otp`);
 
-      console.log(
-        "STATUS:",
-        verifyResponse.status
-      );
+      console.log("STATUS:", verifyResponse.status);
 
-      console.log(
-        "RESULT:",
-        JSON.stringify(
-          verifyResult,
-          null,
-          2
-        )
-      );
+      console.log("RESULT:", JSON.stringify(verifyResult, null, 2));
 
-      console.log(
-        "=========================================="
-      );
+      console.log("==========================================");
 
-      if (
-        !verifyResponse.ok ||
-        !verifyResult.success
-      ) {
-        throw new Error(
-          verifyResult.message ||
-            "Mã OTP không chính xác."
-        );
+      if (!verifyResponse.ok || !verifyResult.success) {
+        throw new Error(verifyResult.message || "Mã OTP không chính xác.");
       }
 
       // ==================================================
@@ -379,62 +301,33 @@ export default function RegisterScreen() {
 
       setRegistering(true);
 
-      const registerResponse =
-        await fetch(
-          `${API_URL}/api/auth/register`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              fullName: name.trim(),
-              studentId:
-                studentId.trim(),
-              email: normalizedEmail,
-              password,
-            }),
-          }
-        );
+      const registerResponse = await fetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName: name.trim(),
+          studentId: studentId.trim(),
+          email: normalizedEmail,
+          password,
+        }),
+      });
 
-      const registerResult =
-        await registerResponse.json();
+      const registerResult = await registerResponse.json();
 
-      console.log(
-        "========== REGISTER RESPONSE =========="
-      );
+      console.log("========== REGISTER RESPONSE ==========");
 
-      console.log(
-        "URL:",
-        `${API_URL}/api/auth/register`
-      );
+      console.log("URL:", `${API_URL}/api/auth/register`);
 
-      console.log(
-        "STATUS:",
-        registerResponse.status
-      );
+      console.log("STATUS:", registerResponse.status);
 
-      console.log(
-        "RESULT:",
-        JSON.stringify(
-          registerResult,
-          null,
-          2
-        )
-      );
+      console.log("RESULT:", JSON.stringify(registerResult, null, 2));
 
-      console.log(
-        "========================================"
-      );
+      console.log("========================================");
 
-      if (
-        !registerResponse.ok ||
-        !registerResult.success
-      ) {
-        throw new Error(
-          registerResult.message ||
-            "Không thể tạo tài khoản."
-        );
+      if (!registerResponse.ok || !registerResult.success) {
+        throw new Error(registerResult.message || "Không thể tạo tài khoản.");
       }
 
       // ==================================================
@@ -451,17 +344,14 @@ export default function RegisterScreen() {
               router.replace("/login");
             },
           },
-        ]
+        ],
       );
 
       setTimeout(() => {
         router.replace("/login");
       }, 1000);
     } catch (error) {
-      console.error(
-        "Verify/Register error:",
-        error
-      );
+      console.error("Verify/Register error:", error);
 
       setOtpVerified(false);
 
@@ -469,7 +359,7 @@ export default function RegisterScreen() {
         "Đăng ký thất bại",
         error instanceof Error
           ? error.message
-          : "Không thể xác nhận OTP hoặc tạo tài khoản."
+          : "Không thể xác nhận OTP hoặc tạo tài khoản.",
       );
     } finally {
       setVerifyingOtp(false);
@@ -481,9 +371,7 @@ export default function RegisterScreen() {
   // RESET OTP / CHANGE EMAIL
   // ======================================================
 
-  const handleChangeEmail = (
-    value: string
-  ) => {
+  const handleChangeEmail = (value: string) => {
     setEmail(value);
 
     setOtpSent(false);
@@ -516,38 +404,26 @@ export default function RegisterScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={styles.keyboard}
-        behavior={
-          Platform.OS === "ios"
-            ? "padding"
-            : "height"
-        }
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
-          contentContainerStyle={
-            styles.scrollContent
-          }
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
           <View style={styles.wrapper}>
-
             {/* ======================================
                 HEADER
             ====================================== */}
 
             <View style={styles.header}>
-
               <TouchableOpacity
                 style={styles.backButton}
                 onPress={handleBack}
                 activeOpacity={0.7}
               >
-                <Ionicons
-                  name="arrow-back"
-                  size={21}
-                  color={COLORS.text}
-                />
+                <Ionicons name="arrow-back" size={21} color={COLORS.text} />
               </TouchableOpacity>
 
               <View style={styles.headerLogo}>
@@ -559,7 +435,6 @@ export default function RegisterScreen() {
               </View>
 
               <View style={styles.headerSpacer} />
-
             </View>
 
             {/* ======================================
@@ -567,37 +442,19 @@ export default function RegisterScreen() {
             ====================================== */}
 
             <View style={styles.brandSection}>
-
-              <Text style={styles.appName}>
-                UPT Life
-              </Text>
+              <Text style={styles.appName}>UPT Life</Text>
 
               <Text style={styles.tagline}>
                 Kết nối – Chia sẻ – Trải nghiệm
               </Text>
 
               <View style={styles.brandLine}>
+                <View style={styles.brandLineBlue} />
 
-                <View
-                  style={
-                    styles.brandLineBlue
-                  }
-                />
+                <View style={styles.brandLineYellow} />
 
-                <View
-                  style={
-                    styles.brandLineYellow
-                  }
-                />
-
-                <View
-                  style={
-                    styles.brandLineRed
-                  }
-                />
-
+                <View style={styles.brandLineRed} />
               </View>
-
             </View>
 
             {/* ======================================
@@ -605,68 +462,23 @@ export default function RegisterScreen() {
             ====================================== */}
 
             <View style={styles.card}>
-
               {/* ==================================
                   FORM
               ================================== */}
 
               {!otpSent ? (
                 <>
-                  <View style={styles.titleRow}>
-
-                    <View
-                      style={
-                        styles.titleIcon
-                      }
-                    >
-                      <Ionicons
-                        name="person-add-outline"
-                        size={21}
-                        color={
-                          COLORS.primary
-                        }
-                      />
-                    </View>
-
-                    <View
-                      style={
-                        styles.titleContent
-                      }
-                    >
-                      <Text
-                        style={styles.title}
-                      >
-                        Tạo tài khoản
-                      </Text>
-
-                      <Text
-                        style={
-                          styles.description
-                        }
-                      >
-                        Tham gia cộng đồng sinh viên Đại học Phan Thiết
-                      </Text>
-                    </View>
-
-                  </View>
+                  <Text style={styles.registerTitle}>Tạo tài khoản</Text>
 
                   {/* HỌ TÊN */}
 
-                  <Text style={styles.label}>
-                    Họ và tên
-                  </Text>
+                  <Text style={styles.label}>Họ và tên</Text>
 
-                  <View
-                    style={
-                      styles.inputContainer
-                    }
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="person-outline"
                       size={19}
-                      color={
-                        COLORS.primary
-                      }
+                      color={COLORS.primary}
                     />
 
                     <TextInput
@@ -674,9 +486,7 @@ export default function RegisterScreen() {
                       placeholder="Nhập họ và tên"
                       placeholderTextColor="#A0A0A0"
                       value={name}
-                      onChangeText={
-                        setName
-                      }
+                      onChangeText={setName}
                       autoCapitalize="words"
                       autoCorrect={false}
                     />
@@ -684,21 +494,13 @@ export default function RegisterScreen() {
 
                   {/* MSSV */}
 
-                  <Text style={styles.label}>
-                    Mã sinh viên
-                  </Text>
+                  <Text style={styles.label}>Mã sinh viên</Text>
 
-                  <View
-                    style={
-                      styles.inputContainer
-                    }
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="card-outline"
                       size={19}
-                      color={
-                        COLORS.primary
-                      }
+                      color={COLORS.primary}
                     />
 
                     <TextInput
@@ -706,9 +508,7 @@ export default function RegisterScreen() {
                       placeholder="Nhập mã sinh viên"
                       placeholderTextColor="#A0A0A0"
                       value={studentId}
-                      onChangeText={
-                        setStudentId
-                      }
+                      onChangeText={setStudentId}
                       autoCapitalize="characters"
                       autoCorrect={false}
                     />
@@ -716,33 +516,22 @@ export default function RegisterScreen() {
 
                   {/* EMAIL */}
 
-                  <Text style={styles.label}>
-                    Email sinh viên
-                  </Text>
+                  <Text style={styles.label}>Email sinh viên</Text>
 
                   <View
                     style={[
                       styles.inputContainer,
                       email.length > 0 &&
-                        !isValidUptEmail(
-                          email
-                        ) &&
+                        !isValidUptEmail(email) &&
                         styles.inputError,
-                      isValidUptEmail(
-                        email
-                      ) &&
-                        styles.inputSuccess,
+                      isValidUptEmail(email) && styles.inputSuccess,
                     ]}
                   >
                     <Ionicons
                       name="mail-outline"
                       size={19}
                       color={
-                        isValidUptEmail(
-                          email
-                        )
-                          ? COLORS.green
-                          : COLORS.primary
+                        isValidUptEmail(email) ? COLORS.green : COLORS.primary
                       }
                     />
 
@@ -751,52 +540,34 @@ export default function RegisterScreen() {
                       placeholder="MãSV@stu.upt.edu.vn"
                       placeholderTextColor="#A0A0A0"
                       value={email}
-                      onChangeText={
-                        handleChangeEmail
-                      }
+                      onChangeText={handleChangeEmail}
                       keyboardType="email-address"
                       autoCapitalize="none"
                       autoCorrect={false}
                     />
 
-                    {isValidUptEmail(
-                      email
-                    ) && (
+                    {isValidUptEmail(email) && (
                       <Ionicons
                         name="checkmark-circle"
                         size={19}
-                        color={
-                          COLORS.green
-                        }
+                        color={COLORS.green}
                       />
                     )}
                   </View>
 
-                  <Text
-                    style={
-                      styles.helperText
-                    }
-                  >
+                  <Text style={styles.helperText}>
                     Chỉ sử dụng email sinh viên @stu.upt.edu.vn
                   </Text>
 
                   {/* PASSWORD */}
 
-                  <Text style={styles.label}>
-                    Mật khẩu
-                  </Text>
+                  <Text style={styles.label}>Mật khẩu</Text>
 
-                  <View
-                    style={
-                      styles.inputContainer
-                    }
-                  >
+                  <View style={styles.inputContainer}>
                     <Ionicons
                       name="lock-closed-outline"
                       size={19}
-                      color={
-                        COLORS.primary
-                      }
+                      color={COLORS.primary}
                     />
 
                     <TextInput
@@ -804,9 +575,7 @@ export default function RegisterScreen() {
                       placeholder="Nhập mật khẩu"
                       placeholderTextColor="#A0A0A0"
                       value={password}
-                      onChangeText={
-                        setPassword
-                      }
+                      onChangeText={setPassword}
                       secureTextEntry
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -815,24 +584,14 @@ export default function RegisterScreen() {
 
                   {/* PASSWORD NOTE */}
 
-                  <View
-                    style={
-                      styles.passwordHint
-                    }
-                  >
+                  <View style={styles.passwordHint}>
                     <Ionicons
                       name="shield-checkmark-outline"
                       size={14}
-                      color={
-                        COLORS.primary
-                      }
+                      color={COLORS.primary}
                     />
 
-                    <Text
-                      style={
-                        styles.passwordHintText
-                      }
-                    >
+                    <Text style={styles.passwordHintText}>
                       Mật khẩu tối thiểu 6 ký tự
                     </Text>
                   </View>
@@ -842,43 +601,23 @@ export default function RegisterScreen() {
                   <TouchableOpacity
                     style={[
                       styles.primaryButton,
-                      sendingOtp &&
-                        styles.buttonDisabled,
+                      sendingOtp && styles.buttonDisabled,
                     ]}
-                    onPress={
-                      handleSendOtp
-                    }
+                    onPress={handleSendOtp}
                     activeOpacity={0.85}
-                    disabled={
-                      sendingOtp
-                    }
+                    disabled={sendingOtp}
                   >
                     {sendingOtp ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={
-                          COLORS.white
-                        }
-                      />
+                      <ActivityIndicator size="small" color={COLORS.white} />
                     ) : (
                       <>
-                        <Text
-                          style={
-                            styles.buttonText
-                          }
-                        >
-                          Gửi mã OTP
-                        </Text>
+                        <Text style={styles.buttonText}>Gửi mã OTP</Text>
 
                         <Ionicons
                           name="mail-outline"
                           size={19}
-                          color={
-                            COLORS.white
-                          }
-                          style={
-                            styles.arrow
-                          }
+                          color={COLORS.white}
+                          style={styles.arrow}
                         />
                       </>
                     )}
@@ -890,17 +629,8 @@ export default function RegisterScreen() {
                       OTP
                   ================================== */}
 
-                  <View
-                    style={
-                      styles.titleRow
-                    }
-                  >
-                    <View
-                      style={[
-                        styles.titleIcon,
-                        styles.otpTitleIcon,
-                      ]}
-                    >
+                  <View style={styles.titleRow}>
+                    <View style={[styles.titleIcon, styles.otpTitleIcon]}>
                       <Ionicons
                         name={
                           otpVerified
@@ -908,30 +638,14 @@ export default function RegisterScreen() {
                             : "mail-open-outline"
                         }
                         size={21}
-                        color={
-                          otpVerified
-                            ? COLORS.green
-                            : COLORS.primary
-                        }
+                        color={otpVerified ? COLORS.green : COLORS.primary}
                       />
                     </View>
 
-                    <View
-                      style={
-                        styles.titleContent
-                      }
-                    >
-                      <Text
-                        style={styles.title}
-                      >
-                        Xác nhận email
-                      </Text>
+                    <View style={styles.titleContent}>
+                      <Text style={styles.title}>Xác nhận email</Text>
 
-                      <Text
-                        style={
-                          styles.description
-                        }
-                      >
+                      <Text style={styles.description}>
                         Kiểm tra email và nhập mã OTP để hoàn tất đăng ký.
                       </Text>
                     </View>
@@ -939,146 +653,71 @@ export default function RegisterScreen() {
 
                   {/* EMAIL BOX */}
 
-                  <View
-                    style={
-                      styles.emailBox
-                    }
-                  >
-                    <View
-                      style={
-                        styles.emailIcon
-                      }
-                    >
-                      <Ionicons
-                        name="mail"
-                        size={17}
-                        color={
-                          COLORS.primary
-                        }
-                      />
+                  <View style={styles.emailBox}>
+                    <View style={styles.emailIcon}>
+                      <Ionicons name="mail" size={17} color={COLORS.primary} />
                     </View>
 
-                    <View
-                      style={
-                        styles.emailBoxContent
-                      }
-                    >
-                      <Text
-                        style={
-                          styles.emailBoxLabel
-                        }
-                      >
+                    <View style={styles.emailBoxContent}>
+                      <Text style={styles.emailBoxLabel}>
                         Mã OTP được gửi đến
                       </Text>
 
-                      <Text
-                        style={
-                          styles.emailText
-                        }
-                        numberOfLines={1}
-                      >
-                        {email
-                          .trim()
-                          .toLowerCase()}
+                      <Text style={styles.emailText} numberOfLines={1}>
+                        {email.trim().toLowerCase()}
                       </Text>
                     </View>
                   </View>
 
-                  <Text
-                    style={
-                      styles.otpDescription
-                    }
-                  >
-                    Nhập mã OTP gồm 6 chữ số được gửi đến email sinh viên của bạn.
+                  <Text style={styles.otpDescription}>
+                    Nhập mã OTP gồm 6 chữ số được gửi đến email sinh viên của
+                    bạn.
                   </Text>
 
                   {/* OTP INPUT */}
 
-                  <Text style={styles.label}>
-                    Mã OTP
-                  </Text>
+                  <Text style={styles.label}>Mã OTP</Text>
 
                   <View
                     style={[
                       styles.inputContainer,
                       styles.otpContainer,
-                      otpVerified &&
-                        styles.inputSuccess,
+                      otpVerified && styles.inputSuccess,
                     ]}
                   >
                     <Ionicons
-                      name={
-                        otpVerified
-                          ? "checkmark-circle"
-                          : "keypad-outline"
-                      }
+                      name={otpVerified ? "checkmark-circle" : "keypad-outline"}
                       size={20}
-                      color={
-                        otpVerified
-                          ? COLORS.green
-                          : COLORS.primary
-                      }
+                      color={otpVerified ? COLORS.green : COLORS.primary}
                     />
 
                     <TextInput
-                      style={
-                        styles.otpInput
-                      }
+                      style={styles.otpInput}
                       placeholder="000000"
                       placeholderTextColor="#B5B5B5"
                       value={otp}
-                      onChangeText={(
-                        value
-                      ) => {
-                        const numericValue =
-                          value.replace(
-                            /\D/g,
-                            ""
-                          );
+                      onChangeText={(value) => {
+                        const numericValue = value.replace(/\D/g, "");
 
-                        setOtp(
-                          numericValue.slice(
-                            0,
-                            OTP_LENGTH
-                          )
-                        );
+                        setOtp(numericValue.slice(0, OTP_LENGTH));
 
-                        setOtpVerified(
-                          false
-                        );
+                        setOtpVerified(false);
                       }}
                       keyboardType="number-pad"
-                      maxLength={
-                        OTP_LENGTH
-                      }
+                      maxLength={OTP_LENGTH}
                       autoCorrect={false}
-                      editable={
-                        !otpVerified &&
-                        !verifyingOtp
-                      }
+                      editable={!otpVerified && !verifyingOtp}
                     />
 
                     {otpVerified && (
-                      <View
-                        style={
-                          styles.verifiedBadge
-                        }
-                      >
+                      <View style={styles.verifiedBadge}>
                         <Ionicons
                           name="checkmark"
                           size={13}
-                          color={
-                            COLORS.green
-                          }
+                          color={COLORS.green}
                         />
 
-                        <Text
-                          style={
-                            styles.verifiedText
-                          }
-                        >
-                          Đã xác nhận
-                        </Text>
+                        <Text style={styles.verifiedText}>Đã xác nhận</Text>
                       </View>
                     )}
                   </View>
@@ -1089,43 +728,23 @@ export default function RegisterScreen() {
                     <TouchableOpacity
                       style={[
                         styles.primaryButton,
-                        verifyingOtp &&
-                          styles.buttonDisabled,
+                        verifyingOtp && styles.buttonDisabled,
                       ]}
-                      onPress={
-                        handleVerifyOtp
-                      }
+                      onPress={handleVerifyOtp}
                       activeOpacity={0.85}
-                      disabled={
-                        verifyingOtp
-                      }
+                      disabled={verifyingOtp}
                     >
                       {verifyingOtp ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={
-                            COLORS.white
-                          }
-                        />
+                        <ActivityIndicator size="small" color={COLORS.white} />
                       ) : (
                         <>
-                          <Text
-                            style={
-                              styles.buttonText
-                            }
-                          >
-                            Xác nhận OTP
-                          </Text>
+                          <Text style={styles.buttonText}>Xác nhận OTP</Text>
 
                           <Ionicons
                             name="checkmark-circle-outline"
                             size={19}
-                            color={
-                              COLORS.white
-                            }
-                            style={
-                              styles.arrow
-                            }
+                            color={COLORS.white}
+                            style={styles.arrow}
                           />
                         </>
                       )}
@@ -1135,118 +754,60 @@ export default function RegisterScreen() {
                   {/* SUCCESS STATUS */}
 
                   {otpVerified && (
-                    <View
-                      style={
-                        styles.successBox
-                      }
-                    >
-                      <View
-                        style={
-                          styles.successIcon
-                        }
-                      >
+                    <View style={styles.successBox}>
+                      <View style={styles.successIcon}>
                         <Ionicons
                           name="checkmark"
                           size={17}
-                          color={
-                            COLORS.green
-                          }
+                          color={COLORS.green}
                         />
                       </View>
 
-                      <View
-                        style={
-                          styles.successContent
-                        }
-                      >
-                        <Text
-                          style={
-                            styles.successTitle
-                          }
-                        >
+                      <View style={styles.successContent}>
+                        <Text style={styles.successTitle}>
                           Email đã được xác nhận
                         </Text>
 
-                        <Text
-                          style={
-                            styles.successText
-                          }
-                        >
+                        <Text style={styles.successText}>
                           Đang tạo tài khoản của bạn...
                         </Text>
                       </View>
 
                       {registering && (
-                        <ActivityIndicator
-                          size="small"
-                          color={
-                            COLORS.green
-                          }
-                        />
+                        <ActivityIndicator size="small" color={COLORS.green} />
                       )}
                     </View>
                   )}
 
                   {/* RESEND */}
 
-                  <View
-                    style={
-                      styles.resendContainer
-                    }
-                  >
+                  <View style={styles.resendContainer}>
                     {countdown > 0 ? (
-                      <View
-                        style={
-                          styles.countdownBox
-                        }
-                      >
+                      <View style={styles.countdownBox}>
                         <Ionicons
                           name="time-outline"
                           size={14}
-                          color={
-                            COLORS.textSecondary
-                          }
+                          color={COLORS.textSecondary}
                         />
 
-                        <Text
-                          style={
-                            styles.resendDisabled
-                          }
-                        >
-                          Gửi lại mã sau{" "}
-                          {countdown}s
+                        <Text style={styles.resendDisabled}>
+                          Gửi lại mã sau {countdown}s
                         </Text>
                       </View>
                     ) : (
                       <TouchableOpacity
-                        onPress={
-                          handleSendOtp
-                        }
-                        disabled={
-                          sendingOtp
-                        }
-                        activeOpacity={
-                          0.7
-                        }
-                        style={
-                          styles.resendButton
-                        }
+                        onPress={handleSendOtp}
+                        disabled={sendingOtp}
+                        activeOpacity={0.7}
+                        style={styles.resendButton}
                       >
                         <Ionicons
                           name="refresh-outline"
                           size={15}
-                          color={
-                            COLORS.primary
-                          }
+                          color={COLORS.primary}
                         />
 
-                        <Text
-                          style={
-                            styles.resendLink
-                          }
-                        >
-                          Gửi lại mã OTP
-                        </Text>
+                        <Text style={styles.resendLink}>Gửi lại mã OTP</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -1255,16 +816,10 @@ export default function RegisterScreen() {
 
                   {!otpVerified && (
                     <TouchableOpacity
-                      style={
-                        styles.changeEmailButton
-                      }
+                      style={styles.changeEmailButton}
                       onPress={() => {
-                        setOtpSent(
-                          false
-                        );
-                        setOtpVerified(
-                          false
-                        );
+                        setOtpSent(false);
+                        setOtpVerified(false);
                         setOtp("");
                         setCountdown(0);
                       }}
@@ -1273,16 +828,10 @@ export default function RegisterScreen() {
                       <Ionicons
                         name="create-outline"
                         size={15}
-                        color={
-                          COLORS.textSecondary
-                        }
+                        color={COLORS.textSecondary}
                       />
 
-                      <Text
-                        style={
-                          styles.changeEmailText
-                        }
-                      >
+                      <Text style={styles.changeEmailText}>
                         Thay đổi thông tin đăng ký
                       </Text>
                     </TouchableOpacity>
@@ -1295,64 +844,34 @@ export default function RegisterScreen() {
               ================================== */}
 
               {!otpVerified && (
-                <View
-                  style={
-                    styles.loginContainer
-                  }
-                >
-                  <Text
-                    style={
-                      styles.loginText
-                    }
-                  >
-                    Đã có tài khoản?
-                  </Text>
+                <View style={styles.loginContainer}>
+                  <Text style={styles.loginText}>Đã có tài khoản?</Text>
 
                   <TouchableOpacity
-                    onPress={() =>
-                      router.replace(
-                        "/login"
-                      )
-                    }
+                    onPress={() => router.replace("/login")}
                     activeOpacity={0.7}
                   >
-                    <Text
-                      style={
-                        styles.loginLink
-                      }
-                    >
-                      Đăng nhập
-                    </Text>
+                    <Text style={styles.loginLink}>Đăng nhập</Text>
                   </TouchableOpacity>
                 </View>
               )}
-
             </View>
 
             {/* ======================================
                 FOOTER
             ====================================== */}
 
-            <View
-              style={
-                styles.footerContainer
-              }
-            >
+            <View style={styles.footerContainer}>
               <Ionicons
                 name="school-outline"
                 size={14}
-                color={
-                  COLORS.primary
-                }
+                color={COLORS.primary}
               />
 
-              <Text
-                style={styles.footer}
-              >
+              <Text style={styles.footer}>
                 Dành riêng cho sinh viên Đại học Phan Thiết
               </Text>
             </View>
-
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1365,7 +884,6 @@ export default function RegisterScreen() {
 // ======================================================
 
 const styles = StyleSheet.create({
-
   // ====================================================
   // CONTAINER
   // ====================================================
@@ -1381,10 +899,8 @@ const styles = StyleSheet.create({
 
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal:
-      isSmallScreen ? 16 : 20,
-    paddingVertical:
-      isShortScreen ? 14 : 22,
+    paddingHorizontal: isSmallScreen ? 16 : 20,
+    paddingVertical: isShortScreen ? 14 : 22,
   },
 
   wrapper: {
@@ -1403,8 +919,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom:
-      isShortScreen ? 7 : 10,
+    marginBottom: isShortScreen ? 7 : 10,
   },
 
   backButton: {
@@ -1412,8 +927,7 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 14,
 
-    backgroundColor:
-      COLORS.white,
+    backgroundColor: COLORS.white,
 
     justifyContent: "center",
     alignItems: "center",
@@ -1438,8 +952,7 @@ const styles = StyleSheet.create({
 
     borderRadius: 24,
 
-    backgroundColor:
-      COLORS.white,
+    backgroundColor: COLORS.white,
 
     justifyContent: "center",
     alignItems: "center",
@@ -1472,13 +985,11 @@ const styles = StyleSheet.create({
 
   brandSection: {
     alignItems: "center",
-    marginBottom:
-      isShortScreen ? 13 : 18,
+    marginBottom: isShortScreen ? 13 : 18,
   },
 
   appName: {
-    fontSize:
-      isSmallScreen ? 24 : 27,
+    fontSize: isSmallScreen ? 24 : 27,
 
     fontWeight: "900",
 
@@ -1488,8 +999,7 @@ const styles = StyleSheet.create({
   },
 
   tagline: {
-    fontSize:
-      isSmallScreen ? 10 : 11,
+    fontSize: isSmallScreen ? 10 : 11,
 
     color: COLORS.textSecondary,
 
@@ -1501,8 +1011,7 @@ const styles = StyleSheet.create({
   brandLine: {
     flexDirection: "row",
 
-    width:
-      isSmallScreen ? 90 : 105,
+    width: isSmallScreen ? 90 : 105,
 
     height: 4,
 
@@ -1515,20 +1024,17 @@ const styles = StyleSheet.create({
 
   brandLineBlue: {
     flex: 2,
-    backgroundColor:
-      COLORS.primary,
+    backgroundColor: COLORS.primary,
   },
 
   brandLineYellow: {
     flex: 2,
-    backgroundColor:
-      COLORS.yellow,
+    backgroundColor: COLORS.yellow,
   },
 
   brandLineRed: {
     flex: 1,
-    backgroundColor:
-      COLORS.red,
+    backgroundColor: COLORS.red,
   },
 
   // ====================================================
@@ -1538,16 +1044,13 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
 
-    backgroundColor:
-      COLORS.white,
+    backgroundColor: COLORS.white,
 
     borderRadius: 20,
 
-    paddingHorizontal:
-      isSmallScreen ? 18 : 21,
+    paddingHorizontal: isSmallScreen ? 18 : 21,
 
-    paddingVertical:
-      isShortScreen ? 17 : 20,
+    paddingVertical: isShortScreen ? 17 : 20,
 
     borderWidth: 1,
     borderColor: "#F0F0F0",
@@ -1566,6 +1069,15 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
 
+  registerTitle: {
+    fontSize: isSmallScreen ? 22 : 24,
+    fontWeight: "800",
+    color: COLORS.text,
+    textAlign: "center",
+    width: "100%",
+    marginBottom: 4,
+  },
+
   // ====================================================
   // TITLE
   // ====================================================
@@ -1581,8 +1093,7 @@ const styles = StyleSheet.create({
 
     borderRadius: 13,
 
-    backgroundColor:
-      COLORS.primaryLight,
+    backgroundColor: COLORS.primaryLight,
 
     alignItems: "center",
     justifyContent: "center",
@@ -1591,8 +1102,7 @@ const styles = StyleSheet.create({
   },
 
   otpTitleIcon: {
-    backgroundColor:
-      COLORS.primaryLight,
+    backgroundColor: COLORS.primaryLight,
   },
 
   titleContent: {
@@ -1601,8 +1111,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize:
-      isSmallScreen ? 22 : 24,
+    fontSize: isSmallScreen ? 22 : 24,
 
     fontWeight: "800",
 
@@ -1612,8 +1121,7 @@ const styles = StyleSheet.create({
   description: {
     color: COLORS.textSecondary,
 
-    fontSize:
-      isSmallScreen ? 10.5 : 11.5,
+    fontSize: isSmallScreen ? 10.5 : 11.5,
 
     marginTop: 4,
 
@@ -1645,18 +1153,15 @@ const styles = StyleSheet.create({
   inputContainer: {
     width: "100%",
 
-    height:
-      isSmallScreen ? 48 : 50,
+    height: isSmallScreen ? 48 : 50,
 
     borderWidth: 1,
 
-    borderColor:
-      COLORS.border,
+    borderColor: COLORS.border,
 
     borderRadius: 12,
 
-    backgroundColor:
-      "#FAFAFA",
+    backgroundColor: "#FAFAFA",
 
     flexDirection: "row",
 
@@ -1680,24 +1185,19 @@ const styles = StyleSheet.create({
   },
 
   inputError: {
-    borderColor:
-      "#EF4444",
+    borderColor: "#EF4444",
 
-    backgroundColor:
-      "#FFF8F8",
+    backgroundColor: "#FFF8F8",
   },
 
   inputSuccess: {
-    borderColor:
-      "#22C55E",
+    borderColor: "#22C55E",
 
-    backgroundColor:
-      "#F7FFF9",
+    backgroundColor: "#F7FFF9",
   },
 
   helperText: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 10,
 
@@ -1721,8 +1221,7 @@ const styles = StyleSheet.create({
   },
 
   passwordHintText: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 10,
 
@@ -1736,16 +1235,13 @@ const styles = StyleSheet.create({
   primaryButton: {
     width: "100%",
 
-    height:
-      isSmallScreen ? 49 : 51,
+    height: isSmallScreen ? 49 : 51,
 
     borderRadius: 12,
 
-    backgroundColor:
-      COLORS.primary,
+    backgroundColor: COLORS.primary,
 
-    marginTop:
-      isShortScreen ? 18 : 21,
+    marginTop: isShortScreen ? 18 : 21,
 
     flexDirection: "row",
 
@@ -1753,15 +1249,14 @@ const styles = StyleSheet.create({
 
     justifyContent: "center",
 
-    shadowColor:
-      COLORS.primary,
+    shadowColor: COLORS.primary,
 
     shadowOffset: {
       width: 0,
       height: 4,
     },
 
-    shadowOpacity: 0.20,
+    shadowOpacity: 0.2,
 
     shadowRadius: 7,
 
@@ -1773,8 +1268,7 @@ const styles = StyleSheet.create({
   },
 
   buttonText: {
-    color:
-      COLORS.white,
+    color: COLORS.white,
 
     fontSize: 14,
 
@@ -1794,13 +1288,11 @@ const styles = StyleSheet.create({
 
     borderRadius: 13,
 
-    backgroundColor:
-      COLORS.primaryLight,
+    backgroundColor: COLORS.primaryLight,
 
     borderWidth: 1,
 
-    borderColor:
-      "#D8E1FF",
+    borderColor: "#D8E1FF",
 
     flexDirection: "row",
 
@@ -1817,8 +1309,7 @@ const styles = StyleSheet.create({
 
     borderRadius: 11,
 
-    backgroundColor:
-      COLORS.white,
+    backgroundColor: COLORS.white,
 
     justifyContent: "center",
     alignItems: "center",
@@ -1833,8 +1324,7 @@ const styles = StyleSheet.create({
   },
 
   emailBoxLabel: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 9.5,
 
@@ -1842,8 +1332,7 @@ const styles = StyleSheet.create({
   },
 
   emailText: {
-    color:
-      COLORS.primary,
+    color: COLORS.primary,
 
     fontSize: 12.5,
 
@@ -1851,8 +1340,7 @@ const styles = StyleSheet.create({
   },
 
   otpDescription: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 10.5,
 
@@ -1866,8 +1354,7 @@ const styles = StyleSheet.create({
   // ====================================================
 
   otpContainer: {
-    height:
-      isSmallScreen ? 54 : 57,
+    height: isSmallScreen ? 54 : 57,
   },
 
   otpInput: {
@@ -1877,8 +1364,7 @@ const styles = StyleSheet.create({
 
     fontWeight: "900",
 
-    color:
-      COLORS.text,
+    color: COLORS.text,
 
     letterSpacing: 7,
 
@@ -1892,8 +1378,7 @@ const styles = StyleSheet.create({
 
     alignItems: "center",
 
-    backgroundColor:
-      COLORS.greenLight,
+    backgroundColor: COLORS.greenLight,
 
     borderRadius: 8,
 
@@ -1903,8 +1388,7 @@ const styles = StyleSheet.create({
   },
 
   verifiedText: {
-    color:
-      COLORS.green,
+    color: COLORS.green,
 
     fontSize: 9,
 
@@ -1922,13 +1406,11 @@ const styles = StyleSheet.create({
 
     alignItems: "center",
 
-    backgroundColor:
-      COLORS.greenLight,
+    backgroundColor: COLORS.greenLight,
 
     borderWidth: 1,
 
-    borderColor:
-      "#BBF7D0",
+    borderColor: "#BBF7D0",
 
     borderRadius: 12,
 
@@ -1945,8 +1427,7 @@ const styles = StyleSheet.create({
 
     borderRadius: 10,
 
-    backgroundColor:
-      "#DCFCE7",
+    backgroundColor: "#DCFCE7",
 
     alignItems: "center",
     justifyContent: "center",
@@ -1959,8 +1440,7 @@ const styles = StyleSheet.create({
   },
 
   successTitle: {
-    color:
-      "#15803D",
+    color: "#15803D",
 
     fontSize: 11,
 
@@ -1968,8 +1448,7 @@ const styles = StyleSheet.create({
   },
 
   successText: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 9.5,
 
@@ -1983,11 +1462,9 @@ const styles = StyleSheet.create({
   resendContainer: {
     minHeight: 38,
 
-    justifyContent:
-      "center",
+    justifyContent: "center",
 
-    alignItems:
-      "center",
+    alignItems: "center",
 
     marginTop: 8,
   },
@@ -2001,8 +1478,7 @@ const styles = StyleSheet.create({
   },
 
   resendDisabled: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 11,
   },
@@ -2017,8 +1493,7 @@ const styles = StyleSheet.create({
   },
 
   resendLink: {
-    color:
-      COLORS.primary,
+    color: COLORS.primary,
 
     fontSize: 12,
 
@@ -2034,8 +1509,7 @@ const styles = StyleSheet.create({
   changeEmailButton: {
     flexDirection: "row",
 
-    justifyContent:
-      "center",
+    justifyContent: "center",
 
     alignItems: "center",
 
@@ -2045,8 +1519,7 @@ const styles = StyleSheet.create({
   },
 
   changeEmailText: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 10.5,
 
@@ -2060,8 +1533,7 @@ const styles = StyleSheet.create({
   loginContainer: {
     flexDirection: "row",
 
-    justifyContent:
-      "center",
+    justifyContent: "center",
 
     alignItems: "center",
 
@@ -2071,22 +1543,19 @@ const styles = StyleSheet.create({
 
     borderTopWidth: 1,
 
-    borderTopColor:
-      "#F1F1F1",
+    borderTopColor: "#F1F1F1",
 
     flexWrap: "wrap",
   },
 
   loginText: {
-    color:
-      COLORS.textSecondary,
+    color: COLORS.textSecondary,
 
     fontSize: 11.5,
   },
 
   loginLink: {
-    color:
-      COLORS.primary,
+    color: COLORS.primary,
 
     fontWeight: "800",
 
@@ -2104,11 +1573,9 @@ const styles = StyleSheet.create({
 
     alignItems: "center",
 
-    justifyContent:
-      "center",
+    justifyContent: "center",
 
-    marginTop:
-      isShortScreen ? 14 : 18,
+    marginTop: isShortScreen ? 14 : 18,
 
     paddingHorizontal: 10,
   },
@@ -2116,8 +1583,7 @@ const styles = StyleSheet.create({
   footer: {
     textAlign: "center",
 
-    color:
-      COLORS.textLight,
+    color: COLORS.textLight,
 
     fontSize: 9.5,
 

@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+
 import * as ImagePicker from "expo-image-picker";
+
 import { Stack, router } from "expo-router";
+
 import { useEffect, useState } from "react";
+
 import {
   ActivityIndicator,
   Alert,
@@ -15,18 +19,24 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { COLORS } from "../constants/colors";
+
 import { API_URL, createPost, uploadPostImages } from "../services/api";
+
 import { AuthUser, getCurrentUser, getCurrentUserId } from "../services/auth";
 
 const MAX_IMAGES = 10;
+
 const MAX_LENGTH = 2000;
 
 type SelectedImage = {
   uri: string;
+
   name?: string;
+
   type?: string;
 };
 
@@ -42,7 +52,9 @@ export default function CreatePostScreen() {
   const [images, setImages] = useState<SelectedImage[]>([]);
 
   // ============================================================
+
   // LOAD USER
+
   // ============================================================
 
   useEffect(() => {
@@ -64,7 +76,9 @@ export default function CreatePostScreen() {
   };
 
   // ============================================================
+
   // PICK IMAGES
+
   // ============================================================
 
   const handlePickImages = async () => {
@@ -76,6 +90,7 @@ export default function CreatePostScreen() {
       if (images.length >= MAX_IMAGES) {
         Alert.alert(
           "Đã đạt giới hạn",
+
           `Bạn chỉ có thể chọn tối đa ${MAX_IMAGES} ảnh cho một bài viết.`,
         );
 
@@ -88,6 +103,7 @@ export default function CreatePostScreen() {
       if (!permission.granted) {
         Alert.alert(
           "Cần quyền truy cập",
+
           "Vui lòng cho phép UPT Life truy cập thư viện ảnh để chọn ảnh.",
         );
 
@@ -98,8 +114,11 @@ export default function CreatePostScreen() {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
+
         allowsMultipleSelection: true,
+
         selectionLimit: remaining,
+
         quality: 0.8,
       });
 
@@ -124,7 +143,9 @@ export default function CreatePostScreen() {
   };
 
   // ============================================================
+
   // REMOVE IMAGE
+
   // ============================================================
 
   const handleRemoveImage = (index: number) => {
@@ -138,7 +159,9 @@ export default function CreatePostScreen() {
   };
 
   // ============================================================
+
   // CREATE POST
+
   // ============================================================
 
   const handlePost = async () => {
@@ -146,14 +169,17 @@ export default function CreatePostScreen() {
 
     if (!text) {
       Alert.alert("Chưa có nội dung", "Vui lòng nhập nội dung bài viết.");
+
       return;
     }
 
     if (text.length > MAX_LENGTH) {
       Alert.alert(
         "Nội dung quá dài",
+
         `Nội dung không được vượt quá ${MAX_LENGTH} ký tự.`,
       );
+
       return;
     }
 
@@ -164,25 +190,40 @@ export default function CreatePostScreen() {
 
       if (!userId) {
         router.replace("/login");
+
         return;
       }
 
       // ========================================================
+
       // 1. TẠO BÀI VIẾT
+
       // ========================================================
 
+      /**
+       * Không truyền privacy tại đây.
+       *
+       * Backend sẽ tự lấy User.defaultPostPrivacy:
+       * - PUBLIC
+       * - FRIENDS
+       *
+       * Nếu sau này cho phép chọn privacy riêng cho từng bài,
+       * lúc đó mới truyền data.privacy vào createPost().
+       */
       const post = await createPost(
         {
           content: text,
-          privacy: "PUBLIC",
         },
+
         userId,
       );
 
       console.log("CREATED POST:", post);
 
       // ========================================================
+
       // 2. UPLOAD ẢNH
+
       // ========================================================
 
       if (images.length > 0) {
@@ -194,20 +235,29 @@ export default function CreatePostScreen() {
           console.error("UPLOAD POST IMAGES ERROR:", imageError);
 
           /**
+
            * Bài viết đã được tạo rồi.
+
            * Vì vậy không báo "đăng bài thất bại",
+
            * tránh người dùng bấm đăng lại gây duplicate post.
+
            */
+
           Alert.alert(
             "Bài viết đã được đăng",
+
             imageError instanceof Error
               ? `Bài viết đã được tạo nhưng tải ảnh thất bại.\n\n${imageError.message}`
               : "Bài viết đã được tạo nhưng một số ảnh không thể tải lên.",
+
             [
               {
                 text: "OK",
+
                 onPress: () => {
                   setContent("");
+
                   setImages([]);
 
                   router.back();
@@ -221,19 +271,25 @@ export default function CreatePostScreen() {
       }
 
       // ========================================================
+
       // 3. THÀNH CÔNG
+
       // ========================================================
 
       Alert.alert(
         "Đăng bài thành công 🎉",
+
         images.length > 0
           ? `Bài viết cùng ${images.length} ảnh đã được đăng thành công.`
           : "Bài viết của bạn đã được đăng thành công.",
+
         [
           {
             text: "OK",
+
             onPress: () => {
               setContent("");
+
               setImages([]);
 
               router.back();
@@ -246,6 +302,7 @@ export default function CreatePostScreen() {
 
       Alert.alert(
         "Đăng bài thất bại",
+
         error instanceof Error
           ? error.message
           : "Không thể kết nối đến máy chủ. Vui lòng thử lại.",
@@ -256,16 +313,21 @@ export default function CreatePostScreen() {
   };
 
   // ============================================================
+
   // COMPUTED
+
   // ============================================================
 
   const remaining = MAX_LENGTH - content.length;
 
   // Backend hiện chưa hỗ trợ bài chỉ có ảnh.
+
   const canPost = content.trim().length > 0;
 
   // ============================================================
+
   // UI
+
   // ============================================================
 
   return (
@@ -282,7 +344,9 @@ export default function CreatePostScreen() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           {/* ================================================== */}
+
           {/* HEADER */}
+
           {/* ================================================== */}
 
           <View style={styles.header}>
@@ -331,7 +395,9 @@ export default function CreatePostScreen() {
             contentContainerStyle={styles.content}
           >
             {/* ================================================== */}
+
             {/* USER */}
+
             {/* ================================================== */}
 
             <View style={styles.userSection}>
@@ -368,7 +434,9 @@ export default function CreatePostScreen() {
             </View>
 
             {/* ================================================== */}
+
             {/* CONTENT */}
+
             {/* ================================================== */}
 
             <View style={styles.textCard}>
@@ -399,7 +467,9 @@ export default function CreatePostScreen() {
             </View>
 
             {/* ================================================== */}
+
             {/* IMAGE */}
+
             {/* ================================================== */}
 
             <View style={styles.sectionHeader}>
@@ -486,7 +556,9 @@ export default function CreatePostScreen() {
             </View>
 
             {/* ================================================== */}
+
             {/* INFO */}
+
             {/* ================================================== */}
 
             <View style={styles.infoBox}>
@@ -503,7 +575,9 @@ export default function CreatePostScreen() {
             </View>
 
             {/* ================================================== */}
+
             {/* SUBMIT */}
+
             {/* ================================================== */}
 
             <TouchableOpacity
@@ -551,12 +625,15 @@ export default function CreatePostScreen() {
 }
 
 // ============================================================
+
 // STYLES
+
 // ============================================================
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+
     backgroundColor: COLORS.background,
   },
 
@@ -565,7 +642,9 @@ const styles = StyleSheet.create({
   },
 
   // ============================================================
+
   // HEADER
+
   // ============================================================
 
   header: {
@@ -574,22 +653,27 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
 
     flexDirection: "row",
+
     alignItems: "center",
+
     justifyContent: "space-between",
 
     paddingHorizontal: 12,
 
     borderBottomWidth: 1,
+
     borderBottomColor: COLORS.border,
 
     shadowColor: "#000",
 
     shadowOffset: {
       width: 0,
+
       height: 2,
     },
 
     shadowOpacity: 0.04,
+
     shadowRadius: 5,
 
     elevation: 2,
@@ -597,6 +681,7 @@ const styles = StyleSheet.create({
 
   backButton: {
     width: 42,
+
     height: 42,
 
     borderRadius: 21,
@@ -604,22 +689,27 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryLight,
 
     alignItems: "center",
+
     justifyContent: "center",
   },
 
   headerTitleBox: {
     flex: 1,
+
     alignItems: "center",
   },
 
   headerTitle: {
     fontSize: 17,
+
     fontWeight: "800",
+
     color: COLORS.text,
   },
 
   postButton: {
     minWidth: 62,
+
     height: 36,
 
     paddingHorizontal: 15,
@@ -629,6 +719,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
 
     alignItems: "center",
+
     justifyContent: "center",
   },
 
@@ -638,7 +729,9 @@ const styles = StyleSheet.create({
 
   postButtonText: {
     color: COLORS.white,
+
     fontSize: 14,
+
     fontWeight: "700",
   },
 
@@ -647,26 +740,34 @@ const styles = StyleSheet.create({
   },
 
   // ============================================================
+
   // CONTENT
+
   // ============================================================
 
   content: {
     paddingHorizontal: 16,
+
     paddingTop: 14,
+
     paddingBottom: 40,
   },
 
   // ============================================================
+
   // USER
+
   // ============================================================
 
   userSection: {
     flexDirection: "row",
+
     alignItems: "center",
   },
 
   avatar: {
     width: 48,
+
     height: 48,
 
     borderRadius: 24,
@@ -674,6 +775,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.border,
 
     alignItems: "center",
+
     justifyContent: "center",
 
     marginRight: 12,
@@ -683,7 +785,9 @@ const styles = StyleSheet.create({
 
   avatarImage: {
     width: 48,
+
     height: 48,
+
     borderRadius: 24,
   },
 
@@ -693,7 +797,9 @@ const styles = StyleSheet.create({
 
   userName: {
     fontSize: 15,
+
     fontWeight: "700",
+
     color: COLORS.text,
   },
 
@@ -706,7 +812,9 @@ const styles = StyleSheet.create({
   },
 
   // ============================================================
+
   // TEXT
+
   // ============================================================
 
   textCard: {
@@ -719,16 +827,19 @@ const styles = StyleSheet.create({
     marginTop: 14,
 
     borderWidth: 1,
+
     borderColor: COLORS.border,
 
     shadowColor: "#000",
 
     shadowOffset: {
       width: 0,
+
       height: 2,
     },
 
     shadowOpacity: 0.03,
+
     shadowRadius: 6,
 
     elevation: 1,
@@ -740,6 +851,7 @@ const styles = StyleSheet.create({
     padding: 0,
 
     fontSize: 16,
+
     lineHeight: 24,
 
     color: COLORS.text,
@@ -749,6 +861,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
 
     borderTopWidth: 1,
+
     borderTopColor: "#F0F1F3",
 
     paddingTop: 8,
@@ -765,21 +878,28 @@ const styles = StyleSheet.create({
   },
 
   // ============================================================
+
   // IMAGE
+
   // ============================================================
 
   sectionHeader: {
     flexDirection: "row",
+
     alignItems: "center",
+
     justifyContent: "space-between",
 
     marginTop: 20,
+
     marginBottom: 10,
   },
 
   sectionTitle: {
     fontSize: 16,
+
     fontWeight: "800",
+
     color: COLORS.text,
   },
 
@@ -797,16 +917,19 @@ const styles = StyleSheet.create({
     padding: 14,
 
     borderWidth: 1,
+
     borderColor: COLORS.border,
 
     shadowColor: "#000",
 
     shadowOffset: {
       width: 0,
+
       height: 1,
     },
 
     shadowOpacity: 0.03,
+
     shadowRadius: 5,
 
     elevation: 1,
@@ -818,17 +941,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
 
     borderWidth: 1.5,
+
     borderColor: "#C7D2FE",
+
     borderStyle: "dashed",
 
     backgroundColor: COLORS.primaryLight,
 
     alignItems: "center",
+
     justifyContent: "center",
   },
 
   imagePickerIcon: {
     width: 55,
+
     height: 55,
 
     borderRadius: 18,
@@ -836,6 +963,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
 
     alignItems: "center",
+
     justifyContent: "center",
 
     marginBottom: 9,
@@ -843,7 +971,9 @@ const styles = StyleSheet.create({
 
   imagePickerTitle: {
     fontSize: 14,
+
     fontWeight: "800",
+
     color: COLORS.primary,
   },
 
@@ -857,6 +987,7 @@ const styles = StyleSheet.create({
 
   imageGrid: {
     flexDirection: "row",
+
     flexWrap: "wrap",
 
     gap: 8,
@@ -864,6 +995,7 @@ const styles = StyleSheet.create({
 
   imageItem: {
     width: "31.8%",
+
     aspectRatio: 1,
 
     borderRadius: 13,
@@ -877,6 +1009,7 @@ const styles = StyleSheet.create({
 
   previewImage: {
     width: "100%",
+
     height: "100%",
   },
 
@@ -884,9 +1017,11 @@ const styles = StyleSheet.create({
     position: "absolute",
 
     top: 6,
+
     right: 6,
 
     width: 27,
+
     height: 27,
 
     borderRadius: 14,
@@ -894,6 +1029,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.65)",
 
     alignItems: "center",
+
     justifyContent: "center",
   },
 
@@ -901,6 +1037,7 @@ const styles = StyleSheet.create({
     position: "absolute",
 
     left: 6,
+
     bottom: 6,
 
     backgroundColor: COLORS.primary,
@@ -908,6 +1045,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
 
     paddingHorizontal: 7,
+
     paddingVertical: 4,
   },
 
@@ -915,6 +1053,7 @@ const styles = StyleSheet.create({
     color: COLORS.white,
 
     fontSize: 9,
+
     fontWeight: "700",
   },
 
@@ -928,7 +1067,9 @@ const styles = StyleSheet.create({
     marginTop: 10,
 
     flexDirection: "row",
+
     alignItems: "center",
+
     justifyContent: "center",
   },
 
@@ -936,13 +1077,16 @@ const styles = StyleSheet.create({
     marginLeft: 6,
 
     fontSize: 12,
+
     fontWeight: "700",
 
     color: COLORS.primary,
   },
 
   // ============================================================
+
   // INFO
+
   // ============================================================
 
   infoBox: {
@@ -970,7 +1114,9 @@ const styles = StyleSheet.create({
   },
 
   // ============================================================
+
   // SUBMIT
+
   // ============================================================
 
   submitButton: {
@@ -981,7 +1127,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
 
     flexDirection: "row",
+
     alignItems: "center",
+
     justifyContent: "center",
 
     gap: 8,
@@ -992,10 +1140,12 @@ const styles = StyleSheet.create({
 
     shadowOffset: {
       width: 0,
+
       height: 4,
     },
 
     shadowOpacity: 0.2,
+
     shadowRadius: 7,
 
     elevation: 3,
@@ -1009,6 +1159,7 @@ const styles = StyleSheet.create({
     color: COLORS.white,
 
     fontSize: 14,
+
     fontWeight: "800",
   },
 
@@ -1016,6 +1167,7 @@ const styles = StyleSheet.create({
     height: 48,
 
     alignItems: "center",
+
     justifyContent: "center",
   },
 
@@ -1023,6 +1175,7 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
 
     fontSize: 13,
+
     fontWeight: "600",
   },
 });

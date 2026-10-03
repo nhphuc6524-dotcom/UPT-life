@@ -532,12 +532,10 @@ export default function ChatDetailScreen() {
 
       scrollToBottom(true);
     } catch (error) {
-      console.error("Send message error:", error);
+      const message =
+        error instanceof Error ? error.message : "Không thể gửi tin nhắn.";
 
-      Alert.alert(
-        "Lỗi",
-        error instanceof Error ? error.message : "Không thể gửi tin nhắn.",
-      );
+      Alert.alert("Không thể gửi tin nhắn", message);
     } finally {
       setSending(false);
     }

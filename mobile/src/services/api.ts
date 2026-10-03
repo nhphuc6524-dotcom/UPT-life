@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 import { fetch as expoFetch } from "expo/fetch";
-const API_HOST = "192.168.110.180";
+const API_HOST = "192.168.1.14";
 const API_PORT = 3000;
 
 export const API_URL = `http://${API_HOST}:${API_PORT}`;
@@ -280,14 +280,19 @@ export async function deletePost(postId: number, userId: number) {
 
   return result;
 }
-// ============================================================
-// CREATE NORMAL POST
-// Chỉ tạo bài viết thường
-// ============================================================
+// D:\StudentConnect\mobile\src\services\api.ts
+//
+// THAY TOÀN BỘ type CreatePostData + hàm createPost hiện tại bằng block này.
+//
+// QUAN TRỌNG:
+// Không dùng:
+//   privacy: data.privacy || "PUBLIC"
+//
+// Vì cách đó luôn ép bài viết thành PUBLIC khi màn tạo bài không truyền privacy,
+// làm User.defaultPostPrivacy ở backend không bao giờ được sử dụng.
 
 export type CreatePostData = {
   content: string;
-
   privacy?: "PUBLIC" | "FRIENDS";
 };
 
@@ -305,7 +310,10 @@ export async function createPost(
     body: JSON.stringify({
       content: data.content,
 
-      privacy: data.privacy || "PUBLIC",
+      // Khi data.privacy === undefined,
+      // JSON.stringify tự bỏ field privacy.
+      // Backend sẽ dùng User.defaultPostPrivacy.
+      privacy: data.privacy,
 
       authorId,
     }),
@@ -1608,51 +1616,6 @@ export async function dissolveGroup(conversationId: number, userId: number) {
 
 export type DefaultPostPrivacy = "PUBLIC" | "FRIENDS";
 
-export async function getPrivacySettings(token: string): Promise<{
-  defaultPostPrivacy: DefaultPostPrivacy;
-}> {
-  const response = await fetch(`${API_URL}/api/auth/privacy`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Không thể tải quyền riêng tư.");
-  }
-
-  return result.data;
-}
-
-export async function updatePrivacySettings(
-  defaultPostPrivacy: DefaultPostPrivacy,
-  token: string,
-) {
-  const response = await fetch(`${API_URL}/api/auth/privacy`, {
-    method: "PATCH",
-
-    headers: {
-      "Content-Type": "application/json",
-
-      Authorization: `Bearer ${token}`,
-    },
-
-    body: JSON.stringify({
-      defaultPostPrivacy,
-    }),
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Không thể cập nhật quyền riêng tư.");
-  }
-
-  return result.data;
-}
-
 export async function toggleSavePost(
   postId: number,
   userId: number,
@@ -2246,4 +2209,81 @@ export async function deleteClub(clubId: number) {
   }
 
   return result.data;
+}
+
+// ============================================================
+// PRIVACY SETTINGS
+// ============================================================
+
+export type PrivacySettings = {
+  showOnlineStatus: boolean;
+
+  allowMessages: boolean;
+
+  allowConnectionRequests: boolean;
+
+  defaultPostPrivacy: DefaultPostPrivacy;
+};
+
+export async function getPrivacySettings(
+  token: string,
+): Promise<PrivacySettings> {
+  const response = await fetch(`${API_URL}/api/privacy`, {
+    method: "GET",
+
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Không thể tải cài đặt quyền riêng tư.");
+  }
+
+  return {
+    showOnlineStatus: result.data.showOnlineStatus,
+
+    allowMessages: result.data.allowMessages,
+
+    allowConnectionRequests: result.data.allowConnectionRequests,
+
+    defaultPostPrivacy: result.data.defaultPostPrivacy,
+  };
+}
+
+export async function updatePrivacySettings(
+  data: Partial<PrivacySettings>,
+  token: string,
+): Promise<PrivacySettings> {
+  const response = await fetch(`${API_URL}/api/privacy`, {
+    method: "PATCH",
+
+    headers: {
+      "Content-Type": "application/json",
+
+      Authorization: `Bearer ${token}`,
+    },
+
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "Không thể cập nhật cài đặt quyền riêng tư.",
+    );
+  }
+
+  return {
+    showOnlineStatus: result.data.showOnlineStatus,
+
+    allowMessages: result.data.allowMessages,
+
+    allowConnectionRequests: result.data.allowConnectionRequests,
+
+    defaultPostPrivacy: result.data.defaultPostPrivacy,
+  };
 }

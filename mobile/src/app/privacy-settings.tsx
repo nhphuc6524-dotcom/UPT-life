@@ -1,26 +1,183 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, router } from "expo-router";
-import { useState } from "react";
+import { router, Stack, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 
 import {
-    ScrollView,
-    StyleSheet,
-    Switch,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { COLORS } from "@/constants/colors";
 
+import {
+  getPrivacySettings,
+  PrivacySettings,
+  updatePrivacySettings,
+} from "../services/api";
+
+import { getAuthSession } from "../services/auth";
+
+const DEFAULT_SETTINGS: PrivacySettings = {
+  showOnlineStatus: true,
+  allowMessages: true,
+  allowConnectionRequests: true,
+  defaultPostPrivacy: "PUBLIC",
+};
+
 export default function PrivacySettingsScreen() {
-  const [allowMessages, setAllowMessages] = useState(true);
+  const [settings, setSettings] = useState<PrivacySettings>(DEFAULT_SETTINGS);
 
-  const [showOnlineStatus, setShowOnlineStatus] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState<keyof PrivacySettings | null>(
+    null,
+  );
 
-  const [allowConnectionRequests, setAllowConnectionRequests] = useState(true);
+  const loadSettings = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const session = await getAuthSession();
+
+      if (!session?.token) {
+        router.replace("/login");
+        return;
+      }
+
+      const data = await getPrivacySettings(session.token);
+
+      setSettings(data);
+    } catch (error) {
+      console.error("LOAD PRIVACY SETTINGS ERROR:", error);
+
+      Alert.alert(
+        "Lỗi",
+        error instanceof Error
+          ? error.message
+          : "Không thể tải cài đặt quyền riêng tư.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadSettings();
+    }, [loadSettings]),
+  );
+
+  const updateSetting = async <K extends keyof PrivacySettings>(
+    key: K,
+    value: PrivacySettings[K],
+  ) => {
+    if (savingKey) {
+      return;
+    }
+
+    const previous = settings;
+
+    const next: PrivacySettings = {
+      ...settings,
+      [key]: value,
+    };
+
+    setSettings(next);
+    setSavingKey(key);
+
+    try {
+      const session = await getAuthSession();
+
+      if (!session?.token) {
+        router.replace("/login");
+        return;
+      }
+
+      const updated = await updatePrivacySettings(
+        {
+          [key]: value,
+        } as Partial<PrivacySettings>,
+        session.token,
+      );
+
+      setSettings(updated);
+    } catch (error) {
+      console.error("UPDATE PRIVACY SETTINGS ERROR:", error);
+
+      setSettings(previous);
+
+      Alert.alert(
+        "Lỗi",
+        error instanceof Error
+          ? error.message
+          : "Không thể lưu cài đặt quyền riêng tư.",
+      );
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const openDefaultPrivacyPicker = () => {
+    if (savingKey) {
+      return;
+    }
+
+    Alert.alert(
+      "Quyền riêng tư mặc định",
+      "Chọn đối tượng mặc định có thể xem bài viết mới của bạn.",
+      [
+        {
+          text:
+            settings.defaultPostPrivacy === "PUBLIC"
+              ? "✓ Mọi người"
+              : "Mọi người",
+          onPress: () => void updateSetting("defaultPostPrivacy", "PUBLIC"),
+        },
+        {
+          text:
+            settings.defaultPostPrivacy === "FRIENDS" ? "✓ Bạn bè" : "Bạn bè",
+          onPress: () => void updateSetting("defaultPostPrivacy", "FRIENDS"),
+        },
+        {
+          text: "Hủy",
+          style: "cancel",
+        },
+      ],
+    );
+  };
+
+  const getPrivacyLabel = (privacy: PrivacySettings["defaultPostPrivacy"]) => {
+    return privacy === "FRIENDS" ? "Bạn bè" : "Mọi người";
+  };
+
+  if (loading) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            headerShown: false,
+          }}
+        />
+
+        <SafeAreaView style={styles.container} edges={["top"]}>
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+
+            <Text style={styles.loadingText}>
+              Đang tải cài đặt quyền riêng tư...
+            </Text>
+          </View>
+        </SafeAreaView>
+      </>
+    );
+  }
 
   return (
     <>
@@ -52,7 +209,12 @@ export default function PrivacySettingsScreen() {
           <Text style={styles.sectionTitle}>Bài viết</Text>
 
           <View style={styles.card}>
-            <TouchableOpacity style={styles.row} activeOpacity={0.75}>
+            <TouchableOpacity
+              style={styles.row}
+              activeOpacity={0.75}
+              disabled={savingKey === "defaultPostPrivacy"}
+              onPress={openDefaultPrivacyPicker}
+            >
               <View style={styles.iconBox}>
                 <Ionicons
                   name="earth-outline"
@@ -65,11 +227,16 @@ export default function PrivacySettingsScreen() {
                 <Text style={styles.rowTitle}>Quyền riêng tư mặc định</Text>
 
                 <Text style={styles.rowSubtitle}>
-                  Chọn ai có thể xem bài viết mới của bạn
+                  Bài viết mới mặc định:{" "}
+                  {getPrivacyLabel(settings.defaultPostPrivacy)}
                 </Text>
               </View>
 
-              <Ionicons name="chevron-forward" size={19} color="#9CA3AF" />
+              {savingKey === "defaultPostPrivacy" ? (
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              ) : (
+                <Ionicons name="chevron-forward" size={19} color="#9CA3AF" />
+              )}
             </TouchableOpacity>
           </View>
 
@@ -96,8 +263,11 @@ export default function PrivacySettingsScreen() {
               </View>
 
               <Switch
-                value={showOnlineStatus}
-                onValueChange={setShowOnlineStatus}
+                value={settings.showOnlineStatus}
+                disabled={savingKey !== null}
+                onValueChange={(value) =>
+                  void updateSetting("showOnlineStatus", value)
+                }
               />
             </View>
 
@@ -120,7 +290,13 @@ export default function PrivacySettingsScreen() {
                 </Text>
               </View>
 
-              <Switch value={allowMessages} onValueChange={setAllowMessages} />
+              <Switch
+                value={settings.allowMessages}
+                disabled={savingKey !== null}
+                onValueChange={(value) =>
+                  void updateSetting("allowMessages", value)
+                }
+              />
             </View>
 
             <View style={styles.divider} />
@@ -143,8 +319,11 @@ export default function PrivacySettingsScreen() {
               </View>
 
               <Switch
-                value={allowConnectionRequests}
-                onValueChange={setAllowConnectionRequests}
+                value={settings.allowConnectionRequests}
+                disabled={savingKey !== null}
+                onValueChange={(value) =>
+                  void updateSetting("allowConnectionRequests", value)
+                }
               />
             </View>
           </View>
@@ -157,8 +336,9 @@ export default function PrivacySettingsScreen() {
             />
 
             <Text style={styles.noteText}>
-              Các thiết lập này hiện đang được lưu trong ứng dụng. Phần đồng bộ
-              đầy đủ với tài khoản có thể nối backend sau.
+              Các thay đổi được lưu vào tài khoản UPT Life và được áp dụng khi
+              người khác xem trạng thái, gửi tin nhắn hoặc gửi lời mời kết nối
+              cho bạn.
             </Text>
           </View>
         </ScrollView>
@@ -171,6 +351,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  loadingText: {
+    marginTop: 10,
+    fontSize: 12,
+    color: COLORS.textSecondary,
   },
 
   header: {
@@ -236,6 +428,7 @@ const styles = StyleSheet.create({
 
   rowContent: {
     flex: 1,
+    minWidth: 0,
     marginLeft: 12,
     marginRight: 10,
   },

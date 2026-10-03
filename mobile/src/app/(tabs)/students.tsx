@@ -584,71 +584,99 @@ export default function StudentsScreen() {
 
             return (
               <View key={student.id} style={styles.studentCard}>
-                {/* AVATAR */}
-                <TouchableOpacity
-                  style={styles.avatarWrapper}
-                  activeOpacity={0.8}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/students/[id]",
-                      params: {
-                        id: String(student.id),
-                      },
-                    })
-                  }
-                >
-                  {student.avatarUrl ? (
-                    <Image
-                      source={{
-                        uri: student.avatarUrl.startsWith("http")
-                          ? student.avatarUrl
-                          : `${API_URL}${student.avatarUrl}`,
-                      }}
-                      style={styles.avatar}
-                    />
-                  ) : (
-                    <View
-                      style={[
-                        styles.avatar,
-                        {
-                          backgroundColor: student.color,
+                {/* ============================= */}
+                {/* TOP: AVATAR + INFO */}
+                {/* ============================= */}
+
+                <View style={styles.studentTopRow}>
+                  {/* AVATAR */}
+                  <TouchableOpacity
+                    style={styles.avatarWrapper}
+                    activeOpacity={0.8}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/students/[id]",
+                        params: {
+                          id: String(student.id),
                         },
-                      ]}
+                      })
+                    }
+                  >
+                    {student.avatarUrl ? (
+                      <Image
+                        source={{
+                          uri: student.avatarUrl.startsWith("http")
+                            ? student.avatarUrl
+                            : `${API_URL}${student.avatarUrl}`,
+                        }}
+                        style={styles.avatar}
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          styles.avatar,
+                          {
+                            backgroundColor: student.color,
+                          },
+                        ]}
+                      >
+                        <Text style={styles.avatarText}>
+                          {student.initials}
+                        </Text>
+                      </View>
+                    )}
+
+                    {student.online && <View style={styles.onlineDot} />}
+                  </TouchableOpacity>
+
+                  {/* INFO */}
+                  <TouchableOpacity
+                    style={styles.studentInfo}
+                    activeOpacity={0.8}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/students/[id]",
+                        params: {
+                          id: String(student.id),
+                        },
+                      })
+                    }
+                  >
+                    <Text
+                      style={styles.studentName}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
                     >
-                      <Text style={styles.avatarText}>{student.initials}</Text>
+                      {student.name}
+                    </Text>
+
+                    <Text
+                      style={styles.major}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                    >
+                      {student.major}
+                    </Text>
+
+                    <View style={styles.classRow}>
+                      <Ionicons name="school-outline" size={14} color="#777" />
+
+                      <Text
+                        style={styles.classText}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        {student.className}
+                      </Text>
                     </View>
-                  )}
+                  </TouchableOpacity>
+                </View>
 
-                  {student.online && <View style={styles.onlineDot} />}
-                </TouchableOpacity>
-
-                {/* INFO */}
-                <TouchableOpacity
-                  style={styles.studentInfo}
-                  activeOpacity={0.8}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/students/[id]",
-                      params: {
-                        id: String(student.id),
-                      },
-                    })
-                  }
-                >
-                  <Text style={styles.studentName}>{student.name}</Text>
-
-                  <Text style={styles.major}>{student.major}</Text>
-
-                  <View style={styles.classRow}>
-                    <Ionicons name="school-outline" size={14} color="#777" />
-
-                    <Text style={styles.classText}>{student.className}</Text>
-                  </View>
-                </TouchableOpacity>
-
+                {/* ============================= */}
                 {/* ACTIONS */}
+                {/* ============================= */}
+
                 <View style={styles.actionContainer}>
-                  {/* CHAT */}
                   <TouchableOpacity
                     activeOpacity={0.7}
                     disabled={isConnecting}
@@ -657,23 +685,19 @@ export default function StudentsScreen() {
                   >
                     <Ionicons
                       name="chatbubble-outline"
-                      size={17}
+                      size={18}
                       color="#2563EB"
                     />
                   </TouchableOpacity>
 
-                  {/* CONNECTION */}
                   <TouchableOpacity
                     activeOpacity={0.7}
                     disabled={isConnecting}
                     onPress={() => handleAction(student, connection)}
                     style={[
                       styles.connectButton,
-
                       isFriend && styles.connectedButton,
-
                       isOutgoingPending && styles.pendingButton,
-
                       isIncomingPending && styles.acceptButton,
                     ]}
                   >
@@ -706,13 +730,11 @@ export default function StudentsScreen() {
                         <Text
                           style={[
                             styles.connectText,
-
                             isFriend && styles.connectedText,
-
                             isOutgoingPending && styles.removeText,
-
                             isIncomingPending && styles.acceptText,
                           ]}
+                          numberOfLines={1}
                         >
                           {isFriend
                             ? "Bạn bè"
@@ -947,15 +969,10 @@ const styles = StyleSheet.create({
 
   studentCard: {
     backgroundColor: "#FFFFFF",
-
     borderRadius: 16,
 
     padding: 14,
-
     marginBottom: 12,
-
-    flexDirection: "row",
-    alignItems: "center",
 
     borderWidth: 1,
     borderColor: "#E5E7EB",
@@ -970,22 +987,23 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  /* =========================
-     AVATAR
-  ========================= */
+  studentTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+  },
 
   avatarWrapper: {
-    width: 50,
-    height: 50,
-
+    width: 52,
+    height: 52,
     position: "relative",
+    flexShrink: 0,
   },
 
   avatar: {
-    width: 50,
-    height: 50,
-
-    borderRadius: 25,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
 
     alignItems: "center",
     justifyContent: "center",
@@ -1004,7 +1022,6 @@ const styles = StyleSheet.create({
 
     width: 12,
     height: 12,
-
     borderRadius: 6,
 
     backgroundColor: "#22C55E",
@@ -1016,28 +1033,27 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
 
-  /* =========================
-     STUDENT INFO
-  ========================= */
-
   studentInfo: {
     flex: 1,
-
+    minWidth: 0,
     marginLeft: 12,
-    marginRight: 8,
   },
 
   studentName: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "800",
     color: "#171717",
+
+    width: "100%",
   },
 
   major: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: "#6B7280",
 
-    marginTop: 4,
+    marginTop: 3,
+
+    width: "100%",
   },
 
   classRow: {
@@ -1045,29 +1061,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
 
     marginTop: 5,
+
+    minWidth: 0,
   },
 
   classText: {
+    flex: 1,
+
     color: "#9CA3AF",
     fontSize: 11,
 
     marginLeft: 4,
   },
 
-  /* =========================
-     ACTIONS
-  ========================= */
-
   actionContainer: {
     flexDirection: "row",
     alignItems: "center",
 
-    gap: 6,
+    width: "100%",
+
+    gap: 8,
+
+    marginTop: 12,
+    paddingTop: 11,
+
+    borderTopWidth: 1,
+    borderTopColor: "#F3F4F6",
   },
 
   messageButton: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 40,
 
     borderRadius: 11,
 
@@ -1078,13 +1102,15 @@ const styles = StyleSheet.create({
 
     borderWidth: 1,
     borderColor: "#DCE4FF",
+
+    flexShrink: 0,
   },
 
   connectButton: {
-    minWidth: 42,
-    height: 38,
+    flex: 1,
+    height: 40,
 
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
 
     borderRadius: 11,
 
@@ -1097,6 +1123,15 @@ const styles = StyleSheet.create({
 
     borderWidth: 1,
     borderColor: "#DCE4FF",
+  },
+
+  connectText: {
+    color: "#1238F5",
+
+    fontSize: 12,
+    fontWeight: "700",
+
+    marginLeft: 5,
   },
 
   connectedButton: {
@@ -1112,15 +1147,6 @@ const styles = StyleSheet.create({
   acceptButton: {
     backgroundColor: "#E8EDFF",
     borderColor: "#DCE4FF",
-  },
-
-  connectText: {
-    color: "#1238F5",
-
-    fontSize: 11,
-    fontWeight: "700",
-
-    marginLeft: 4,
   },
 
   connectedText: {

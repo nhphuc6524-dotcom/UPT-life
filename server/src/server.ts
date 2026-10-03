@@ -15,6 +15,7 @@ import notificationsRouter from "./routes/notifications.js";
 import avatarRouter from "./routes/avatar.js";
 import timetableRoutes from "./routes/timetable.js";
 import clubRoutes from "./routes/clubs.js";
+import privacyRoutes from "./routes/privacy.js";
 // =========================
 // ADMIN ROUTES
 // =========================
@@ -143,6 +144,7 @@ app.use(
 );
 app.use("/api/timetable", timetableRoutes);
 app.use("/api/clubs", clubRoutes);
+app.use("/api/privacy", privacyRoutes);
 app.use(
   "/api/conversations",
   messagesRouter

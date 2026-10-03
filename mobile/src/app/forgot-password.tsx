@@ -308,30 +308,6 @@ export default function ForgotPasswordScreen() {
     return "Quên mật khẩu?";
   };
 
-  const getStepDescription = () => {
-    if (otpVerified) {
-      return "Nhập mật khẩu mới cho tài khoản của bạn.";
-    }
-
-    if (otpSent) {
-      return "Mã xác nhận đã được gửi đến email của bạn.";
-    }
-
-    return "Nhập email sinh viên để nhận mã OTP đặt lại mật khẩu.";
-  };
-
-  const getStepIcon = () => {
-    if (otpVerified) {
-      return "lock-open-outline";
-    }
-
-    if (otpSent) {
-      return "mail-open-outline";
-    }
-
-    return "key-outline";
-  };
-
   // =========================
   // UI
   // =========================
@@ -393,23 +369,9 @@ export default function ForgotPasswordScreen() {
             ========================= */}
 
             <View style={styles.card}>
-              {/* STEP ICON */}
-
-              <View style={styles.stepIcon}>
-                <Ionicons
-                  name={getStepIcon()}
-                  size={28}
-                  color={COLORS.primary}
-                />
-              </View>
-
               {/* TITLE */}
 
               <Text style={styles.title}>{getStepTitle()}</Text>
-
-              {/* DESCRIPTION */}
-
-              <Text style={styles.description}>{getStepDescription()}</Text>
 
               {/* =========================
                   STEP 1
@@ -898,11 +860,12 @@ const styles = StyleSheet.create({
   // =========================
 
   title: {
+    width: "100%",
     fontSize: isSmallScreen ? 22 : 24,
-
     fontWeight: "800",
-
     color: COLORS.text,
+    textAlign: "center",
+    marginBottom: isShortScreen ? 15 : 19,
   },
 
   description: {

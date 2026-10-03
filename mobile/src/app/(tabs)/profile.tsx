@@ -248,7 +248,9 @@ export default function ProfileScreen() {
                 color={COLORS.primary}
               />
 
-              <Text style={styles.viewProfileText}>Xem trang cá nhân</Text>
+              <Text style={styles.viewProfileText} numberOfLines={1}>
+                Xem trang cá nhân
+              </Text>
             </TouchableOpacity>
 
             {/* CHỈNH SỬA */}
@@ -338,13 +340,6 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Ứng dụng</Text>
 
         <View style={styles.menuCard}>
-          <SettingItem
-            icon="color-palette-outline"
-            title="Giao diện"
-            subtitle="Tùy chỉnh giao diện ứng dụng"
-            onPress={() => router.push("/appearance")}
-          />
-
           <SettingItem
             icon="help-circle-outline"
             title="Trợ giúp & hỗ trợ"
@@ -536,12 +531,17 @@ const styles = StyleSheet.create({
   profileActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    width: "100%",
+    gap: 10,
   },
 
   viewProfileButton: {
     flex: 1,
+    minWidth: 0,
     height: 42,
+
+    paddingHorizontal: 10,
+
     borderRadius: 12,
 
     backgroundColor: COLORS.primaryLight,
@@ -553,17 +553,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
 
-    gap: 6,
+    gap: 5,
   },
 
   viewProfileText: {
-    fontSize: 12,
+    flexShrink: 1,
+
+    fontSize: 11.5,
     fontWeight: "700",
+
     color: COLORS.primary,
+
+    textAlign: "center",
   },
 
   editProfileButton: {
-    flex: 1,
+    width: 105,
+    flexShrink: 0,
+
     height: 42,
     borderRadius: 12,
 
@@ -573,11 +580,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
 
-    gap: 6,
+    gap: 5,
   },
 
   editProfileText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: "700",
     color: "#FFFFFF",
   },

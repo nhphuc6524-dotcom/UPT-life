@@ -1,6 +1,6 @@
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -24,8 +24,6 @@ import {
 export default function RootLayout() {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  const initialNotificationHandled = useRef(false);
-
   // ============================================================
   // CHECK AUTH + NOTIFICATIONS
   // ============================================================
@@ -44,8 +42,9 @@ export default function RootLayout() {
             setCheckingAuth(false);
           }
 
-          router.replace("/login");
+          stopNotificationWatcher();
 
+          router.replace("/login");
           return;
         }
 
@@ -92,11 +91,10 @@ export default function RootLayout() {
       }
     };
 
-    checkAuth();
+    void checkAuth();
 
     return () => {
       mounted = false;
-
       stopNotificationWatcher();
     };
   }, []);
@@ -106,13 +104,13 @@ export default function RootLayout() {
   // ============================================================
 
   useEffect(() => {
+    let mounted = true;
+
     const updateStatus = async (isOnline: boolean) => {
       try {
-        // Lấy session hiện tại
         const session = await getAuthSession();
 
-        // Chưa login thì không gọi API activity
-        if (!session?.token) {
+        if (!mounted || !session?.token) {
           return;
         }
 
@@ -120,52 +118,37 @@ export default function RootLayout() {
 
         console.log("ACTIVITY STATUS:", isOnline ? "ONLINE" : "OFFLINE");
       } catch (error) {
-        console.error("UPDATE APP ACTIVITY ERROR:", error);
+        // Heartbeat lỗi mạng không nên tạo LogBox đỏ.
+        console.log("UPDATE APP ACTIVITY ERROR:", error);
       }
     };
 
-    // ==========================================================
-    // APP ĐANG MỞ
-    // ==========================================================
-
     if (AppState.currentState === "active") {
-      updateStatus(true);
+      void updateStatus(true);
     }
-
-    // ==========================================================
-    // THEO DÕI APP STATE
-    // ==========================================================
 
     const subscription = AppState.addEventListener("change", (nextState) => {
       console.log("APP STATE:", nextState);
 
       if (nextState === "active") {
-        updateStatus(true);
-
+        void updateStatus(true);
         return;
       }
 
       if (nextState === "background" || nextState === "inactive") {
-        updateStatus(false);
+        void updateStatus(false);
       }
     });
 
-    // ==========================================================
-    // HEARTBEAT
-    //
-    // Giúp trường hợp user vừa login sau khi RootLayout đã mount.
-    // Đồng thời giữ trạng thái online được cập nhật.
-    // ==========================================================
-
     const heartbeat = setInterval(() => {
       if (AppState.currentState === "active") {
-        updateStatus(true);
+        void updateStatus(true);
       }
     }, 30000);
 
     return () => {
+      mounted = false;
       subscription.remove();
-
       clearInterval(heartbeat);
     };
   }, []);
