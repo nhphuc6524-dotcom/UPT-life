@@ -1,6 +1,7 @@
 import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
+import http from "http";
 import path from "path";
 
 import connectionsRouter from "./routes/connections.js";
@@ -16,6 +17,18 @@ import avatarRouter from "./routes/avatar.js";
 import timetableRoutes from "./routes/timetable.js";
 import clubRoutes from "./routes/clubs.js";
 import privacyRoutes from "./routes/privacy.js";
+
+import reportsRouter from "./routes/reports.js";
+import friendRecommendationsRouter from "./routes/friend-recommendations.js";
+
+// =========================
+// SOCKET.IO
+// =========================
+
+import {
+  initializeChatSocket,
+} from "./socket/chat-socket.js";
+
 // =========================
 // ADMIN ROUTES
 // =========================
@@ -23,29 +36,58 @@ import privacyRoutes from "./routes/privacy.js";
 import adminDashboardRouter from "./routes/admin/dashboard.js";
 import adminStudentsRouter from "./routes/admin/students.js";
 import adminPostsRouter from "./routes/admin/posts.js";
+import adminCommentsRouter from "./routes/admin/comments.js";
+import adminConnectionsRouter from "./routes/admin/connections.js";
+import adminNotificationsRouter from "./routes/admin/notifications.js";
+import adminReportsRouter from "./routes/admin/reports.js";
+import adminAuditLogsRouter from "./routes/admin/audit-logs.js";
+import adminUsersRouter from "./routes/admin/users.js";
 
 dotenv.config();
 
 const app = express();
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT =
+  Number(process.env.PORT) ||
+  3000;
+
+// ============================================================
+// HTTP SERVER
+//
+// Express + Socket.IO phải dùng chung HTTP Server.
+// ============================================================
+
+const httpServer =
+  http.createServer(app);
+
+// ============================================================
+// SOCKET.IO REALTIME CHAT
+// ============================================================
+
+initializeChatSocket(
+  httpServer,
+);
 
 /* =========================
-  MIDDLEWARE
+   MIDDLEWARE
 ========================= */
 
-app.use(cors());
+app.use(
+  cors(),
+);
 
-app.use(express.json());
+app.use(
+  express.json(),
+);
 
 app.use(
   express.urlencoded({
     extended: true,
-  })
+  }),
 );
 
 /* =========================
-  STATIC FILES
+   STATIC FILES
 ========================= */
 
 // Cho phép truy cập ảnh upload
@@ -54,185 +96,265 @@ app.use(
   express.static(
     path.join(
       process.cwd(),
-      "uploads"
-    )
-  )
+      "uploads",
+    ),
+  ),
 );
 
 /* =========================
-  ROOT
+   ROOT
 ========================= */
 
-app.get("/", (_req, res) => {
-  res.json({
-    success: true,
-    message: "Welcome to UPT Life API",
-    version: "1.0.0",
-  });
-});
+app.get(
+  "/",
+  (_req, res) => {
+    res.json({
+      success: true,
+      message:
+        "Welcome to UPT Life API",
+      version: "1.0.0",
+    });
+  },
+);
 
 /* =========================
-  API ROUTES
+   API ROUTES
 ========================= */
 
 app.use(
   "/api/health",
-  healthRouter
+  healthRouter,
 );
 
 app.use(
   "/api/auth",
-  authRouter
+  authRouter,
 );
 
 /* =========================
-  ADMIN API ROUTES
+   ADMIN API ROUTES
 ========================= */
 
 app.use(
   "/api/admin/dashboard",
-  adminDashboardRouter
+  adminDashboardRouter,
 );
 
 app.use(
   "/api/admin/students",
-  adminStudentsRouter
+  adminStudentsRouter,
 );
 
 app.use(
   "/api/admin/posts",
-  adminPostsRouter
+  adminPostsRouter,
+);
+
+app.use(
+  "/api/admin/comments",
+  adminCommentsRouter,
+);
+
+app.use(
+  "/api/admin/connections",
+  adminConnectionsRouter,
+);
+
+app.use(
+  "/api/admin/notifications",
+  adminNotificationsRouter,
+);
+
+app.use(
+  "/api/reports",
+  reportsRouter,
+);
+
+app.use(
+  "/api/admin/reports",
+  adminReportsRouter,
+);
+
+app.use(
+  "/api/admin/audit-logs",
+  adminAuditLogsRouter,
+);
+
+app.use(
+  "/api/admin/users",
+  adminUsersRouter,
+);
+
+app.use(
+  "/api/recommendations",
+  friendRecommendationsRouter,
 );
 
 /* =========================
-  OTHER API ROUTES
+   OTHER API ROUTES
 ========================= */
 
 app.use(
   "/api/avatar",
-  avatarRouter
+  avatarRouter,
 );
 
 app.use(
   "/api/students",
-  studentsRouter
+  studentsRouter,
 );
 
 app.use(
   "/api/posts",
-  postsRouter
+  postsRouter,
 );
 
 app.use(
   "/api/posts",
-  postImagesRouter
+  postImagesRouter,
 );
 
 app.use(
   "/api/connections",
-  connectionsRouter
+  connectionsRouter,
 );
 
 app.use(
   "/api/conversations",
-  conversationsRouter
+  conversationsRouter,
 );
 
 app.use(
   "/api/notifications",
-  notificationsRouter
+  notificationsRouter,
 );
-app.use("/api/timetable", timetableRoutes);
-app.use("/api/clubs", clubRoutes);
-app.use("/api/privacy", privacyRoutes);
+
+app.use(
+  "/api/timetable",
+  timetableRoutes,
+);
+
+app.use(
+  "/api/clubs",
+  clubRoutes,
+);
+
+app.use(
+  "/api/privacy",
+  privacyRoutes,
+);
+
 app.use(
   "/api/conversations",
-  messagesRouter
+  messagesRouter,
 );
 
 /* =========================
-  404
+   404
 ========================= */
 
-app.use((_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "API endpoint không tồn tại.",
-  });
-});
+app.use(
+  (_req, res) => {
+    res
+      .status(404)
+      .json({
+        success: false,
+        message:
+          "API endpoint không tồn tại.",
+      });
+  },
+);
 
 /* =========================
-  START SERVER
+   START SERVER
 ========================= */
 
-app.listen(
+// QUAN TRỌNG:
+// Không dùng app.listen() nữa.
+// Express và Socket.IO dùng chung httpServer.
+
+httpServer.listen(
   PORT,
   "0.0.0.0",
   () => {
     console.log("");
 
     console.log(
-      "================================="
+      "=================================",
     );
 
     console.log(
-      "        UPT LIFE API SERVER      "
+      "        UPT LIFE API SERVER      ",
     );
 
     console.log(
-      "================================="
+      "=================================",
     );
 
     console.log(
-      `Server: http://localhost:${PORT}`
+      `Server: http://localhost:${PORT}`,
     );
 
     console.log(
-      `Health: http://localhost:${PORT}/api/health`
+      `Health: http://localhost:${PORT}/api/health`,
     );
 
     console.log(
-      `Students: http://localhost:${PORT}/api/students`
+      `Students: http://localhost:${PORT}/api/students`,
     );
 
     console.log(
-      `Posts: http://localhost:${PORT}/api/posts`
+      `Posts: http://localhost:${PORT}/api/posts`,
     );
 
     console.log(
-      `Connections: http://localhost:${PORT}/api/connections`
+      `Connections: http://localhost:${PORT}/api/connections`,
     );
 
     console.log(
-      `Avatar: http://localhost:${PORT}/api/avatar`
+      `Avatar: http://localhost:${PORT}/api/avatar`,
     );
 
     console.log(
-      `Uploads: http://localhost:${PORT}/uploads`
+      `Uploads: http://localhost:${PORT}/uploads`,
     );
 
     console.log("");
 
     console.log(
-      "----- ADMIN API -----"
+      "----- REALTIME -----",
     );
 
     console.log(
-      `Admin Dashboard: http://localhost:${PORT}/api/admin/dashboard`
-    );
-
-    console.log(
-      `Admin Students: http://localhost:${PORT}/api/admin/students`
-    );
-
-    console.log(
-      `Admin Posts: http://localhost:${PORT}/api/admin/posts`
-    );
-
-    console.log(
-      "================================="
+      `Socket.IO: http://localhost:${PORT}`,
     );
 
     console.log("");
-  }
+
+    console.log(
+      "----- ADMIN API -----",
+    );
+
+    console.log(
+      `Admin Dashboard: http://localhost:${PORT}/api/admin/dashboard`,
+    );
+
+    console.log(
+      `Admin Students: http://localhost:${PORT}/api/admin/students`,
+    );
+
+    console.log(
+      `Admin Posts: http://localhost:${PORT}/api/admin/posts`,
+    );
+
+    console.log(
+      `Admin Audit Logs: http://localhost:${PORT}/api/admin/audit-logs`,
+    );
+
+    console.log(
+      "=================================",
+    );
+
+    console.log("");
+  },
 );

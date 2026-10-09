@@ -47,6 +47,51 @@ enum ClubMemberRole {
   MEMBER
 }
 
+enum ReportTargetType {
+  POST
+  COMMENT
+  USER
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  OFFENSIVE_CONTENT
+  IMPERSONATION
+  PRIVACY_VIOLATION
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+enum AdminAuditAction {
+  REPORT_CLAIM
+  REPORT_RESOLVE
+  REPORT_DISMISS
+
+  POST_SOFT_DELETE
+  COMMENT_SOFT_DELETE
+
+  POST_RESTORE
+  COMMENT_RESTORE
+
+  USER_LOCK
+  USER_UNLOCK
+}
+
+enum AdminAuditEntityType {
+  REPORT
+  POST
+  COMMENT
+  USER
+  SYSTEM
+}
+
 model User {
   id        Int    @id @default(autoincrement())
   fullName  String @db.VarChar(100)
@@ -97,6 +142,35 @@ model User {
 
   savedPosts      SavedPost[]
   clubMemberships ClubMember[]
+
+  submittedReports Report[] @relation("ReportReporter")
+
+  receivedReports Report[] @relation("ReportTargetUser")
+
+  reviewedReports Report[] @relation("ReportReviewer")
+
+  adminAuditLogs AdminAuditLog[] @relation("AdminAuditActor")
+
+  // =========================================================
+  // ACCOUNT LOCK
+  // =========================================================
+
+  isLocked Boolean @default(false)
+
+  lockedAt DateTime?
+
+  lockedById Int?
+
+  lockedBy User? @relation("UserLockedBy", fields: [lockedById], references: [id], onDelete: SetNull)
+
+  lockedUsers User[] @relation("UserLockedBy")
+
+  lockReason String? @db.VarChar(500)
+
+  messageReads MessageRead[]
+
+  @@index([isLocked])
+  @@index([lockedById])
 }
 
 model Post {
@@ -104,16 +178,12 @@ model Post {
   content String  @db.VarChar(2000)
   privacy Privacy @default(PUBLIC)
 
-  // false = bài viết bình thường
-  // true = confession ẩn danh
   isAnonymous      Boolean @default(false)
   confessionNumber Int?    @unique
 
   authorId Int
   author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
-  // null = bài viết thường
-  // có giá trị = bài viết thuộc CLB
   clubId Int?
   club   Club? @relation(fields: [clubId], references: [id], onDelete: Cascade)
 
@@ -121,14 +191,29 @@ model Post {
   likes    Like[]
   images   PostImage[]
 
+  // ==========================================================
+  // SOFT DELETE
+  // ==========================================================
+
+  isDeleted Boolean @default(false)
+
+  deletedAt DateTime?
+
+  deletedById Int?
+
+  deletionReason String? @db.VarChar(500)
+
   createdAt DateTime @default(now())
   updatedAt DateTime
 
   savedBy SavedPost[]
 
+  reports Report[]
+
   @@index([authorId])
   @@index([clubId])
   @@index([createdAt])
+  @@index([isDeleted, createdAt])
 }
 
 model PostImage {
@@ -170,11 +255,26 @@ model Comment {
   authorId Int
   author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
+  // ==========================================================
+  // SOFT DELETE
+  // ==========================================================
+
+  isDeleted Boolean @default(false)
+
+  deletedAt DateTime?
+
+  deletedById Int?
+
+  deletionReason String? @db.VarChar(500)
+
   createdAt DateTime @default(now())
   updatedAt DateTime
 
+  reports Report[]
+
   @@index([postId])
   @@index([authorId])
+  @@index([isDeleted, createdAt])
 }
 
 model Like {
@@ -262,8 +362,9 @@ model Message {
 
   images MessageImage[]
 
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
+  isRead       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  messageReads MessageRead[]
 
   @@index([conversationId])
   @@index([senderId])
@@ -282,6 +383,22 @@ model MessageImage {
 
   @@index([messageId])
   @@index([createdAt])
+}
+
+model MessageRead {
+  id Int @id @default(autoincrement())
+
+  messageId Int
+  userId    Int
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  readAt DateTime @default(now())
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId, readAt])
 }
 
 model Notification {
@@ -372,4 +489,131 @@ model ClubMember {
   @@unique([clubId, userId])
   @@index([clubId])
   @@index([userId])
+}
+
+model Report {
+  id Int @id @default(autoincrement())
+
+  // ==========================================================
+  // LOẠI ĐỐI TƯỢNG BỊ BÁO CÁO
+  // ==========================================================
+
+  targetType ReportTargetType
+
+  // ==========================================================
+  // LÝ DO BÁO CÁO
+  // ==========================================================
+
+  reason      ReportReason
+  description String?      @db.VarChar(1000)
+
+  // ==========================================================
+  // TRẠNG THÁI KIỂM DUYỆT
+  // ==========================================================
+
+  status ReportStatus @default(PENDING)
+
+  // ==========================================================
+  // NGƯỜI GỬI BÁO CÁO
+  // ==========================================================
+
+  reporterId Int?
+  reporter   User? @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+
+  // ==========================================================
+  // TARGET = USER
+  // ==========================================================
+
+  reportedUserId Int?
+  reportedUser   User? @relation("ReportTargetUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+
+  // ==========================================================
+  // TARGET = POST
+  // ==========================================================
+
+  postId Int?
+  post   Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  // ==========================================================
+  // TARGET = COMMENT
+  // ==========================================================
+
+  commentId Int?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
+
+  // ==========================================================
+  // SNAPSHOT NỘI DUNG TẠI THỜI ĐIỂM REPORT
+  // ==========================================================
+
+  targetSnapshot Json?
+
+  // ==========================================================
+  // ADMIN XỬ LÝ
+  // ==========================================================
+
+  reviewedById Int?
+  reviewedBy   User? @relation("ReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  adminNote  String?   @db.VarChar(1000)
+  reviewedAt DateTime?
+
+  // ==========================================================
+  // TIME
+  // ==========================================================
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // ==========================================================
+  // INDEX
+  // ==========================================================
+
+  // Không cho một user report cùng một target nhiều lần
+  @@unique([reporterId, postId])
+  @@unique([reporterId, commentId])
+  @@unique([reporterId, reportedUserId])
+  @@index([status, createdAt])
+  @@index([targetType, createdAt])
+  @@index([reporterId])
+  @@index([reportedUserId])
+  @@index([postId])
+  @@index([commentId])
+  @@index([reviewedById])
+}
+
+model AdminAuditLog {
+  id Int @id @default(autoincrement())
+
+  // Admin thực hiện hành động.
+  // SetNull để lịch sử vẫn còn nếu tài khoản Admin bị xóa.
+  actorAdminId Int?
+  actorAdmin   User? @relation("AdminAuditActor", fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  // Hành động cụ thể.
+  action AdminAuditAction
+
+  // Đối tượng chính bị tác động.
+  entityType AdminAuditEntityType
+  entityId   Int?
+
+  // Mô tả dễ đọc cho Admin Web.
+  description String? @db.VarChar(1000)
+
+  // Dữ liệu bổ sung:
+  // previousStatus, newStatus,
+  // reportId, postId, commentId,
+  // adminNote...
+  metadata Json?
+
+  // Thông tin request phục vụ truy vết.
+  ipAddress String? @db.VarChar(64)
+
+  userAgent String? @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+
+  @@index([actorAdminId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
 }

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+
 import { useFocusEffect, useRouter } from "expo-router";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -15,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -28,29 +30,55 @@ import {
   getStudents,
 } from "../../services/api";
 
-import { getCurrentUserId } from "../../services/auth";
+import { getAuthToken, getCurrentUserId } from "../../services/auth";
+
+import {
+  connectSocket,
+  getSocket,
+  joinConversation,
+  onNewMessage,
+  onPresenceUpdate,
+} from "../../services/socket";
+
 import { styles } from "../../style/messages.styles";
 
 type Conversation = {
   id: number;
+
   name: string;
+
   initials: string;
+
   avatarUrl: string | null;
+
   color: string;
+
   message: string;
+
   time: string;
+
   online: boolean;
+
   sentByMe?: boolean;
+
   isGroup: boolean;
+
+  memberIds: number[];
 };
 
 const avatarColors = [
   "#2563EB",
+
   "#7C3AED",
+
   "#059669",
+
   "#DB2777",
+
   "#EA580C",
+
   "#0891B2",
+
   "#CA8A04",
 ];
 
@@ -81,11 +109,13 @@ function formatMessageTime(dateString: string) {
   if (isToday) {
     return date.toLocaleTimeString("vi-VN", {
       hour: "2-digit",
+
       minute: "2-digit",
     });
   }
 
   const yesterday = new Date(now);
+
   yesterday.setDate(now.getDate() - 1);
 
   const isYesterday =
@@ -99,20 +129,25 @@ function formatMessageTime(dateString: string) {
 
   return date.toLocaleDateString("vi-VN", {
     day: "2-digit",
+
     month: "2-digit",
   });
 }
 
 function mapConversation(
   conversation: ApiConversation,
+
   index: number,
+
   currentUserId: number,
 ): Conversation {
   const lastMessage = conversation.lastMessage;
 
   return {
     id: conversation.id,
+
     name: conversation.name,
+
     initials: getInitials(conversation.name),
 
     avatarUrl: conversation.isGroup
@@ -139,6 +174,8 @@ function mapConversation(
     sentByMe: lastMessage?.senderId === currentUserId,
 
     isGroup: conversation.isGroup,
+
+    memberIds: conversation.members.map((member) => member.id),
   };
 }
 
@@ -148,6 +185,8 @@ export default function MessagesScreen() {
   const [search, setSearch] = useState("");
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
+
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -168,6 +207,7 @@ export default function MessagesScreen() {
   const [groupName, setGroupName] = useState("");
 
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
+
   const [connectedStudentIds, setConnectedStudentIds] = useState<number[]>([]);
 
   const loadConversations = useCallback(async (showLoading = true) => {
@@ -180,8 +220,11 @@ export default function MessagesScreen() {
 
       if (!currentUserId) {
         Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
+
         return;
       }
+
+      setCurrentUserId(currentUserId);
 
       const data = await getConversations(currentUserId);
 
@@ -196,6 +239,7 @@ export default function MessagesScreen() {
       Alert.alert("Lỗi", "Không thể tải danh sách tin nhắn.");
     } finally {
       setLoading(false);
+
       setRefreshing(false);
     }
   }, []);
@@ -205,9 +249,13 @@ export default function MessagesScreen() {
       setShowNewMessage(true);
 
       setStudentSearch("");
+
       setMessageMode("direct");
+
       setGroupName("");
+
       setSelectedStudentIds([]);
+
       setLoadingStudents(true);
 
       const currentUserId = await getCurrentUserId();
@@ -221,6 +269,7 @@ export default function MessagesScreen() {
       }
 
       // Lấy sinh viên + danh sách kết nối cùng lúc
+
       const [studentData, connectionData] = await Promise.all([
         getStudents(),
 
@@ -232,22 +281,31 @@ export default function MessagesScreen() {
       ]);
 
       // Chỉ lấy kết nối đã ACCEPTED
+
       const friendIds = connectionData
+
         .filter((connection) => connection.status === "ACCEPTED")
+
         .map((connection) => connection.user.id);
 
       setConnectedStudentIds(friendIds);
 
       // Không hiện chính mình
+
       const otherStudents = studentData.filter(
         (student) => student.id !== currentUserId,
       );
 
       // =====================================================
+
       // SẮP XẾP:
+
       // 1. Bạn bè / đã kết nối
+
       // 2. Người đang online
+
       // 3. Theo tên
+
       // =====================================================
 
       otherStudents.sort((a, b) => {
@@ -290,6 +348,7 @@ export default function MessagesScreen() {
 
       if (!currentUserId) {
         Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.");
+
         return;
       }
 
@@ -301,6 +360,7 @@ export default function MessagesScreen() {
 
       router.push({
         pathname: "/chat/[id]",
+
         params: {
           id: String(conversation.id),
         },
@@ -310,6 +370,7 @@ export default function MessagesScreen() {
 
       Alert.alert(
         "Lỗi",
+
         error instanceof Error
           ? error.message
           : "Không thể tạo cuộc trò chuyện.",
@@ -345,6 +406,7 @@ export default function MessagesScreen() {
     if (selectedStudentIds.length < 2) {
       Alert.alert(
         "Thành viên",
+
         "Vui lòng chọn ít nhất 2 sinh viên khác để tạo nhóm.",
       );
 
@@ -368,7 +430,9 @@ export default function MessagesScreen() {
 
       const conversation = await createGroupConversation(
         name,
+
         selectedStudentIds,
+
         currentUserId,
       );
 
@@ -396,6 +460,7 @@ export default function MessagesScreen() {
 
       Alert.alert(
         "Không thể tạo nhóm",
+
         error instanceof Error ? error.message : "Đã xảy ra lỗi khi tạo nhóm.",
       );
     } finally {
@@ -409,10 +474,125 @@ export default function MessagesScreen() {
     }, [loadConversations]),
   );
 
+  /*
+   * SOCKET.IO cho danh sách cuộc trò chuyện.
+   *
+   * message:new -> preview mới ngay lập tức
+   * presence:update -> online/offline ngay lập tức
+   */
+  useEffect(() => {
+    if (!currentUserId) {
+      return;
+    }
+
+    let cleanupNewMessage: (() => void) | undefined;
+    let cleanupPresence: (() => void) | undefined;
+    let cancelled = false;
+
+    const setupSocket = async () => {
+      const token = await getAuthToken();
+
+      if (!token || cancelled) {
+        return;
+      }
+
+      connectSocket(token);
+
+      cleanupNewMessage = onNewMessage((message) => {
+        setConversations((current) => {
+          const target = current.find(
+            (conversation) => conversation.id === message.conversationId,
+          );
+
+          if (!target) {
+            return current;
+          }
+
+          const updated: Conversation = {
+            ...target,
+            message: message.content || "Đã gửi một nội dung mới.",
+            time: formatMessageTime(message.createdAt),
+            sentByMe: message.senderId === currentUserId,
+          };
+
+          return [
+            updated,
+            ...current.filter(
+              (conversation) => conversation.id !== message.conversationId,
+            ),
+          ];
+        });
+      });
+
+      cleanupPresence = onPresenceUpdate((presence) => {
+        if (presence.userId === currentUserId) {
+          return;
+        }
+
+        setConversations((current) =>
+          current.map((conversation) => {
+            if (
+              conversation.isGroup ||
+              !conversation.memberIds.includes(presence.userId)
+            ) {
+              return conversation;
+            }
+
+            return {
+              ...conversation,
+              online: presence.isOnline,
+            };
+          }),
+        );
+      });
+    };
+
+    void setupSocket();
+
+    return () => {
+      cancelled = true;
+      cleanupNewMessage?.();
+      cleanupPresence?.();
+    };
+  }, [currentUserId]);
+
+  /*
+   * Join tất cả conversation room để màn danh sách cũng nhận message:new.
+   */
+  useEffect(() => {
+    if (!currentUserId || conversations.length === 0) {
+      return;
+    }
+
+    const socket = getSocket();
+
+    const joinAll = () => {
+      conversations.forEach((conversation) => {
+        void joinConversation(conversation.id);
+      });
+    };
+
+    if (socket?.connected) {
+      joinAll();
+      return;
+    }
+
+    socket?.once("connect", joinAll);
+
+    return () => {
+      socket?.off("connect", joinAll);
+    };
+  }, [currentUserId, conversations]);
+
+  /*
+   * REST reconciliation dự phòng.
+   * Socket là realtime chính; polling chậm giữ state đồng bộ nếu bỏ lỡ event
+   * hoặc khi có message ảnh được gửi bằng REST.
+   */
   useEffect(() => {
     const interval = setInterval(() => {
       loadConversations(false);
-    }, 4000);
+    }, 15000);
 
     return () => {
       clearInterval(interval);
@@ -440,6 +620,7 @@ export default function MessagesScreen() {
   const openChat = (conversationId: number) => {
     router.push({
       pathname: "/chat/[id]",
+
       params: {
         id: String(conversationId),
       },
@@ -448,6 +629,7 @@ export default function MessagesScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
+
     await loadConversations(false);
   };
 
@@ -483,6 +665,7 @@ export default function MessagesScreen() {
         }
       >
         {/* HEADER */}
+
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Tin nhắn</Text>
@@ -502,6 +685,7 @@ export default function MessagesScreen() {
         </View>
 
         {/* SEARCH */}
+
         <View style={styles.search}>
           <Ionicons name="search-outline" size={21} color="#777" />
 
@@ -521,6 +705,7 @@ export default function MessagesScreen() {
         </View>
 
         {/* LOADING */}
+
         {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator size="large" color="#2563EB" />
@@ -530,6 +715,7 @@ export default function MessagesScreen() {
         ) : (
           <>
             {/* ONLINE */}
+
             {onlineConversations.length > 0 && (
               <>
                 <Text style={styles.sectionTitle}>Đang hoạt động</Text>
@@ -558,6 +744,7 @@ export default function MessagesScreen() {
                           <View
                             style={[
                               styles.onlineAvatar,
+
                               {
                                 backgroundColor: conversation.color,
                               },
@@ -582,6 +769,7 @@ export default function MessagesScreen() {
             )}
 
             {/* CONVERSATIONS */}
+
             <View style={styles.conversationHeader}>
               <Text style={styles.sectionTitle}>Cuộc trò chuyện</Text>
 
@@ -610,6 +798,7 @@ export default function MessagesScreen() {
                       <View
                         style={[
                           styles.avatar,
+
                           {
                             backgroundColor: conversation.color,
                           },
@@ -623,8 +812,10 @@ export default function MessagesScreen() {
                   </View>
 
                   {/* MESSAGE INFO */}
+
                   <View style={styles.messageInfo}>
                     {/* NAME + ONLINE + TIME */}
+
                     <View style={styles.nameRow}>
                       <View style={styles.nameContainer}>
                         <Text style={styles.name} numberOfLines={1}>
@@ -646,6 +837,7 @@ export default function MessagesScreen() {
                     </View>
 
                     {/* MESSAGE PREVIEW */}
+
                     <View style={styles.messageRow}>
                       <View style={styles.messagePreview}>
                         {conversation.sentByMe && (
@@ -665,6 +857,7 @@ export default function MessagesScreen() {
                   </View>
 
                   {/* CHEVRON */}
+
                   <Ionicons
                     name="chevron-forward"
                     size={18}
@@ -707,9 +900,13 @@ export default function MessagesScreen() {
         onRequestClose={() => {
           if (!creatingConversation) {
             setShowNewMessage(false);
+
             setMessageMode("direct");
+
             setGroupName("");
+
             setSelectedStudentIds([]);
+
             setStudentSearch("");
           }
         }}
@@ -717,7 +914,9 @@ export default function MessagesScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
             {/* ================================================= */}
+
             {/* HEADER */}
+
             {/* ================================================= */}
 
             <View style={styles.modalHeader}>
@@ -738,9 +937,13 @@ export default function MessagesScreen() {
                 disabled={creatingConversation}
                 onPress={() => {
                   setShowNewMessage(false);
+
                   setMessageMode("direct");
+
                   setGroupName("");
+
                   setSelectedStudentIds([]);
+
                   setStudentSearch("");
                 }}
               >
@@ -749,20 +952,25 @@ export default function MessagesScreen() {
             </View>
 
             {/* ================================================= */}
+
             {/* DIRECT / GROUP */}
+
             {/* ================================================= */}
 
             <View style={styles.messageModeContainer}>
               <TouchableOpacity
                 style={[
                   styles.messageModeButton,
+
                   messageMode === "direct" && styles.messageModeButtonActive,
                 ]}
                 activeOpacity={0.7}
                 disabled={creatingConversation}
                 onPress={() => {
                   setMessageMode("direct");
+
                   setSelectedStudentIds([]);
+
                   setGroupName("");
                 }}
               >
@@ -775,6 +983,7 @@ export default function MessagesScreen() {
                 <Text
                   style={[
                     styles.messageModeText,
+
                     messageMode === "direct" && styles.messageModeTextActive,
                   ]}
                 >
@@ -785,12 +994,14 @@ export default function MessagesScreen() {
               <TouchableOpacity
                 style={[
                   styles.messageModeButton,
+
                   messageMode === "group" && styles.messageModeButtonActive,
                 ]}
                 activeOpacity={0.7}
                 disabled={creatingConversation}
                 onPress={() => {
                   setMessageMode("group");
+
                   setSelectedStudentIds([]);
                 }}
               >
@@ -803,6 +1014,7 @@ export default function MessagesScreen() {
                 <Text
                   style={[
                     styles.messageModeText,
+
                     messageMode === "group" && styles.messageModeTextActive,
                   ]}
                 >
@@ -812,7 +1024,9 @@ export default function MessagesScreen() {
             </View>
 
             {/* ================================================= */}
+
             {/* GROUP NAME */}
+
             {/* ================================================= */}
 
             {messageMode === "group" && (
@@ -836,7 +1050,9 @@ export default function MessagesScreen() {
             )}
 
             {/* ================================================= */}
+
             {/* SEARCH STUDENT */}
+
             {/* ================================================= */}
 
             <View style={styles.modalSearch}>
@@ -862,7 +1078,9 @@ export default function MessagesScreen() {
             </View>
 
             {/* ================================================= */}
+
             {/* STUDENT LIST */}
+
             {/* ================================================= */}
 
             {loadingStudents ? (
@@ -932,6 +1150,7 @@ export default function MessagesScreen() {
                           <View
                             style={[
                               styles.studentAvatar,
+
                               {
                                 backgroundColor:
                                   avatarColors[index % avatarColors.length],
@@ -1007,7 +1226,9 @@ export default function MessagesScreen() {
             )}
 
             {/* ================================================= */}
+
             {/* GROUP FOOTER */}
+
             {/* ================================================= */}
 
             {messageMode === "group" && !loadingStudents && (

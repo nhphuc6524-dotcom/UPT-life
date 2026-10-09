@@ -12,12 +12,13 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Students from "./pages/Students";
 import Posts from "./pages/Posts";
-
+import Comments from "./pages/Comments";
+import Connections from "./pages/Connections";
 import {
   Bell,
   GraduationCap,
-  MessageSquare,
 } from "lucide-react";
+import Notifications from "./pages/Notifications";
 
 export default function App() {
   return (
@@ -61,37 +62,28 @@ export default function App() {
           path="/comments"
           element={
             <Layout>
-              <Placeholder
-                title="Quản lý bình luận"
-                icon={MessageSquare}
-              />
+              <Comments />
             </Layout>
           }
         />
 
         <Route
-          path="/connections"
-          element={
-            <Layout>
-              <Placeholder
-                title="Quản lý kết nối"
-                icon={GraduationCap}
-              />
-            </Layout>
-          }
-        />
+  path="/connections"
+  element={
+    <Layout>
+      <Connections />
+    </Layout>
+  }
+/>
 
         <Route
-          path="/notifications"
-          element={
-            <Layout>
-              <Placeholder
-                title="Quản lý thông báo"
-                icon={Bell}
-              />
-            </Layout>
-          }
-        />
+  path="/notifications"
+  element={
+    <Layout>
+      <Notifications />
+    </Layout>
+  }
+/>
       </Route>
 
       {/* ROUTE KHÔNG TỒN TẠI */}

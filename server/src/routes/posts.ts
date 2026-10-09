@@ -4,9 +4,6 @@ import { prisma } from "../lib/prisma.js";
 
 import { createNotification } from "../lib/notifications.js";
 
-import fs from "fs";
-
-import path from "path";
 
 import { isUserOnline } from "../utils/activity.js";
 
@@ -184,75 +181,83 @@ router.get("/", async (req, res) => {
     ];
 
     const posts =
-      await prisma.post.findMany({
+  await prisma.post.findMany({
+    where: {
+      isDeleted: false,
+
+      isAnonymous: false,
+
+      clubId: null,
+
+      OR: [
+        {
+          privacy: "PUBLIC",
+        },
+        {
+          privacy: "FRIENDS",
+
+          authorId: {
+            in:
+              visibleFriendAuthorIds,
+          },
+        },
+      ],
+    },
+
+    orderBy: {
+      createdAt: "desc",
+    },
+
+    include: {
+      author: {
+        select: {
+          id: true,
+          fullName: true,
+          studentId: true,
+          major: true,
+          className: true,
+          avatarUrl: true,
+          isOnline: true,
+          lastActiveAt: true,
+          showOnlineStatus: true,
+        },
+      },
+
+      likes: {
         where: {
-          isAnonymous: false,
-          clubId: null,
+          userId,
+        },
 
-          OR: [
-            {
-              privacy: "PUBLIC",
-            },
-            {
-              privacy: "FRIENDS",
+        select: {
+          id: true,
+        },
+      },
 
-              authorId: {
-                in:
-                  visibleFriendAuthorIds,
-              },
-            },
-          ],
+      images: {
+        select: {
+          id: true,
+          imageUrl: true,
+          createdAt: true,
         },
 
         orderBy: {
-          createdAt: "desc",
+          createdAt: "asc",
         },
+      },
 
-        include: {
-          author: {
-            select: {
-              id: true,
-              fullName: true,
-              studentId: true,
-              major: true,
-              className: true,
-              avatarUrl: true,
-              isOnline: true,
-              lastActiveAt: true,
-              showOnlineStatus: true,
-            },
-          },
+      _count: {
+        select: {
+          likes: true,
 
-          likes: {
+          comments: {
             where: {
-              userId,
-            },
-
-            select: {
-              id: true,
-            },
-          },
-
-          images: {
-            select: {
-              id: true,
-              imageUrl: true,
-              createdAt: true,
-            },
-
-            orderBy: {
-              createdAt: "asc",
-            },
-          },
-
-          _count: {
-            select: {
-              likes: true,
-              comments: true,
+              isDeleted: false,
             },
           },
         },
-      });
+      },
+    },
+  });
 
     const data = posts.map(
       (post) => ({
@@ -552,10 +557,10 @@ router.get("/confessions", async (req, res) => {
     const posts = await prisma.post.findMany({
 
       where: {
+      isAnonymous: true,
 
-        isAnonymous: true,
-
-      },
+      isDeleted: false,
+    },
 
 
 
@@ -624,16 +629,16 @@ router.get("/confessions", async (req, res) => {
 
 
         _count: {
+        select: {
+          likes: true,
 
-          select: {
-
-            likes: true,
-
-            comments: true,
-
+          comments: {
+            where: {
+              isDeleted: false,
+            },
           },
-
         },
+      },
 
       },
 
@@ -1266,16 +1271,13 @@ router.post("/:id/like", async (req, res) => {
 
 
     const post =
+  await prisma.post.findFirst({
+    where: {
+      id: postId,
 
-      await prisma.post.findUnique({
-
-        where: {
-
-          id: postId,
-
-        },
-
-      });
+      isDeleted: false,
+    },
+  });
 
 
 
@@ -1656,16 +1658,13 @@ router.post(
 
 
       const post =
+  await prisma.post.findFirst({
+    where: {
+      id: postId,
 
-        await prisma.post.findUnique({
-
-          where: {
-
-            id: postId,
-
-          },
-
-        });
+      isDeleted: false,
+    },
+  });
 
 
 
@@ -1918,16 +1917,13 @@ router.post(
 
 
       const commentCount =
+  await prisma.comment.count({
+    where: {
+      postId,
 
-        await prisma.comment.count({
-
-          where: {
-
-            postId,
-
-          },
-
-        });
+      isDeleted: false,
+    },
+  });
 
 
 
@@ -2143,25 +2139,28 @@ router.get(
       const posts =
         await prisma.post.findMany({
           where: {
-            authorId:
-              studentId,
+  authorId:
+    studentId,
 
-            isAnonymous:
-              false,
+  isDeleted:
+    false,
 
-            clubId:
-              null,
+  isAnonymous:
+    false,
 
-            privacy:
-              canSeeFriendsPosts
-                ? {
-                    in: [
-                      "PUBLIC",
-                      "FRIENDS",
-                    ],
-                  }
-                : "PUBLIC",
-          },
+  clubId:
+    null,
+
+  privacy:
+    canSeeFriendsPosts
+      ? {
+          in: [
+            "PUBLIC",
+            "FRIENDS",
+          ],
+        }
+      : "PUBLIC",
+},
 
           orderBy: {
             createdAt:
@@ -2208,11 +2207,16 @@ router.get(
             },
 
             _count: {
-              select: {
-                likes: true,
-                comments: true,
-              },
-            },
+  select: {
+    likes: true,
+
+    comments: {
+      where: {
+        isDeleted: false,
+      },
+    },
+  },
+},
           },
         });
 
@@ -2320,10 +2324,12 @@ router.get("/:id", async (req, res) => {
         : -1;
 
     const post =
-      await prisma.post.findUnique({
-        where: {
-          id: postId,
-        },
+    await prisma.post.findFirst({
+      where: {
+        id: postId,
+
+        isDeleted: false,
+      },
 
         include: {
           author: {
@@ -2364,6 +2370,9 @@ router.get("/:id", async (req, res) => {
           },
 
           comments: {
+            where: {
+    isDeleted: false,
+  },
             orderBy: {
               createdAt: "asc",
             },
@@ -2384,11 +2393,16 @@ router.get("/:id", async (req, res) => {
           },
 
           _count: {
-            select: {
-              likes: true,
-              comments: true,
-            },
-          },
+  select: {
+    likes: true,
+
+    comments: {
+      where: {
+        isDeleted: false,
+      },
+    },
+  },
+},
         },
       });
 
@@ -2569,797 +2583,425 @@ router.get("/:id", async (req, res) => {
 
 
 // ============================================================
-
-// DELETE POST
-
-// Chỉ chủ bài viết mới được xóa
-
-// DELETE /api/posts/:id
-
-// ============================================================
-
-
-
-router.delete("/:id", async (req, res) => {
-
-  try {
-
-    const postId = Number(req.params.id);
-
-    const userId = Number(req.body.userId);
-
-
-
-    if (
-
-      !Number.isInteger(postId) ||
-
-      postId <= 0
-
-    ) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message: "ID bài viết không hợp lệ.",
-
-      });
-
-    }
-
-
-
-    if (
-
-      !Number.isInteger(userId) ||
-
-      userId <= 0
-
-    ) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message: "ID người dùng không hợp lệ.",
-
-      });
-
-    }
-
-
-
-    // ========================================================
-
-    // FIND POST
-
-    // ========================================================
-
-
-
-    const post = await prisma.post.findUnique({
-
-      where: {
-
-        id: postId,
-
-      },
-
-
-
-      select: {
-
-        id: true,
-
-        authorId: true,
-
-        isAnonymous: true,
-
-
-
-        images: {
-
-          select: {
-
-            imageUrl: true,
-
-          },
-
-        },
-
-      },
-
-    });
-
-
-
-    if (!post) {
-
-      return res.status(404).json({
-
-        success: false,
-
-        message: "Không tìm thấy bài viết.",
-
-      });
-
-    }
-
-
-
-    // ========================================================
-
-    // CHECK OWNER
-
-    // ========================================================
-
-
-
-    if (post.authorId !== userId) {
-
-      return res.status(403).json({
-
-        success: false,
-
-        message:
-
-          "Bạn không có quyền xóa bài viết này.",
-
-      });
-
-    }
-
-
-
-    // Lưu danh sách đường dẫn ảnh trước khi xóa DB
-
-    const imageUrls = post.images.map(
-
-      (image) => image.imageUrl
-
-    );
-
-
-
-    // ========================================================
-
-    // DELETE DATABASE
-
-    // ========================================================
-
-
-
-    /**
-
-     * Prisma schema hiện tại:
-
-     *
-
-     * PostImage -> onDelete: Cascade
-
-     * Like      -> onDelete: Cascade
-
-     * Comment   -> onDelete: Cascade
-
-     *
-
-     * nên chỉ cần xóa Post.
-
-     */
-
-    await prisma.post.delete({
-
-      where: {
-
-        id: postId,
-
-      },
-
-    });
-
-
-
-    // ========================================================
-
-    // DELETE PHYSICAL IMAGES
-
-    // ========================================================
-
-
-
-    for (const imageUrl of imageUrls) {
-
-      try {
-
-        // Ví dụ:
-
-        // /uploads/posts/abc.jpg
-
-        // ->
-
-        // D:/StudentConnect/server/uploads/posts/abc.jpg
-
-
-
-        const relativePath =
-
-          imageUrl.replace(
-
-            /^\/+/,
-
-            ""
-
-          );
-
-
-
-        const filePath =
-
-          path.resolve(
-
-            process.cwd(),
-
-            relativePath
-
-          );
-
-
-
-        // Chỉ cho phép xóa file trong uploads/posts
-
-        const postsUploadDir =
-
-          path.resolve(
-
-            process.cwd(),
-
-            "uploads",
-
-            "posts"
-
-          );
-
-
-
-        if (
-
-          !filePath.startsWith(
-
-            postsUploadDir
-
-          )
-
-        ) {
-
-          console.warn(
-
-            "SKIP UNSAFE IMAGE PATH:",
-
-            filePath
-
-          );
-
-
-
-          continue;
-
-        }
-
-
-
-        if (
-
-          fs.existsSync(filePath)
-
-        ) {
-
-          fs.unlinkSync(filePath);
-
-
-
-          console.log(
-
-            "DELETED POST IMAGE:",
-
-            filePath
-
-          );
-
-        }
-
-      } catch (fileError) {
-
-        /**
-
-         * Không làm request thất bại chỉ vì
-
-         * file vật lý không xóa được.
-
-         * Post trong DB đã được xóa thành công.
-
-         */
-
-        console.error(
-
-          "DELETE POST IMAGE FILE ERROR:",
-
-          fileError
-
-        );
-
-      }
-
-    }
-
-
-
-    return res.json({
-
-      success: true,
-
-
-
-      message: post.isAnonymous
-
-        ? "Đã xóa Confession."
-
-        : "Đã xóa bài viết.",
-
-
-
-      data: {
-
-        id: postId,
-
-      },
-
-    });
-
-  } catch (error) {
-
-    console.error(
-
-      "DELETE POST ERROR:",
-
-      error
-
-    );
-
-
-
-    return res.status(500).json({
-
-      success: false,
-
-      message:
-
-        "Không thể xóa bài viết.",
-
-    });
-
-  }
-
-});
-
-
-
-// ============================================================
-
-// DELETE COMMENT
-
-// Chỉ người tạo bình luận mới được xóa
-
+// SOFT DELETE POST
 //
-
-// DELETE /api/posts/:postId/comments/:commentId
-
+// Chỉ chủ bài viết mới được xóa.
+//
+// Không xóa record khỏi database.
+// Không xóa Like / Comment / PostImage.
+// Không xóa file ảnh vật lý.
+//
+// DELETE /api/posts/:id
 // ============================================================
-
-
 
 router.delete(
+  "/:id",
+  async (req, res) => {
+    try {
+      const postId =
+        Number(
+          req.params.id,
+        );
 
+      const userId =
+        Number(
+          req.body?.userId,
+        );
+
+      // ======================================================
+      // VALIDATE
+      // ======================================================
+
+      if (
+        !Number.isInteger(
+          postId,
+        ) ||
+        postId <= 0
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+
+            message:
+              "ID bài viết không hợp lệ.",
+          });
+      }
+
+      if (
+        !Number.isInteger(
+          userId,
+        ) ||
+        userId <= 0
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+
+            message:
+              "ID người dùng không hợp lệ.",
+          });
+      }
+
+      // ======================================================
+      // FIND ACTIVE POST
+      // ======================================================
+
+      const post =
+        await prisma.post.findFirst({
+          where: {
+            id: postId,
+
+            isDeleted:
+              false,
+          },
+
+          select: {
+            id: true,
+
+            authorId: true,
+
+            isAnonymous:
+              true,
+          },
+        });
+
+      if (!post) {
+        return res
+          .status(404)
+          .json({
+            success: false,
+
+            message:
+              "Không tìm thấy bài viết hoặc bài viết đã bị xóa.",
+          });
+      }
+
+      // ======================================================
+      // CHECK OWNER
+      // ======================================================
+
+      if (
+        post.authorId !==
+        userId
+      ) {
+        return res
+          .status(403)
+          .json({
+            success: false,
+
+            message:
+              "Bạn không có quyền xóa bài viết này.",
+          });
+      }
+
+      // ======================================================
+      // SOFT DELETE
+      // ======================================================
+
+      const deletedPost =
+        await prisma.post.update({
+          where: {
+            id: postId,
+          },
+
+          data: {
+            isDeleted:
+              true,
+
+            deletedAt:
+              new Date(),
+
+            deletedById:
+              userId,
+
+            deletionReason:
+              post.isAnonymous
+                ? "Người dùng tự xóa Confession."
+                : "Người dùng tự xóa bài viết.",
+          },
+
+          select: {
+            id: true,
+
+            isDeleted:
+              true,
+
+            deletedAt:
+              true,
+
+            deletedById:
+              true,
+          },
+        });
+
+      return res.json({
+        success: true,
+
+        message:
+          post.isAnonymous
+            ? "Đã xóa Confession."
+            : "Đã xóa bài viết.",
+
+        data:
+          deletedPost,
+      });
+    } catch (error) {
+      console.error(
+        "SOFT DELETE POST ERROR:",
+        error,
+      );
+
+      return res
+        .status(500)
+        .json({
+          success: false,
+
+          message:
+            "Không thể xóa bài viết.",
+        });
+    }
+  },
+);
+
+
+
+// ============================================================
+// SOFT DELETE COMMENT
+//
+// Chỉ người tạo bình luận mới được xóa.
+//
+// DELETE /api/posts/:postId/comments/:commentId
+// ============================================================
+
+router.delete(
   "/:postId/comments/:commentId",
 
   async (req, res) => {
-
     try {
-
       const postId =
-
         Number(
-
-          req.params.postId
-
+          req.params.postId,
         );
-
-
 
       const commentId =
-
         Number(
-
-          req.params.commentId
-
+          req.params.commentId,
         );
-
-
 
       const userId =
-
         Number(
-
-          req.body.userId
-
+          req.body?.userId,
         );
 
-
-
-      // ========================================================
-
+      // ======================================================
       // VALIDATE
-
-      // ========================================================
-
-
+      // ======================================================
 
       if (
-
         !Number.isInteger(
-
-          postId
-
+          postId,
         ) ||
-
         postId <= 0
-
       ) {
-
         return res
-
           .status(400)
-
           .json({
-
             success: false,
 
             message:
-
               "ID bài viết không hợp lệ.",
-
           });
-
       }
 
-
-
       if (
-
         !Number.isInteger(
-
-          commentId
-
+          commentId,
         ) ||
-
         commentId <= 0
-
       ) {
-
         return res
-
           .status(400)
-
           .json({
-
             success: false,
 
             message:
-
               "ID bình luận không hợp lệ.",
-
           });
-
       }
-
-
 
       if (
-
         !Number.isInteger(
-
-          userId
-
+          userId,
         ) ||
-
         userId <= 0
-
       ) {
-
         return res
-
           .status(400)
-
           .json({
-
             success: false,
 
             message:
-
               "ID người dùng không hợp lệ.",
-
           });
-
       }
 
-
-
-      // ========================================================
-
-      // CHECK POST
-
-      // ========================================================
-
-
+      // ======================================================
+      // CHECK ACTIVE POST
+      // ======================================================
 
       const post =
-
-        await prisma.post.findUnique({
-
+        await prisma.post.findFirst({
           where: {
-
             id: postId,
 
+            isDeleted:
+              false,
           },
-
-
 
           select: {
-
             id: true,
-
           },
-
         });
 
-
-
       if (!post) {
-
         return res
-
           .status(404)
-
           .json({
-
             success: false,
 
             message:
-
-              "Bài viết không tồn tại.",
-
+              "Bài viết không tồn tại hoặc đã bị xóa.",
           });
-
       }
 
-
-
-      // ========================================================
-
-      // FIND COMMENT
-
-      // ========================================================
-
-
+      // ======================================================
+      // FIND ACTIVE COMMENT
+      // ======================================================
 
       const comment =
-
-        await prisma.comment.findUnique({
-
+        await prisma.comment.findFirst({
           where: {
+            id:
+              commentId,
 
-            id: commentId,
+            postId,
 
+            isDeleted:
+              false,
           },
 
-
-
           select: {
-
             id: true,
 
             postId: true,
 
-            authorId: true,
+            authorId:
+              true,
 
-            isAnonymous: true,
-
+            isAnonymous:
+              true,
           },
-
         });
-
-
 
       if (!comment) {
-
         return res
-
           .status(404)
-
           .json({
-
             success: false,
 
             message:
-
-              "Bình luận không tồn tại.",
-
+              "Bình luận không tồn tại hoặc đã bị xóa.",
           });
-
       }
 
-
-
-      // Comment phải thuộc đúng bài viết
-
-      if (
-
-        comment.postId !==
-
-        postId
-
-      ) {
-
-        return res
-
-          .status(400)
-
-          .json({
-
-            success: false,
-
-            message:
-
-              "Bình luận không thuộc bài viết này.",
-
-          });
-
-      }
-
-
-
-      // ========================================================
-
+      // ======================================================
       // CHECK OWNER
-
-      // ========================================================
-
-
+      // ======================================================
 
       if (
-
         comment.authorId !==
-
         userId
-
       ) {
-
         return res
-
           .status(403)
-
           .json({
-
             success: false,
 
             message:
-
               "Bạn không có quyền xóa bình luận này.",
-
           });
-
       }
 
+      // ======================================================
+      // SOFT DELETE
+      // ======================================================
 
-
-      // ========================================================
-
-      // DELETE
-
-      // ========================================================
-
-
-
-      await prisma.comment.delete({
-
+      await prisma.comment.update({
         where: {
-
           id: commentId,
-
         },
-
-      });
-
-
-
-      // ========================================================
-
-      // NEW COMMENT COUNT
-
-      // ========================================================
-
-
-
-      const commentCount =
-
-        await prisma.comment.count({
-
-          where: {
-
-            postId,
-
-          },
-
-        });
-
-
-
-      return res.json({
-
-        success: true,
-
-
-
-        message:
-
-          "Đã xóa bình luận.",
-
-
 
         data: {
+          isDeleted:
+            true,
 
-          id: commentId,
+          deletedAt:
+            new Date(),
 
+          deletedById:
+            userId,
 
-
-          comments:
-
-            commentCount,
-
+          deletionReason:
+            "Người dùng tự xóa bình luận.",
         },
-
       });
 
+      // ======================================================
+      // ACTIVE COMMENT COUNT
+      // ======================================================
+
+      const commentCount =
+        await prisma.comment.count({
+          where: {
+            postId,
+
+            isDeleted:
+              false,
+          },
+        });
+
+      return res.json({
+        success: true,
+
+        message:
+          "Đã xóa bình luận.",
+
+        data: {
+          id:
+            commentId,
+
+          comments:
+            commentCount,
+        },
+      });
     } catch (error) {
-
       console.error(
-
-        "DELETE COMMENT ERROR:",
-
-        error
-
+        "SOFT DELETE COMMENT ERROR:",
+        error,
       );
 
-
-
       return res
-
         .status(500)
-
         .json({
-
           success: false,
 
           message:
-
             "Không thể xóa bình luận.",
-
         });
-
     }
-
-  }
-
+  },
 );
 
 
@@ -3519,14 +3161,12 @@ router.post(
 
 
       const post =
+  await prisma.post.findFirst({
+    where: {
+      id: postId,
 
-        await prisma.post.findUnique({
-
-          where: {
-
-            id: postId,
-
-          },
+      isDeleted: false,
+    },
 
 
 
@@ -3788,9 +3428,12 @@ router.get(
             userId,
 
             post: {
-              isAnonymous:
-                false,
-            },
+  isAnonymous:
+    false,
+
+  isDeleted:
+    false,
+},
           },
 
           orderBy: {
@@ -3824,11 +3467,17 @@ router.get(
                 },
 
                 _count: {
-                  select: {
-                    likes: true,
-                    comments: true,
-                  },
-                },
+  select: {
+    likes: true,
+
+    comments: {
+      where: {
+        isDeleted:
+          false,
+      },
+    },
+  },
+},
               },
             },
           },

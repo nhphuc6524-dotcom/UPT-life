@@ -961,6 +961,25 @@ router.post("/login", async (req, res) => {
     }
 
     // =====================================================
+    // ACCOUNT LOCK
+    // =====================================================
+
+    if (user.isLocked) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_LOCKED",
+
+        message: user.lockReason
+          ? `Tài khoản đã bị khóa: ${user.lockReason}`
+          : "Tài khoản của bạn đã bị khóa.",
+
+        data: {
+          lockedAt: user.lockedAt,
+        },
+      });
+    }
+
+    // =====================================================
     // TĂNG SESSION VERSION
     // =====================================================
     const updatedUser = await prisma.user.update({

@@ -1,0 +1,184 @@
+"filename", "language", "JSON with Comments", "TypeScript", "JSON", "Markdown", "JavaScript", "Prisma", "TypeScript JSX", "TOML", "PostCSS", "MS SQL", "XML", "Dotenv", "HTML", "Skill", "comment", "blank", "total"
+"d:\StudentConnect\admin-web\.env", "Dotenv", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
+"d:\StudentConnect\admin-web\index.html", "HTML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 12
+"d:\StudentConnect\admin-web\package-lock.json", "JSON", 0, 0, 2258, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2259
+"d:\StudentConnect\admin-web\package.json", "JSON", 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25
+"d:\StudentConnect\admin-web\src\App.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 88, 0, 0, 0, 0, 0, 0, 0, 3, 10, 101
+"d:\StudentConnect\admin-web\src\components\Layout.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 223, 0, 0, 0, 0, 0, 0, 0, 1, 39, 263
+"d:\StudentConnect\admin-web\src\components\Placeholder.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 6, 42
+"d:\StudentConnect\admin-web\src\components\ProtectedRoute.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 3, 20
+"d:\StudentConnect\admin-web\src\components\StatCard.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 5, 33
+"d:\StudentConnect\admin-web\src\index.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1, 4
+"d:\StudentConnect\admin-web\src\main.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 1, 13
+"d:\StudentConnect\admin-web\src\pages\Comments.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 246, 0, 0, 0, 0, 0, 0, 0, 0, 45, 291
+"d:\StudentConnect\admin-web\src\pages\Connections.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 262, 0, 0, 0, 0, 0, 0, 0, 0, 44, 306
+"d:\StudentConnect\admin-web\src\pages\Dashboard.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 220, 0, 0, 0, 0, 0, 0, 0, 0, 50, 270
+"d:\StudentConnect\admin-web\src\pages\Login.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 131, 0, 0, 0, 0, 0, 0, 0, 0, 28, 159
+"d:\StudentConnect\admin-web\src\pages\Notifications.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 289, 0, 0, 0, 0, 0, 0, 0, 0, 53, 342
+"d:\StudentConnect\admin-web\src\pages\Posts.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 197, 0, 0, 0, 0, 0, 0, 0, 0, 34, 231
+"d:\StudentConnect\admin-web\src\pages\Students.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 213, 0, 0, 0, 0, 0, 0, 0, 0, 37, 250
+"d:\StudentConnect\admin-web\src\services\api.ts", "TypeScript", 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 55
+"d:\StudentConnect\admin-web\src\types\index.ts", "TypeScript", 0, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 54
+"d:\StudentConnect\admin-web\src\vite-env.d.ts", "TypeScript", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 9
+"d:\StudentConnect\admin-web\tsconfig.app.json", "JSON", 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18
+"d:\StudentConnect\admin-web\tsconfig.json", "JSON with Comments", 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7
+"d:\StudentConnect\admin-web\tsconfig.node.json", "JSON", 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16
+"d:\StudentConnect\admin-web\vite.config.ts", "TypeScript", 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 10
+"d:\StudentConnect\mobile\.claude\settings.json", "JSON with Comments", 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"d:\StudentConnect\mobile\AGENTS.md", "Markdown", 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4
+"d:\StudentConnect\mobile\CLAUDE.md", "Markdown", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"d:\StudentConnect\mobile\README.md", "Markdown", 0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 57
+"d:\StudentConnect\mobile\app.json", "JSON with Comments", 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 58
+"d:\StudentConnect\mobile\assets\data\ThoiKhoaBieu_Full.json", "JSON", 0, 0, 1358, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1358
+"d:\StudentConnect\mobile\assets\expo.icon\Assets\expo-symbol 2.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 4
+"d:\StudentConnect\mobile\assets\expo.icon\icon.json", "JSON", 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40
+"d:\StudentConnect\mobile\convert-timetable.js", "JavaScript", 0, 0, 0, 0, 126, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 32, 160
+"d:\StudentConnect\mobile\eas.json", "JSON with Comments", 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 22
+"d:\StudentConnect\mobile\metro.config.js", "JavaScript", 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 10
+"d:\StudentConnect\mobile\package-lock.json", "JSON", 0, 0, 8316, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8317
+"d:\StudentConnect\mobile\package.json", "JSON", 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 51
+"d:\StudentConnect\mobile\scripts\reset-project.js", "JavaScript", 0, 0, 0, 0, 91, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 14, 115
+"d:\StudentConnect\mobile\src\app\(tabs)\_layout.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 353, 0, 0, 0, 0, 0, 0, 0, 40, 90, 483
+"d:\StudentConnect\mobile\src\app\(tabs)\index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1248, 0, 0, 0, 0, 0, 0, 0, 92, 305, 1645
+"d:\StudentConnect\mobile\src\app\(tabs)\menu.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"d:\StudentConnect\mobile\src\app\(tabs)\messages.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 835, 0, 0, 0, 0, 0, 0, 0, 39, 176, 1050
+"d:\StudentConnect\mobile\src\app\(tabs)\portal.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 289, 0, 0, 0, 0, 0, 0, 0, 7, 15, 311
+"d:\StudentConnect\mobile\src\app\(tabs)\profile.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 558, 0, 0, 0, 0, 0, 0, 0, 50, 142, 750
+"d:\StudentConnect\mobile\src\app\(tabs)\students.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 910, 0, 0, 0, 0, 0, 0, 0, 73, 232, 1215
+"d:\StudentConnect\mobile\src\app\_layout.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 168, 0, 0, 0, 0, 0, 0, 0, 13, 67, 248
+"d:\StudentConnect\mobile\src\app\about.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 389, 0, 0, 0, 0, 0, 0, 0, 6, 94, 489
+"d:\StudentConnect\mobile\src\app\appearance.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 435, 0, 0, 0, 0, 0, 0, 0, 11, 88, 534
+"d:\StudentConnect\mobile\src\app\chat\[id].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1167, 0, 0, 0, 0, 0, 0, 0, 115, 254, 1536
+"d:\StudentConnect\mobile\src\app\chat\group-settings.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1508, 0, 0, 0, 0, 0, 0, 0, 13, 297, 1818
+"d:\StudentConnect\mobile\src\app\chat\personal-settings.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 648, 0, 0, 0, 0, 0, 0, 0, 21, 150, 819
+"d:\StudentConnect\mobile\src\app\club-manage\[id].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1137, 0, 0, 0, 0, 0, 0, 0, 4, 191, 1332
+"d:\StudentConnect\mobile\src\app\clubs.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 906, 0, 0, 0, 0, 0, 0, 0, 0, 151, 1057
+"d:\StudentConnect\mobile\src\app\clubs\[id].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1234, 0, 0, 0, 0, 0, 0, 0, 0, 221, 1455
+"d:\StudentConnect\mobile\src\app\confession.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1533, 0, 0, 0, 0, 0, 0, 0, 102, 390, 2025
+"d:\StudentConnect\mobile\src\app\create-club.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 463, 0, 0, 0, 0, 0, 0, 0, 0, 68, 531
+"d:\StudentConnect\mobile\src\app\create-confession.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 822, 0, 0, 0, 0, 0, 0, 0, 82, 224, 1128
+"d:\StudentConnect\mobile\src\app\create-post.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 714, 0, 0, 0, 0, 0, 0, 0, 89, 379, 1182
+"d:\StudentConnect\mobile\src\app\edit-profile.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 738, 0, 0, 0, 0, 0, 0, 0, 66, 176, 980
+"d:\StudentConnect\mobile\src\app\events.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 250, 0, 0, 0, 0, 0, 0, 0, 21, 96, 367
+"d:\StudentConnect\mobile\src\app\explore.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 169, 0, 0, 0, 0, 0, 0, 0, 0, 12, 181
+"d:\StudentConnect\mobile\src\app\forgot-password.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 773, 0, 0, 0, 0, 0, 0, 0, 103, 290, 1166
+"d:\StudentConnect\mobile\src\app\help-support.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 445, 0, 0, 0, 0, 0, 0, 0, 5, 108, 558
+"d:\StudentConnect\mobile\src\app\index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 2, 18
+"d:\StudentConnect\mobile\src\app\login.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 420, 0, 0, 0, 0, 0, 0, 0, 73, 237, 730
+"d:\StudentConnect\mobile\src\app\my-connections.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 156, 0, 0, 0, 0, 0, 0, 0, 0, 33, 189
+"d:\StudentConnect\mobile\src\app\my-posts.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 243, 0, 0, 0, 0, 0, 0, 0, 0, 49, 292
+"d:\StudentConnect\mobile\src\app\notification-settings.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 449, 0, 0, 0, 0, 0, 0, 0, 31, 115, 595
+"d:\StudentConnect\mobile\src\app\notifications.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 539, 0, 0, 0, 0, 0, 0, 0, 13, 104, 656
+"d:\StudentConnect\mobile\src\app\post\[id].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 964, 0, 0, 0, 0, 0, 0, 0, 100, 243, 1307
+"d:\StudentConnect\mobile\src\app\privacy-settings.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 396, 0, 0, 0, 0, 0, 0, 0, 0, 75, 471
+"d:\StudentConnect\mobile\src\app\register.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 1054, 0, 0, 0, 0, 0, 0, 0, 129, 410, 1593
+"d:\StudentConnect\mobile\src\app\saved-posts.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 527, 0, 0, 0, 0, 0, 0, 0, 39, 119, 685
+"d:\StudentConnect\mobile\src\app\security.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 547, 0, 0, 0, 0, 0, 0, 0, 19, 116, 682
+"d:\StudentConnect\mobile\src\app\students\[id].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 824, 0, 0, 0, 0, 0, 0, 0, 63, 203, 1090
+"d:\StudentConnect\mobile\src\app\timetable.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 926, 0, 0, 0, 0, 0, 0, 0, 68, 476, 1470
+"d:\StudentConnect\mobile\src\components\animated-icon.module.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 1, 7
+"d:\StudentConnect\mobile\src\components\animated-icon.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 136, 0, 0, 0, 0, 0, 0, 0, 0, 13, 149
+"d:\StudentConnect\mobile\src\components\animated-icon.web.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 10, 109
+"d:\StudentConnect\mobile\src\components\app-tabs.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 5, 33
+"d:\StudentConnect\mobile\src\components\app-tabs.web.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 106, 0, 0, 0, 0, 0, 0, 0, 0, 10, 116
+"d:\StudentConnect\mobile\src\components\external-link.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 2, 3, 26
+"d:\StudentConnect\mobile\src\components\hint-row.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 6, 36
+"d:\StudentConnect\mobile\src\components\themed-text.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 68, 0, 0, 0, 0, 0, 0, 0, 0, 6, 74
+"d:\StudentConnect\mobile\src\components\themed-view.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 5, 17
+"d:\StudentConnect\mobile\src\components\ui\collapsible.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 6, 66
+"d:\StudentConnect\mobile\src\components\web-badge.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 6, 44
+"d:\StudentConnect\mobile\src\constants\colors.ts", "TypeScript", 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 7, 45
+"d:\StudentConnect\mobile\src\constants\theme.ts", "TypeScript", 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 66
+"d:\StudentConnect\mobile\src\global.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 1, 10
+"d:\StudentConnect\mobile\src\hooks\use-color-scheme.ts", "TypeScript", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"d:\StudentConnect\mobile\src\hooks\use-color-scheme.web.ts", "TypeScript", 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 6, 22
+"d:\StudentConnect\mobile\src\hooks\use-theme.ts", "TypeScript", 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 15
+"d:\StudentConnect\mobile\src\services\api.ts", "TypeScript", 0, 1539, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 223, 528, 2290
+"d:\StudentConnect\mobile\src\services\auth.ts", "TypeScript", 0, 125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 159
+"d:\StudentConnect\mobile\src\services\notification-settings.ts", "TypeScript", 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 96
+"d:\StudentConnect\mobile\src\services\notificationWatcher.ts", "TypeScript", 0, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 50, 189
+"d:\StudentConnect\mobile\src\services\notifications.ts", "TypeScript", 0, 131, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 22, 169
+"d:\StudentConnect\mobile\src\style\[id].styles.ts", "TypeScript", 0, 463, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 89, 573
+"d:\StudentConnect\mobile\src\style\messages.styles.ts", "TypeScript", 0, 617, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 57, 335, 1009
+"d:\StudentConnect\mobile\src\style\student-detail.styles.ts", "TypeScript", 0, 425, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 153, 587
+"d:\StudentConnect\mobile\tsconfig.json", "JSON with Comments", 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 21
+"d:\StudentConnect\server\.agents\skills\prisma-composer-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 416, 0, 72, 488
+"d:\StudentConnect\server\.agents\skills\prisma-platform-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 289, 0, 67, 356
+"d:\StudentConnect\server\.claude\skills\prisma-composer-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 416, 0, 72, 488
+"d:\StudentConnect\server\.claude\skills\prisma-platform-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 289, 0, 67, 356
+"d:\StudentConnect\server\.cursor\skills\prisma-composer-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 416, 0, 72, 488
+"d:\StudentConnect\server\.cursor\skills\prisma-platform-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 289, 0, 67, 356
+"d:\StudentConnect\server\.devin\skills\prisma-composer-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 416, 0, 72, 488
+"d:\StudentConnect\server\.devin\skills\prisma-platform-core-concepts\SKILL.md", "Skill", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 289, 0, 67, 356
+"d:\StudentConnect\server\.env", "Dotenv", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 4, 17
+"d:\StudentConnect\server\create-admin.ts", "TypeScript", 0, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 75
+"d:\StudentConnect\server\package-lock.json", "JSON", 0, 0, 4076, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4077
+"d:\StudentConnect\server\package.json", "JSON", 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 39
+"d:\StudentConnect\server\prisma.config.ts", "TypeScript", 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 15
+"d:\StudentConnect\server\prisma\migrations\20260917030144_init\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 115, 0, 0, 0, 0, 22, 31, 168
+"d:\StudentConnect\server\prisma\migrations\20260917053041_add_student_info_and_email_otp\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 2, 3, 22
+"d:\StudentConnect\server\prisma\migrations\20260917063855_add_session_version\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 3
+"d:\StudentConnect\server\prisma\migrations\20260918091122_add_notification_target_id\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 2, 6
+"d:\StudentConnect\server\prisma\migrations\20260919064537_add_message_notification\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 3
+"d:\StudentConnect\server\prisma\migrations\20260922033349_add_user_role\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 3
+"d:\StudentConnect\server\prisma\migrations\20260923051937_add_confession_support\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 3, 4, 18
+"d:\StudentConnect\server\prisma\migrations\20260923060504_add_anonymous_comments\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 1, 4
+"d:\StudentConnect\server\prisma\migrations\20260924030853_add_confession_number\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 9, 4, 20
+"d:\StudentConnect\server\prisma\migrations\20260924134214_add_last_active_at\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 3
+"d:\StudentConnect\server\prisma\migrations\20260925130928_add_group_settings_and_message_images\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 7, 8, 31
+"d:\StudentConnect\server\prisma\migrations\20260925142058_add_group_owner\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 3
+"d:\StudentConnect\server\prisma\migrations\20260926051256_add_department_role\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 3
+"d:\StudentConnect\server\prisma\migrations\20260928023426_add_saved_posts_and_privacy\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 4, 5, 22
+"d:\StudentConnect\server\prisma\migrations\20260928154537_add_clubs\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 16, 12, 68
+"d:\StudentConnect\server\prisma\migrations\20261003052159_add_privacy_settings\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 1, 5
+"d:\StudentConnect\server\prisma\migrations\20261008130509_add_report_moderation\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 6, 7, 46
+"d:\StudentConnect\server\prisma\migrations\20261008135419_add_soft_delete_content\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 4, 4, 18
+"d:\StudentConnect\server\prisma\migrations\20261008153627_add_admin_audit_log\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 2, 3, 23
+"d:\StudentConnect\server\prisma\migrations\20261008164020_add_user_account_lock\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 4, 4, 15
+"d:\StudentConnect\server\prisma\migrations\20261009151121_add_message_read_receipts\migration.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 3, 4, 19
+"d:\StudentConnect\server\prisma\migrations\migration_lock.toml", "TOML", 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1, 4
+"d:\StudentConnect\server\prisma\schema.prisma", "Prisma", 0, 0, 0, 0, 0, 391, 0, 0, 0, 0, 0, 0, 0, 0, 58, 171, 620
+"d:\StudentConnect\server\prisma\seed.ts", "TypeScript", 0, 482, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 47, 556
+"d:\StudentConnect\server\scripts\check-user.ts", "TypeScript", 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 35
+"d:\StudentConnect\server\scripts\set-password.ts", "TypeScript", 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 39
+"d:\StudentConnect\server\scripts\update-demo-user.ts", "TypeScript", 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 47
+"d:\StudentConnect\server\socket-test.mjs", "JavaScript", 0, 0, 0, 0, 89, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 102
+"d:\StudentConnect\server\src\data\posts.ts", "TypeScript", 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 35
+"d:\StudentConnect\server\src\data\students.ts", "TypeScript", 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 66
+"d:\StudentConnect\server\src\lib\admin-audit.ts", "TypeScript", 0, 134, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 159
+"d:\StudentConnect\server\src\lib\notifications.ts", "TypeScript", 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 37
+"d:\StudentConnect\server\src\lib\prisma.ts", "TypeScript", 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 11, 44
+"d:\StudentConnect\server\src\middleware\admin.ts", "TypeScript", 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 26
+"d:\StudentConnect\server\src\middleware\auth.ts", "TypeScript", 0, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 44, 235
+"d:\StudentConnect\server\src\routes\admin\audit-logs.ts", "TypeScript", 0, 515, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 120, 674
+"d:\StudentConnect\server\src\routes\admin\comments.ts", "TypeScript", 0, 118, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 18, 144
+"d:\StudentConnect\server\src\routes\admin\connections.ts", "TypeScript", 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 20, 152
+"d:\StudentConnect\server\src\routes\admin\dashboard.ts", "TypeScript", 0, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 67
+"d:\StudentConnect\server\src\routes\admin\notifications.ts", "TypeScript", 0, 171, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 38, 221
+"d:\StudentConnect\server\src\routes\admin\posts.ts", "TypeScript", 0, 178, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 35, 239
+"d:\StudentConnect\server\src\routes\admin\reports.ts", "TypeScript", 0, 978, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 1128, 2234
+"d:\StudentConnect\server\src\routes\admin\students.ts", "TypeScript", 0, 84, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 93
+"d:\StudentConnect\server\src\routes\admin\users.ts", "TypeScript", 0, 641, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 147, 815
+"d:\StudentConnect\server\src\routes\auth.ts", "TypeScript", 0, 1402, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 114, 269, 1785
+"d:\StudentConnect\server\src\routes\avatar.ts", "TypeScript", 0, 236, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 49, 51, 336
+"d:\StudentConnect\server\src\routes\clubs.ts", "TypeScript", 0, 1707, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 252, 2017
+"d:\StudentConnect\server\src\routes\connections.ts", "TypeScript", 0, 513, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65, 85, 663
+"d:\StudentConnect\server\src\routes\conversations.ts", "TypeScript", 0, 1943, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 324, 2686, 4953
+"d:\StudentConnect\server\src\routes\friend-recommendations.ts", "TypeScript", 0, 499, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 52, 120, 671
+"d:\StudentConnect\server\src\routes\health.ts", "TypeScript", 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 14
+"d:\StudentConnect\server\src\routes\messages.ts", "TypeScript", 0, 774, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65, 176, 1015
+"d:\StudentConnect\server\src\routes\notifications.ts", "TypeScript", 0, 171, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 27, 214
+"d:\StudentConnect\server\src\routes\postImages.ts", "TypeScript", 0, 407, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51, 87, 545
+"d:\StudentConnect\server\src\routes\posts.ts", "TypeScript", 0, 2031, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 190, 1369, 3590
+"d:\StudentConnect\server\src\routes\privacy.ts", "TypeScript", 0, 139, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 29, 176
+"d:\StudentConnect\server\src\routes\reports.ts", "TypeScript", 0, 602, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 68, 184, 854
+"d:\StudentConnect\server\src\routes\students.ts", "TypeScript", 0, 189, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 45, 258
+"d:\StudentConnect\server\src\routes\timetable.ts", "TypeScript", 0, 367, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 37, 88, 492
+"d:\StudentConnect\server\src\scripts\seed-clubs.ts", "TypeScript", 0, 169, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 175
+"d:\StudentConnect\server\src\server.ts", "TypeScript", 0, 244, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 74, 360
+"d:\StudentConnect\server\src\socket\chat-socket.ts", "TypeScript", 0, 1074, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 166, 1269
+"d:\StudentConnect\server\src\utils\activity.ts", "TypeScript", 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 22
+"d:\StudentConnect\server\test-db.ts", "TypeScript", 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 62
+"d:\StudentConnect\server\test-mariadb.ts", "TypeScript", 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 61
+"d:\StudentConnect\server\tsconfig.json", "JSON with Comments", 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19
+"Total", "-", 123, 20268, 16195, 38, 312, 391, 27317, 1, 18, 312, 3, 14, 12, 2820, 3554, 16487, 87865
