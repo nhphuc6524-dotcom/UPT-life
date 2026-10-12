@@ -26,7 +26,7 @@ import {
   toggleLike,
   toggleSavePost,
 } from "../../services/api";
-import { getCurrentUserId } from "../../services/auth";
+import { getAuthToken, getCurrentUserId } from "../../services/auth";
 import {
   getNotificationSettings,
   isNotificationTypeEnabled,
@@ -597,7 +597,149 @@ export default function HomeScreen() {
       setSavingPostId(null);
     }
   };
+  // =========================
+  // REPORT POST
+  // =========================
 
+  const submitPostReport = async (postId: number, reason: string) => {
+    try {
+      const userId = await getCurrentUserId();
+
+      const token = await getAuthToken();
+
+      if (!userId || !token) {
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.", [
+          {
+            text: "Đăng nhập",
+
+            onPress: () => router.replace("/login"),
+          },
+        ]);
+
+        return;
+      }
+
+      const reportUrl = `${API_URL}/api/reports`;
+
+      console.log("REPORT URL:", reportUrl);
+
+      const response = await fetch(reportUrl, {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+
+          Authorization: `Bearer ${token}`,
+        },
+
+        body: JSON.stringify({
+          reporterId: userId,
+
+          targetType: "POST",
+
+          reason,
+
+          description: "Báo cáo bài viết từ bảng tin UPT Life.",
+
+          postId,
+        }),
+      });
+
+      let result: any = null;
+
+      try {
+        result = await response.json();
+      } catch {
+        result = null;
+      }
+
+      console.log("REPORT RESPONSE:", response.status, result);
+
+      // =========================================
+      // ĐÃ BÁO CÁO TRƯỚC ĐÓ
+      // =========================================
+
+      if (response.status === 409) {
+        Alert.alert(
+          "Đã báo cáo trước đó",
+          result?.message ||
+            "Bạn đã báo cáo bài viết này trước đó. Quản trị viên đang xem xét.",
+        );
+
+        return;
+      }
+
+      // =========================================
+      // LỖI KHÁC
+      // =========================================
+
+      if (!response.ok) {
+        throw new Error(result?.message || "Không thể gửi báo cáo.");
+      }
+
+      // =========================================
+      // THÀNH CÔNG
+      // =========================================
+
+      Alert.alert(
+        "Đã gửi báo cáo",
+        result?.message ||
+          "Báo cáo của bạn đã được gửi đến quản trị viên để xem xét.",
+      );
+    } catch (error) {
+      console.error("REPORT POST ERROR:", error);
+
+      Alert.alert(
+        "Không thể báo cáo",
+        error instanceof Error ? error.message : "Không thể gửi báo cáo.",
+      );
+    }
+  };
+
+  const handleReportPost = (post: Post) => {
+    Alert.alert("Báo cáo bài viết", "Vui lòng chọn lý do báo cáo.", [
+      {
+        text: "Spam",
+
+        onPress: () => submitPostReport(post.id, "SPAM"),
+      },
+
+      {
+        text: "Quấy rối",
+
+        onPress: () => submitPostReport(post.id, "HARASSMENT"),
+      },
+
+      {
+        text: "Nội dung phản cảm",
+
+        onPress: () => submitPostReport(post.id, "OFFENSIVE_CONTENT"),
+      },
+
+      {
+        text: "Giả mạo",
+
+        onPress: () => submitPostReport(post.id, "IMPERSONATION"),
+      },
+
+      {
+        text: "Vi phạm quyền riêng tư",
+
+        onPress: () => submitPostReport(post.id, "PRIVACY_VIOLATION"),
+      },
+
+      {
+        text: "Khác",
+
+        onPress: () => submitPostReport(post.id, "OTHER"),
+      },
+
+      {
+        text: "Hủy",
+        style: "cancel",
+      },
+    ]);
+  };
   // =========================
   // POST MENU
   // =========================
@@ -687,8 +829,9 @@ export default function HomeScreen() {
       {
         text: "Báo cáo",
 
-        onPress: () =>
-          Alert.alert("Báo cáo", "Cảm ơn bạn đã báo cáo bài viết."),
+        style: "destructive",
+
+        onPress: () => handleReportPost(post),
       },
 
       {

@@ -14,7 +14,10 @@ import {
 
 } from "@prisma/client";
 
-
+import {
+  adminReviewRateLimit,
+  validateAdminReportReviewBody,
+} from "../../middleware/write-security.js";
 
 import { prisma } from "../../lib/prisma.js";
 
@@ -1204,9 +1207,9 @@ router.get(
 
 
 router.patch(
-
   "/:id/review",
-
+  adminReviewRateLimit,
+  validateAdminReportReviewBody,
   async (req, res) => {
 
     try {

@@ -32,7 +32,7 @@ import {
   type PostImage,
 } from "../../services/api";
 
-import { getCurrentUserId } from "../../services/auth";
+import { getAuthToken, getCurrentUserId } from "../../services/auth";
 import { styles } from "../../style/[id].styles";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -617,6 +617,192 @@ export default function PostDetailScreen() {
   };
 
   // ============================================================
+  // REPORT POST
+  // ============================================================
+
+  const submitPostReport = async (reason: string) => {
+    if (!post) {
+      return;
+    }
+
+    try {
+      const userId = await getCurrentUserId();
+
+      const token = await getAuthToken();
+
+      if (!userId || !token) {
+        Alert.alert("Phiên đăng nhập", "Vui lòng đăng nhập lại.", [
+          {
+            text: "Đăng nhập",
+
+            onPress: () => router.replace("/login"),
+          },
+        ]);
+
+        return;
+      }
+
+      const reportUrl = `${API_URL}/api/reports`;
+
+      console.log("REPORT URL:", reportUrl);
+
+      const response = await fetch(reportUrl, {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+
+          Authorization: `Bearer ${token}`,
+        },
+
+        body: JSON.stringify({
+          reporterId: userId,
+
+          targetType: "POST",
+
+          reason,
+
+          description: post.isAnonymous
+            ? "Báo cáo Confession từ màn hình chi tiết UPT Life."
+            : "Báo cáo bài viết từ màn hình chi tiết UPT Life.",
+
+          postId: post.id,
+        }),
+      });
+
+      let result: any = null;
+
+      try {
+        result = await response.json();
+      } catch {
+        result = null;
+      }
+
+      console.log("REPORT RESPONSE:", response.status, result);
+
+      // ========================================================
+      // ĐÃ BÁO CÁO TRƯỚC ĐÓ
+      // ========================================================
+
+      if (response.status === 409) {
+        Alert.alert(
+          "Đã báo cáo trước đó",
+          result?.message ||
+            "Bạn đã báo cáo nội dung này trước đó. Quản trị viên đang xem xét.",
+        );
+
+        return;
+      }
+
+      // ========================================================
+      // TOKEN HẾT HẠN / KHÔNG HỢP LỆ
+      // ========================================================
+
+      if (response.status === 401) {
+        Alert.alert(
+          "Phiên đăng nhập",
+          result?.message ||
+            "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+          [
+            {
+              text: "Đăng nhập",
+
+              onPress: () => router.replace("/login"),
+            },
+          ],
+        );
+
+        return;
+      }
+
+      // ========================================================
+      // LỖI KHÁC
+      // ========================================================
+
+      if (!response.ok) {
+        throw new Error(result?.message || "Không thể gửi báo cáo.");
+      }
+
+      // ========================================================
+      // SUCCESS
+      // ========================================================
+
+      Alert.alert(
+        "Đã gửi báo cáo",
+        result?.message || "Báo cáo đã được gửi đến quản trị viên để xem xét.",
+      );
+    } catch (error) {
+      console.error("REPORT POST ERROR:", error);
+
+      Alert.alert(
+        "Không thể báo cáo",
+        error instanceof Error
+          ? error.message
+          : "Không thể gửi báo cáo. Vui lòng thử lại.",
+      );
+    }
+  };
+
+  // ============================================================
+  // CHỌN LÝ DO BÁO CÁO
+  // ============================================================
+
+  const handleReportPost = () => {
+    if (!post) {
+      return;
+    }
+
+    Alert.alert(
+      post.isAnonymous ? "Báo cáo Confession" : "Báo cáo bài viết",
+
+      "Vui lòng chọn lý do báo cáo.",
+
+      [
+        {
+          text: "Spam",
+
+          onPress: () => submitPostReport("SPAM"),
+        },
+
+        {
+          text: "Quấy rối",
+
+          onPress: () => submitPostReport("HARASSMENT"),
+        },
+
+        {
+          text: "Nội dung phản cảm",
+
+          onPress: () => submitPostReport("OFFENSIVE_CONTENT"),
+        },
+
+        {
+          text: "Giả mạo",
+
+          onPress: () => submitPostReport("IMPERSONATION"),
+        },
+
+        {
+          text: "Vi phạm quyền riêng tư",
+
+          onPress: () => submitPostReport("PRIVACY_VIOLATION"),
+        },
+
+        {
+          text: "Khác",
+
+          onPress: () => submitPostReport("OTHER"),
+        },
+
+        {
+          text: "Hủy",
+          style: "cancel",
+        },
+      ],
+    );
+  };
+
+  // ============================================================
   // POST MENU
   // ============================================================
 
@@ -671,8 +857,9 @@ export default function PostDetailScreen() {
         {
           text: "Báo cáo",
 
-          onPress: () =>
-            Alert.alert("Báo cáo", "Cảm ơn bạn đã báo cáo Confession."),
+          style: "destructive",
+
+          onPress: handleReportPost,
         },
 
         {
@@ -740,8 +927,9 @@ export default function PostDetailScreen() {
       {
         text: "Báo cáo",
 
-        onPress: () =>
-          Alert.alert("Báo cáo", "Cảm ơn bạn đã báo cáo bài viết."),
+        style: "destructive",
+
+        onPress: handleReportPost,
       },
 
       {

@@ -6,7 +6,6 @@ import {
 
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Placeholder from "./components/Placeholder";
 
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -14,10 +13,7 @@ import Students from "./pages/Students";
 import Posts from "./pages/Posts";
 import Comments from "./pages/Comments";
 import Connections from "./pages/Connections";
-import {
-  Bell,
-  GraduationCap,
-} from "lucide-react";
+import Reports from "./pages/Reports";
 import Notifications from "./pages/Notifications";
 
 export default function App() {
@@ -59,6 +55,15 @@ export default function App() {
         />
 
         <Route
+          path="/reports"
+          element={
+            <Layout>
+              <Reports />
+            </Layout>
+          }
+        />
+
+        <Route
           path="/comments"
           element={
             <Layout>
@@ -68,22 +73,22 @@ export default function App() {
         />
 
         <Route
-  path="/connections"
-  element={
-    <Layout>
-      <Connections />
-    </Layout>
-  }
-/>
+          path="/connections"
+          element={
+            <Layout>
+              <Connections />
+            </Layout>
+          }
+        />
 
         <Route
-  path="/notifications"
-  element={
-    <Layout>
-      <Notifications />
-    </Layout>
-  }
-/>
+          path="/notifications"
+          element={
+            <Layout>
+              <Notifications />
+            </Layout>
+          }
+        />
       </Route>
 
       {/* ROUTE KHÔNG TỒN TẠI */}

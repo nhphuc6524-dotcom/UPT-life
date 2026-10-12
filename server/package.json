@@ -4,11 +4,15 @@
   "description": "UPT Life Web Server API",
   "main": "src/server.ts",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
-    "typecheck": "tsc --noEmit",
-    "postinstall": "prisma skills sync || exit 0"
-  },
+  "dev": "tsx watch src/server.ts",
+  "start": "tsx src/server.ts",
+  "typecheck": "tsc --noEmit",
+
+  "demo:seed": "tsx prisma/demo-seed.ts",
+  "demo:cleanup": "tsx prisma/demo-cleanup.ts",
+
+  "postinstall": "prisma skills sync || exit 0"
+},
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.0",
     "@prisma/client": "7.10.0",

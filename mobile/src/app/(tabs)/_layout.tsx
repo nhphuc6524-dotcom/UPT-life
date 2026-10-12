@@ -16,7 +16,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 type QuickAction = {
   id: string;
   icon: keyof typeof Ionicons.glyphMap;

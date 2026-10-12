@@ -1,16 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+
+import { useCallback, useState } from "react";
 import {
-    Dimensions,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { getCurrentUser } from "../../services/auth";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const isSmallScreen = SCREEN_WIDTH < 380;
 
@@ -28,35 +31,40 @@ const schoolNewsData: SchoolNews[] = [
   {
     id: "1",
     category: "Tuyển sinh Đại học",
-    title: "ĐỢT XÉT TUYỂN CUỐI RỒI 2K8 ƠI! Học bạ trong tay – Đại học trong tầm tay!",
+    title:
+      "ĐỢT XÉT TUYỂN CUỐI RỒI 2K8 ƠI! Học bạ trong tay – Đại học trong tầm tay!",
     date: "07/09/2026",
     tagColor: "#EF4444", // Đỏ nổi bật cho tuyển sinh
   },
   {
     id: "2",
     category: "Thông báo",
-    title: "THƯ MỜI THAM GIA NGÀY HỘI KẾT NỐI DOANH NGHIỆP VÀ VIỆC LÀM SINH VIÊN NĂM 2026",
+    title:
+      "THƯ MỜI THAM GIA NGÀY HỘI KẾT NỐI DOANH NGHIỆP VÀ VIỆC LÀM SINH VIÊN NĂM 2026",
     date: "2026",
     tagColor: "#2563EB", // Xanh dương cho thông báo chung
   },
   {
     id: "3",
     category: "Tin hoạt động",
-    title: "Trường Đại học Phan Thiết ký kết thỏa thuận hợp tác với Sở Giáo dục và Thể thao 04 tỉnh nước CHDCND Lào",
+    title:
+      "Trường Đại học Phan Thiết ký kết thỏa thuận hợp tác với Sở Giáo dục và Thể thao 04 tỉnh nước CHDCND Lào",
     date: "11/09/2026",
     tagColor: "#16A34A", // Xanh lá cho tin hoạt động
   },
   {
     id: "4",
     category: "Tin hoạt động",
-    title: "Trường Đại học Phan Thiết vinh dự được ARES (Vương quốc Bỉ) phê duyệt 01 dự án ươm mầm năm 2026",
+    title:
+      "Trường Đại học Phan Thiết vinh dự được ARES (Vương quốc Bỉ) phê duyệt 01 dự án ươm mầm năm 2026",
     date: "2026",
     tagColor: "#16A34A",
   },
   {
     id: "5",
     category: "Việc làm sinh viên",
-    title: "Thông báo tuyển dụng Phó trưởng Khoa Tài chính – Kế toán – Ngân hàng",
+    title:
+      "Thông báo tuyển dụng Phó trưởng Khoa Tài chính – Kế toán – Ngân hàng",
     date: "2026",
     tagColor: "#D97706", // Vàng cam cho việc làm
   },
@@ -65,22 +73,106 @@ const schoolNewsData: SchoolNews[] = [
 export default function SchoolPortalScreen() {
   const [activeTab, setActiveTab] = useState<string>("Tất cả");
 
-  const categories = ["Tất cả", "Tuyển sinh", "Thông báo", "Tin hoạt động", "Việc làm"];
+  // ============================================================
+  // KIỂM TRA SESSION / TÀI KHOẢN
+  // ============================================================
+
+  const checkAccountStatus = useCallback(async () => {
+    try {
+      await getCurrentUser();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Phiên đăng nhập không hợp lệ.";
+
+      const normalized = message.toLowerCase();
+
+      const isLocked = normalized.includes("tài khoản đã bị khóa");
+
+      const sessionExpired =
+        normalized.includes("phiên đăng nhập") ||
+        normalized.includes("chưa đăng nhập");
+
+      if (isLocked || sessionExpired) {
+        Alert.alert(
+          isLocked ? "Tài khoản bị khóa" : "Phiên đăng nhập hết hạn",
+
+          isLocked
+            ? "Tài khoản của bạn đã bị quản trị viên khóa."
+            : "Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.",
+
+          [
+            {
+              text: "Đăng nhập",
+
+              onPress: () => {
+                router.replace("/login");
+              },
+            },
+          ],
+
+          {
+            cancelable: false,
+          },
+        );
+
+        return;
+      }
+
+      console.error("CHECK ACCOUNT STATUS ERROR:", error);
+    }
+  }, []);
+
+  // ============================================================
+  // CHECK KHI VÀO TAB + POLLING
+  // ============================================================
+
+  useFocusEffect(
+    useCallback(() => {
+      checkAccountStatus();
+
+      const interval = setInterval(() => {
+        checkAccountStatus();
+      }, 5000);
+
+      return () => {
+        clearInterval(interval);
+      };
+    }, [checkAccountStatus]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      checkAccountStatus();
+    }, [checkAccountStatus]),
+  );
+
+  const categories = [
+    "Tất cả",
+    "Tuyển sinh",
+    "Thông báo",
+    "Tin hoạt động",
+    "Việc làm",
+  ];
 
   // Lọc dữ liệu theo tab
   const filteredData = schoolNewsData.filter((item) => {
     if (activeTab === "Tất cả") return true;
     if (activeTab === "Tuyển sinh") return item.category.includes("Tuyển sinh");
     if (activeTab === "Thông báo") return item.category.includes("Thông báo");
-    if (activeTab === "Tin hoạt động") return item.category.includes("Tin hoạt động");
+    if (activeTab === "Tin hoạt động")
+      return item.category.includes("Tin hoạt động");
     if (activeTab === "Việc làm") return item.category.includes("Việc làm");
     return true;
   });
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         {/* HEADER TRƯỜNG */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -92,7 +184,10 @@ export default function SchoolPortalScreen() {
               <Text style={styles.schoolSub}>Cổng thông tin chính thức</Text>
             </View>
           </View>
-          <TouchableOpacity onPress={() => router.push("/notifications")} style={styles.bellBtn}>
+          <TouchableOpacity
+            onPress={() => router.push("/notifications")}
+            style={styles.bellBtn}
+          >
             <Ionicons name="notifications-outline" size={22} color="#333" />
           </TouchableOpacity>
         </View>
@@ -110,14 +205,26 @@ export default function SchoolPortalScreen() {
         </View>
 
         {/* THANH DANH MỤC (TABS) */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tabContainer}
+        >
           {categories.map((cat) => (
             <TouchableOpacity
               key={cat}
-              style={[styles.tabButton, activeTab === cat && styles.tabButtonActive]}
+              style={[
+                styles.tabButton,
+                activeTab === cat && styles.tabButtonActive,
+              ]}
               onPress={() => setActiveTab(cat)}
             >
-              <Text style={[styles.tabText, activeTab === cat && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === cat && styles.tabTextActive,
+                ]}
+              >
                 {cat}
               </Text>
             </TouchableOpacity>
@@ -127,17 +234,24 @@ export default function SchoolPortalScreen() {
         {/* DANH SÁCH BẢN TIN */}
         <View style={styles.newsList}>
           {filteredData.map((item) => (
-            <TouchableOpacity 
-              key={item.id} 
-              style={styles.newsCard} 
+            <TouchableOpacity
+              key={item.id}
+              style={styles.newsCard}
               activeOpacity={0.8}
-              onPress={() => router.push({
-                pathname: "/post/[id]",
-                params: { id: item.id }
-              })}
+              onPress={() =>
+                router.push({
+                  pathname: "/post/[id]",
+                  params: { id: item.id },
+                })
+              }
             >
               <View style={styles.newsHeaderRow}>
-                <View style={[styles.categoryBadge, { backgroundColor: item.tagColor + "20" }]}>
+                <View
+                  style={[
+                    styles.categoryBadge,
+                    { backgroundColor: item.tagColor + "20" },
+                  ]}
+                >
                   <Text style={[styles.categoryText, { color: item.tagColor }]}>
                     {item.category}
                   </Text>
@@ -154,7 +268,6 @@ export default function SchoolPortalScreen() {
             </TouchableOpacity>
           ))}
         </View>
-
       </ScrollView>
     </SafeAreaView>
   );

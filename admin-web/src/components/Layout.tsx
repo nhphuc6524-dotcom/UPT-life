@@ -10,6 +10,7 @@ import {
   Bell,
   ChevronDown,
   FileText,
+  Flag,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -32,6 +33,10 @@ function pageTitle(path: string) {
 
   if (path.startsWith("/posts")) {
     return "Bài viết";
+  }
+
+  if (path.startsWith("/reports")) {
+    return "Báo cáo";
   }
 
   if (path.startsWith("/comments")) {
@@ -81,37 +86,42 @@ export default function Layout({
   }
 
   const items = [
-    [
-      "/",
-      "Dashboard",
-      LayoutDashboard,
-    ],
-    [
-      "/students",
-      "Sinh viên",
-      Users,
-    ],
-    [
-      "/posts",
-      "Bài viết",
-      FileText,
-    ],
-    [
-      "/comments",
-      "Bình luận",
-      MessageSquare,
-    ],
-    [
-      "/connections",
-      "Kết nối",
-      GraduationCap,
-    ],
-    [
-      "/notifications",
-      "Thông báo",
-      Bell,
-    ],
-  ] as const;
+  [
+    "/",
+    "Dashboard",
+    LayoutDashboard,
+  ],
+  [
+    "/students",
+    "Sinh viên",
+    Users,
+  ],
+  [
+    "/posts",
+    "Bài viết",
+    FileText,
+  ],
+  [
+    "/reports",
+    "Báo cáo",
+    Flag,
+  ],
+  [
+    "/comments",
+    "Bình luận",
+    MessageSquare,
+  ],
+  [
+    "/connections",
+    "Kết nối",
+    GraduationCap,
+  ],
+  [
+    "/notifications",
+    "Thông báo",
+    Bell,
+  ],
+] as const;
 
   function logout() {
     localStorage.removeItem(

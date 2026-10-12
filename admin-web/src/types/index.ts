@@ -1,22 +1,34 @@
-export type Student = {
+export interface Student {
   id: number;
+
   fullName: string;
   studentId: string;
   email: string;
-  major?: string;
-  className?: string;
-  phone?: string;
-  bio?: string;
-  avatarUrl?: string;
-  isOnline?: boolean;
-  address?: string;
-  birthDate?: string;
-  cohort?: string;
-  educationType?: string;
-  placeOfBirth?: string;
-  createdAt?: string;
-  updatedAt?: string;
-};
+
+  major: string | null;
+  className: string | null;
+
+  phone?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+
+  address?: string | null;
+  birthDate?: string | null;
+  cohort?: string | null;
+  educationType?: string | null;
+  placeOfBirth?: string | null;
+
+  isOnline: boolean;
+  lastActiveAt?: string | null;
+
+  isLocked: boolean;
+  lockReason?: string | null;
+  lockedAt?: string | null;
+  lockedById?: number | null;
+
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type Post = {
   id: number;

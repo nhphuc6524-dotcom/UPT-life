@@ -1,6 +1,9 @@
-import { Stack, router } from "expo-router";
+import { Stack, router, usePathname } from "expo-router";
+
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
+
 import {
   ActivityIndicator,
   AppState,
@@ -8,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { getAuthSession, getCurrentUser } from "../services/auth";
@@ -22,31 +26,77 @@ import {
 } from "../services/notificationWatcher";
 
 export default function RootLayout() {
+  const pathname = usePathname();
+
   const [checkingAuth, setCheckingAuth] = useState(true);
 
+  // Ngăn nhiều request /auth/me chạy cùng lúc
+  const authCheckingRef = useRef(false);
+
+  // Theo dõi notification watcher hiện tại
+  const watcherUserIdRef = useRef<number | null>(null);
+
   // ============================================================
-  // CHECK AUTH + NOTIFICATIONS
+  // HELPER: START NOTIFICATION WATCHER
+  // ============================================================
+
+  const startWatcher = (userId: number) => {
+    if (watcherUserIdRef.current === userId) {
+      return;
+    }
+
+    stopNotificationWatcher();
+
+    startNotificationWatcher({
+      userId,
+      interval: 5000,
+    });
+
+    watcherUserIdRef.current = userId;
+  };
+
+  // ============================================================
+  // HELPER: STOP WATCHER
+  // ============================================================
+
+  const stopWatcher = () => {
+    stopNotificationWatcher();
+
+    watcherUserIdRef.current = null;
+  };
+
+  // ============================================================
+  // CHECK AUTH LÚC APP KHỞI ĐỘNG
   // ============================================================
 
   useEffect(() => {
     let mounted = true;
 
-    const checkAuth = async () => {
+    const checkInitialAuth = async () => {
       try {
         await setupNotifications();
 
         const session = await getAuthSession();
 
+        // ==================================================
+        // CHƯA LOGIN
+        // ==================================================
+
         if (!session?.token) {
+          stopWatcher();
+
           if (mounted) {
             setCheckingAuth(false);
+
+            router.replace("/login");
           }
 
-          stopNotificationWatcher();
-
-          router.replace("/login");
           return;
         }
+
+        // ==================================================
+        // XÁC MINH TOKEN VỚI SERVER
+        // ==================================================
 
         try {
           const currentUser = await getCurrentUser();
@@ -55,49 +105,191 @@ export default function RootLayout() {
             return;
           }
 
-          startNotificationWatcher({
-            userId: currentUser.id,
-            interval: 5000,
-          });
+          startWatcher(currentUser.id);
 
           setCheckingAuth(false);
 
+          // Đưa vào app
           setTimeout(() => {
             if (mounted) {
               router.replace("/(tabs)");
             }
           }, 100);
         } catch (error) {
-          console.log("AUTH CHECK FAILED:", error);
+          console.log(
+            "[ROOT AUTH] INITIAL FAILED:",
+            error instanceof Error ? error.message : error,
+          );
 
-          stopNotificationWatcher();
+          stopWatcher();
 
           if (mounted) {
             setCheckingAuth(false);
-          }
 
-          router.replace("/login");
+            router.replace("/login");
+          }
         }
       } catch (error) {
-        console.log("CHECK AUTH ERROR:", error);
+        console.log("[ROOT AUTH] INITIAL ERROR:", error);
 
-        stopNotificationWatcher();
+        stopWatcher();
 
         if (mounted) {
           setCheckingAuth(false);
-        }
 
-        router.replace("/login");
+          router.replace("/login");
+        }
       }
     };
 
-    void checkAuth();
+    void checkInitialAuth();
 
     return () => {
       mounted = false;
-      stopNotificationWatcher();
     };
   }, []);
+
+  // ============================================================
+  // GLOBAL AUTH WATCHER
+  //
+  // Đây là phần quan trọng nhất.
+  //
+  // Admin khóa tài khoản
+  // -> middleware trả ACCOUNT_LOCKED
+  // -> getCurrentUser() logout()
+  // -> xóa AsyncStorage
+  // -> disconnect Socket
+  // -> Root chuyển /login
+  // ============================================================
+
+  useEffect(() => {
+    if (checkingAuth) {
+      return;
+    }
+
+    let mounted = true;
+
+    const validateAuth = async () => {
+      if (authCheckingRef.current) {
+        return;
+      }
+
+      authCheckingRef.current = true;
+
+      try {
+        // ================================================
+        // SESSION LOCAL
+        // ================================================
+
+        const session = await getAuthSession();
+
+        if (!mounted) {
+          return;
+        }
+
+        // Các route được phép không đăng nhập
+        const isPublicRoute =
+          pathname === "/login" || pathname === "/register" || pathname === "/";
+
+        // ================================================
+        // KHÔNG CÒN SESSION
+        // ================================================
+
+        if (!session?.token) {
+          stopWatcher();
+
+          if (!isPublicRoute) {
+            console.log("[ROOT AUTH] Không còn session -> Login");
+
+            router.replace("/login");
+          }
+
+          return;
+        }
+
+        // ================================================
+        // GỌI /api/auth/me
+        // ================================================
+
+        try {
+          console.log("[ROOT AUTH] Checking /auth/me...");
+
+          const currentUser = await getCurrentUser();
+
+          if (!mounted) {
+            return;
+          }
+
+          console.log("[ROOT AUTH] Valid:", currentUser.id);
+
+          startWatcher(currentUser.id);
+        } catch (error) {
+          if (!mounted) {
+            return;
+          }
+
+          const message =
+            error instanceof Error
+              ? error.message
+              : "Phiên đăng nhập không hợp lệ.";
+
+          const normalized = message.toLowerCase();
+
+          console.log("[ROOT AUTH] FAILED:", message);
+
+          // ==============================================
+          // CHỈ FORCE LOGOUT VỚI LỖI AUTH
+          //
+          // Không logout chỉ vì mất mạng.
+          // ==============================================
+
+          const mustLogout =
+            normalized.includes("tài khoản đã bị khóa") ||
+            normalized.includes("phiên đăng nhập") ||
+            normalized.includes("chưa đăng nhập") ||
+            normalized.includes("token không hợp lệ") ||
+            normalized.includes("token đã hết hạn");
+
+          if (mustLogout) {
+            stopWatcher();
+
+            console.log("[ROOT AUTH] FORCE LOGIN");
+
+            router.replace("/login");
+          }
+        }
+      } catch (error) {
+        // Lỗi mạng / lỗi ngoài auth
+        // không tự logout.
+        console.log("[ROOT AUTH] WATCH ERROR:", error);
+      } finally {
+        authCheckingRef.current = false;
+      }
+    };
+
+    // Kiểm tra ngay khi đổi route
+    void validateAuth();
+
+    // Kiểm tra mỗi 2 giây
+    const interval = setInterval(() => {
+      void validateAuth();
+    }, 2000);
+
+    // Khi app quay lại foreground
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        void validateAuth();
+      }
+    });
+
+    return () => {
+      mounted = false;
+
+      clearInterval(interval);
+
+      subscription.remove();
+    };
+  }, [checkingAuth, pathname]);
 
   // ============================================================
   // ONLINE / OFFLINE STATUS
@@ -118,8 +310,14 @@ export default function RootLayout() {
 
         console.log("ACTIVITY STATUS:", isOnline ? "ONLINE" : "OFFLINE");
       } catch (error) {
-        // Heartbeat lỗi mạng không nên tạo LogBox đỏ.
-        console.log("UPDATE APP ACTIVITY ERROR:", error);
+        // Nếu account đã bị khóa,
+        // Global Auth Watcher phía trên
+        // sẽ xử lý logout.
+
+        console.log(
+          "UPDATE APP ACTIVITY ERROR:",
+          error instanceof Error ? error.message : error,
+        );
       }
     };
 
@@ -132,6 +330,7 @@ export default function RootLayout() {
 
       if (nextState === "active") {
         void updateStatus(true);
+
         return;
       }
 
@@ -148,8 +347,20 @@ export default function RootLayout() {
 
     return () => {
       mounted = false;
+
       subscription.remove();
+
       clearInterval(heartbeat);
+    };
+  }, []);
+
+  // ============================================================
+  // CLEANUP NOTIFICATION WATCHER
+  // ============================================================
+
+  useEffect(() => {
+    return () => {
+      stopNotificationWatcher();
     };
   }, []);
 

@@ -10,6 +10,24 @@ import {
 import {
   isUserOnline,
 } from "../utils/activity.js";
+import {
+  forgotPasswordRateLimit,
+  loginRateLimit,
+  registerRateLimit,
+  resetPasswordRateLimit,
+  sendOtpRateLimit,
+  verifyOtpRateLimit,
+  verifyResetOtpRateLimit,
+} from "../middleware/rate-limit.js";
+
+import {
+  validateForgotPasswordBody,
+  validateLoginBody,
+  validateRegisterBody,
+  validateResetPasswordBody,
+  validateSendOtpBody,
+  validateVerifyOtpBody,
+} from "../middleware/validation.js";
 const router = Router();
 
 const SCHOOL_EMAIL_DOMAINS = [
@@ -39,7 +57,11 @@ const mailTransporter = nodemailer.createTransport({
 // =====================================================
 // POST /api/auth/send-otp
 // =====================================================
-router.post("/send-otp", async (req, res) => {
+router.post(
+  "/send-otp",
+  sendOtpRateLimit,
+  validateSendOtpBody,
+  async (req, res) => {
   try {
     const { studentId, email } = req.body;
 
@@ -293,7 +315,11 @@ UPT Life
 // =====================================================
 // POST /api/auth/verify-otp
 // =====================================================
-router.post("/verify-otp", async (req, res) => {
+router.post(
+  "/verify-otp",
+  verifyOtpRateLimit,
+  validateVerifyOtpBody,
+  async (req, res) => {
   try {
     const { email, code } = req.body;
 
@@ -359,7 +385,11 @@ router.post("/verify-otp", async (req, res) => {
 // FORGOT PASSWORD - SEND OTP
 // =========================
 
-router.post("/forgot-password", async (req, res) => {
+router.post(
+  "/forgot-password",
+  forgotPasswordRateLimit,
+  validateForgotPasswordBody,
+  async (req, res) => {
   try {
     const { email } = req.body;
 
@@ -548,7 +578,11 @@ UPT Life
 // VERIFY RESET PASSWORD OTP
 // =========================
 
-router.post("/verify-reset-otp", async (req, res) => {
+router.post(
+  "/verify-reset-otp",
+  verifyResetOtpRateLimit,
+  validateVerifyOtpBody,
+  async (req, res) => {
   try {
     const { email, code } = req.body;
 
@@ -622,7 +656,11 @@ router.post("/verify-reset-otp", async (req, res) => {
 // RESET PASSWORD
 // =========================
 
-router.post("/reset-password", async (req, res) => {
+router.post(
+  "/reset-password",
+  resetPasswordRateLimit,
+  validateResetPasswordBody,
+  async (req, res) => {
   try {
     const {
       email,
@@ -731,7 +769,11 @@ router.post("/reset-password", async (req, res) => {
 // REGISTER
 // =========================
 
-router.post("/register", async (req, res) => {
+router.post(
+  "/register",
+  registerRateLimit,
+  validateRegisterBody,
+  async (req, res) => {
   try {
     const {
       fullName,
@@ -914,7 +956,11 @@ router.post("/register", async (req, res) => {
 // =====================================================
 // POST /api/auth/login
 // =====================================================
-router.post("/login", async (req, res) => {
+router.post(
+  "/login",
+  loginRateLimit,
+  validateLoginBody,
+  async (req, res) => {
   try {
     const { email, password } = req.body;
 
