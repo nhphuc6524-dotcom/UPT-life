@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 import { fetch as expoFetch } from "expo/fetch";
-const API_HOST = "192.168.1.229";
+const API_HOST = "192.168.1.3";
 const API_PORT = 3000;
 
 export const API_URL = `http://${API_HOST}:${API_PORT}`;
@@ -12,6 +12,7 @@ export const API_URL = `http://${API_HOST}:${API_PORT}`;
 export type Student = {
   id: number;
   fullName: string;
+
   studentId: string;
   email: string;
   major: string | null;
@@ -2286,4 +2287,48 @@ export async function updatePrivacySettings(
 
     defaultPostPrivacy: result.data.defaultPostPrivacy,
   };
+}
+
+export type SchoolNews = {
+  id: string;
+  title: string;
+  summary?: string | null;
+  content?: string;
+  category: string;
+  tagColor: string;
+  imageUrl?: string | null;
+  sourceUrl?: string | null;
+  publishedAt: string;
+  isPublished?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+async function parseSchoolNewsResponse<T>(response: Response): Promise<T> {
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      data && typeof data.message === "string"
+        ? data.message
+        : "Có lỗi xảy ra khi kết nối máy chủ.";
+
+    throw new Error(message);
+  }
+
+  return data as T;
+}
+
+export async function getSchoolNews(): Promise<SchoolNews[]> {
+  const response = await fetch(`${API_URL}/api/school-news`);
+
+  return parseSchoolNewsResponse<SchoolNews[]>(response);
+}
+
+export async function getSchoolNewsById(id: string): Promise<SchoolNews> {
+  const response = await fetch(
+    `${API_URL}/api/school-news/${encodeURIComponent(id)}`,
+  );
+
+  return parseSchoolNewsResponse<SchoolNews>(response);
 }

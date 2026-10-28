@@ -406,6 +406,10 @@ router.get(
 
         reviewingCount,
 
+        resolvedCount,
+
+        dismissedCount,
+
       ] =
 
         await prisma.$transaction([
@@ -620,6 +624,30 @@ router.get(
 
           }),
 
+          prisma.report.count({
+
+            where: {
+
+              status:
+
+                ReportStatus.RESOLVED,
+
+            },
+
+          }),
+
+          prisma.report.count({
+
+            where: {
+
+              status:
+
+                ReportStatus.DISMISSED,
+
+            },
+
+          }),
+
         ]);
 
 
@@ -675,6 +703,14 @@ router.get(
           reviewing:
 
             reviewingCount,
+
+          resolved:
+
+            resolvedCount,
+
+          dismissed:
+
+            dismissedCount,
 
         },
 

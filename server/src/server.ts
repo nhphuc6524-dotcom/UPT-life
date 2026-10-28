@@ -20,7 +20,8 @@ import privacyRoutes from "./routes/privacy.js";
 
 import reportsRouter from "./routes/reports.js";
 import friendRecommendationsRouter from "./routes/friend-recommendations.js";
-
+import schoolNewsRoutes from "./routes/school-news.js";
+import { syncUptSchoolNews } from "./services/upt-news-sync.js";
 // =========================
 // SOCKET.IO
 // =========================
@@ -248,7 +249,7 @@ app.use(
   "/api/conversations",
   messagesRouter,
 );
-
+app.use("/api/school-news", schoolNewsRoutes);
 /* =========================
    404
 ========================= */
@@ -269,9 +270,32 @@ app.use(
    START SERVER
 ========================= */
 
-// QUAN TRỌNG:
-// Không dùng app.listen() nữa.
-// Express và Socket.IO dùng chung httpServer.
+// ============================================================
+// AUTO SYNC UPT SCHOOL NEWS
+// ============================================================
+
+const SCHOOL_NEWS_SYNC_INTERVAL =
+  15 * 60 * 1000;
+
+async function runSchoolNewsSync() {
+  try {
+    const result =
+      await syncUptSchoolNews();
+
+    console.log(
+      `📰 School News sync: +${result.created} mới, ${result.updated} cập nhật, ${result.failed} lỗi`,
+    );
+  } catch (error) {
+    console.error(
+      "❌ SCHOOL NEWS AUTO SYNC ERROR:",
+      error,
+    );
+  }
+}
+
+// ============================================================
+// START SERVER
+// ============================================================
 
 httpServer.listen(
   PORT,
@@ -351,10 +375,26 @@ httpServer.listen(
       `Admin Audit Logs: http://localhost:${PORT}/api/admin/audit-logs`,
     );
 
+    console.log("");
+
+    console.log(
+      "----- SCHOOL NEWS -----",
+    );
+
+    console.log(
+      `School News: http://localhost:${PORT}/api/school-news`,
+    );
+
     console.log(
       "=================================",
     );
 
     console.log("");
+
+    void runSchoolNewsSync();
   },
 );
+
+setInterval(() => {
+  void runSchoolNewsSync();
+}, SCHOOL_NEWS_SYNC_INTERVAL);

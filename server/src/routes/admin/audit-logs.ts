@@ -440,10 +440,14 @@ router.get(
             take:
               limit,
 
-            orderBy: {
-              createdAt:
-                "desc",
-            },
+            orderBy: [
+              {
+                createdAt: "desc",
+              },
+              {
+                id: "desc",
+              },
+            ],
 
             select: {
               id: true,
@@ -492,12 +496,12 @@ router.get(
         ]);
 
       const totalPages =
-        total === 0
-          ? 0
-          : Math.ceil(
-              total /
-                limit,
-            );
+        Math.max(
+          1,
+          Math.ceil(
+            total / limit,
+          ),
+        );
 
       return res.json({
         success: true,

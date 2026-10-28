@@ -42,7 +42,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   },
   {
     id: "events",
-    icon: "calendar-outline",
+    icon: "call-outline",
     color: "#EA580C",
     route: "/events",
   },

@@ -7,6 +7,7 @@ import {
   MessageCircle,
   MessagesSquare,
   Network,
+  Newspaper,
   RefreshCw,
   Send,
   UserCheck,
@@ -44,6 +45,7 @@ type DashboardOverview = {
   conversations: number;
 
   clubs: number;
+  schoolNews: number;
 
   acceptedConnections: number;
 
@@ -59,6 +61,7 @@ type DashboardToday = {
   posts: number;
   messages: number;
   reports: number;
+  schoolNews: number;
 };
 
 type DashboardTrendItem = {
@@ -85,29 +88,21 @@ type DashboardStudent = {
 
 type DashboardReport = {
   id: number;
-
-  targetType:
-    | "POST"
-    | "COMMENT"
-    | "USER"
-    | string;
-
+  targetType: "POST" | "COMMENT" | "USER" | string;
   reason: string;
-
   status:
     | "PENDING"
     | "REVIEWING"
     | "RESOLVED"
     | "DISMISSED"
     | string;
-
   createdAt: string;
 
   reporter: {
     id: number;
     fullName: string;
     studentId: string;
-  };
+  } | null;
 };
 
 type DashboardData = {
@@ -221,7 +216,31 @@ function getInitials(
     ][0]
   ).toUpperCase();
 }
+const API_ORIGIN = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:3000/api"
+).replace(/\/api\/?$/, "");
 
+function getAvatarUrl(
+  avatarUrl: string | null,
+) {
+  if (!avatarUrl) {
+    return null;
+  }
+
+  if (
+    avatarUrl.startsWith("http://") ||
+    avatarUrl.startsWith("https://")
+  ) {
+    return avatarUrl;
+  }
+
+  return `${API_ORIGIN}${
+    avatarUrl.startsWith("/")
+      ? avatarUrl
+      : `/${avatarUrl}`
+  }`;
+}
 function getReportTargetLabel(
   targetType: string,
 ) {
@@ -597,29 +616,38 @@ export default function Dashboard() {
     loadDashboard,
   ]);
 
-  const chartMax =
-    useMemo(() => {
-      if (
-        !data ||
-        data.trend.length ===
-          0
-      ) {
-        return 1;
-      }
+  const chartMax = useMemo(() => {
+  if (!data || data.trend.length === 0) {
+    return {
+      students: 1,
+      posts: 1,
+      messages: 1,
+    };
+  }
 
-      return Math.max(
-        1,
-        ...data.trend.flatMap(
-          (item) => [
-            item.students,
-            item.posts,
-            item.messages,
-          ],
-        ),
-      );
-    }, [
-      data,
-    ]);
+  return {
+    students: Math.max(
+      1,
+      ...data.trend.map(
+        (item) => item.students,
+      ),
+    ),
+
+    posts: Math.max(
+      1,
+      ...data.trend.map(
+        (item) => item.posts,
+      ),
+    ),
+
+    messages: Math.max(
+      1,
+      ...data.trend.map(
+        (item) => item.messages,
+      ),
+    ),
+  };
+}, [data]);
 
   // ==========================================================
   // LOADING
@@ -900,26 +928,15 @@ export default function Dashboard() {
         />
 
         <KpiCard
-          title="Online"
-          value={
-            overview.onlineStudents
-          }
-          subtitle={
-            overview.students >
-            0
-              ? `${Math.round(
-                  (overview.onlineStudents /
-                    overview.students) *
-                    100,
-                )}% tổng sinh viên`
-              : "Chưa có dữ liệu"
-          }
+          title="Bản tin UPT"
+          value={overview.schoolNews}
+          subtitle="Tin đang hiển thị từ website UPT"
           icon={
-            <Activity
+            <Newspaper
               size={23}
             />
           }
-          tone="green"
+          tone="cyan"
         />
       </section>
 
@@ -993,6 +1010,16 @@ export default function Dashboard() {
             }
             icon={
               <Flag
+                size={19}
+              />
+            }
+          />
+
+          <TodayCard
+            label="Bản tin UPT"
+            value={today.schoolNews}
+            icon={
+              <Newspaper
                 size={19}
               />
             }
@@ -1082,9 +1109,7 @@ export default function Dashboard() {
                             0
                             ? 8
                             : 0,
-                          (item.students /
-                            chartMax) *
-                            130,
+                          (item.students / chartMax.students) * 130,
                         )}px`,
                       }}
                     />
@@ -1110,9 +1135,7 @@ export default function Dashboard() {
                             0
                             ? 8
                             : 0,
-                          (item.posts /
-                            chartMax) *
-                            130,
+                          (item.posts / chartMax.posts) * 130,
                         )}px`,
                       }}
                     />
@@ -1138,9 +1161,7 @@ export default function Dashboard() {
                             0
                             ? 8
                             : 0,
-                          (item.messages /
-                            chartMax) *
-                            130,
+                          (item.messages / chartMax.messages) * 130,
                         )}px`,
                       }}
                     />
@@ -1211,18 +1232,25 @@ export default function Dashboard() {
                     }
                     className="analytics-student-row"
                   >
-                    <div
-                      className="analytics-avatar"
-                    >
-                      {getInitials(
-                        student.fullName,
+                    <div className="analytics-avatar">
+                      {student.avatarUrl ? (
+                        <img
+                          src={getAvatarUrl(student.avatarUrl) ?? ""}
+                          alt={student.fullName}
+                          className="analytics-avatar-image"
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <span>
+                          {getInitials(student.fullName)}
+                        </span>
                       )}
 
                       {student.isOnline &&
                         !student.isLocked && (
-                          <span
-                            className="analytics-online-dot"
-                          />
+                          <span className="analytics-online-dot" />
                         )}
                     </div>
 
@@ -1365,15 +1393,8 @@ export default function Dashboard() {
 
                       <small>
                         Người báo cáo:{" "}
-                        {
-                          report
-                            .reporter
-                            .fullName
-                        }{" "}
-                        •{" "}
-                        {formatDateTime(
-                          report.createdAt,
-                        )}
+                        {report.reporter?.fullName ?? "Tài khoản đã xóa"} •{" "}
+                        {formatDateTime(report.createdAt)}
                       </small>
                     </div>
                   </div>

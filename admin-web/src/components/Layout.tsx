@@ -17,6 +17,7 @@ import {
   Menu,
   MessageSquare,
   Settings,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 
@@ -49,6 +50,10 @@ function pageTitle(path: string) {
 
   if (path.startsWith("/notifications")) {
     return "Thông báo";
+  }
+
+  if (path.startsWith("/audit-logs")) {
+    return "Nhật ký quản trị";
   }
 
   return "UPT Life";
@@ -86,42 +91,47 @@ export default function Layout({
   }
 
   const items = [
-  [
-    "/",
-    "Dashboard",
-    LayoutDashboard,
-  ],
-  [
-    "/students",
-    "Sinh viên",
-    Users,
-  ],
-  [
-    "/posts",
-    "Bài viết",
-    FileText,
-  ],
-  [
-    "/reports",
-    "Báo cáo",
-    Flag,
-  ],
-  [
-    "/comments",
-    "Bình luận",
-    MessageSquare,
-  ],
-  [
-    "/connections",
-    "Kết nối",
-    GraduationCap,
-  ],
-  [
-    "/notifications",
-    "Thông báo",
-    Bell,
-  ],
-] as const;
+    [
+      "/",
+      "Dashboard",
+      LayoutDashboard,
+    ],
+    [
+      "/students",
+      "Sinh viên",
+      Users,
+    ],
+    [
+      "/posts",
+      "Bài viết",
+      FileText,
+    ],
+    [
+      "/reports",
+      "Báo cáo",
+      Flag,
+    ],
+    [
+      "/comments",
+      "Bình luận",
+      MessageSquare,
+    ],
+    [
+      "/connections",
+      "Kết nối",
+      GraduationCap,
+    ],
+    [
+      "/notifications",
+      "Thông báo",
+      Bell,
+    ],
+    [
+      "/audit-logs",
+      "Nhật ký quản trị",
+      ShieldCheck,
+    ],
+  ] as const;
 
   function logout() {
     localStorage.removeItem(

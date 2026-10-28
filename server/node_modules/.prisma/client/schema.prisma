@@ -617,3 +617,24 @@ model AdminAuditLog {
   @@index([entityType, entityId, createdAt])
   @@index([createdAt])
 }
+
+// Thêm vào cuối D:\StudentConnect\server\prisma\schema.prisma
+
+model SchoolNews {
+  id          String   @id @default(cuid())
+  title       String   @db.Text
+  summary     String?  @db.Text
+  content     String   @db.LongText
+  category    String   @db.VarChar(100)
+  tagColor    String   @default("#2563EB") @db.VarChar(20)
+  imageUrl    String?  @db.Text
+  sourceUrl   String?  @db.VarChar(700)
+  publishedAt DateTime @default(now())
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([publishedAt])
+  @@index([isPublished])
+}

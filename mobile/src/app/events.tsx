@@ -16,27 +16,69 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "@/constants/colors";
 
 const UPT_WEBSITE = "https://upt.edu.vn/";
+const UPT_EMAIL = "dhphanthiet@upt.edu.vn";
+const UPT_PHONE_1 = "0762538686";
+const UPT_PHONE_2 = "02526283838";
+
+const UPT_MAP =
+  "https://www.google.com/maps/search/?api=1&query=Trường+Đại+học+Phan+Thiết";
 
 export default function EventsScreen() {
-  const handleOpenWebsite = async () => {
+  // ==========================================================
+  // OPEN URL
+  // ==========================================================
+
+  const openUrl = async (
+    url: string,
+    errorMessage = "Không thể mở liên kết.",
+  ) => {
     try {
-      const supported = await Linking.canOpenURL(UPT_WEBSITE);
+      const supported = await Linking.canOpenURL(url);
 
       if (!supported) {
-        Alert.alert(
-          "Không thể mở liên kết",
-          "Thiết bị không hỗ trợ mở trang web này.",
-        );
+        Alert.alert("Không thể mở", errorMessage);
 
         return;
       }
 
-      await Linking.openURL(UPT_WEBSITE);
+      await Linking.openURL(url);
     } catch (error) {
-      console.error("OPEN UPT WEBSITE ERROR:", error);
+      console.error("OPEN LINK ERROR:", error);
 
-      Alert.alert("Lỗi", "Không thể mở trang web Đại học Phan Thiết.");
+      Alert.alert("Lỗi", errorMessage);
     }
+  };
+
+  // ==========================================================
+  // PHONE
+  // ==========================================================
+
+  const handleCall = (phone: string) => {
+    void openUrl(`tel:${phone}`, "Không thể thực hiện cuộc gọi.");
+  };
+
+  // ==========================================================
+  // EMAIL
+  // ==========================================================
+
+  const handleEmail = () => {
+    void openUrl(`mailto:${UPT_EMAIL}`, "Không thể mở ứng dụng email.");
+  };
+
+  // ==========================================================
+  // WEBSITE
+  // ==========================================================
+
+  const handleWebsite = () => {
+    void openUrl(UPT_WEBSITE, "Không thể mở website Đại học Phan Thiết.");
+  };
+
+  // ==========================================================
+  // MAP
+  // ==========================================================
+
+  const handleMap = () => {
+    void openUrl(UPT_MAP, "Không thể mở bản đồ.");
   };
 
   return (
@@ -60,17 +102,17 @@ export default function EventsScreen() {
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>Sự kiện UPT</Text>
+            <Text style={styles.headerTitle}>Liên hệ UPT</Text>
 
-            <Text style={styles.headerSubtitle}>Đại học Phan Thiết</Text>
+            <Text style={styles.headerSubtitle}>Trường Đại học Phan Thiết</Text>
           </View>
 
           <TouchableOpacity
             style={styles.headerButton}
             activeOpacity={0.7}
-            onPress={handleOpenWebsite}
+            onPress={handleWebsite}
           >
-            <Ionicons name="open-outline" size={22} color={COLORS.primary} />
+            <Ionicons name="globe-outline" size={22} color={COLORS.primary} />
           </TouchableOpacity>
         </View>
 
@@ -83,143 +125,214 @@ export default function EventsScreen() {
 
           <View style={styles.hero}>
             <View style={styles.heroIcon}>
-              <Ionicons name="calendar" size={38} color={COLORS.primary} />
+              <Ionicons name="school" size={40} color={COLORS.primary} />
             </View>
 
-            <Text style={styles.heroTitle}>Sự kiện Đại học Phan Thiết</Text>
+            <Text style={styles.heroTitle}>Trường Đại học Phan Thiết</Text>
 
             <Text style={styles.heroDescription}>
-              Theo dõi thông báo, hoạt động và các sự kiện mới nhất từ Đại học
-              Phan Thiết.
+              Thông tin liên hệ chính thức dành cho sinh viên UPT.
             </Text>
+          </View>
+
+          {/* CONTACT */}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Liên hệ nhanh</Text>
+
+            {/* PHONE 1 */}
 
             <TouchableOpacity
-              style={styles.primaryButton}
+              style={styles.actionCard}
               activeOpacity={0.8}
-              onPress={handleOpenWebsite}
+              onPress={() => handleCall(UPT_PHONE_1)}
             >
-              <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
+              <View
+                style={[
+                  styles.actionIcon,
+                  {
+                    backgroundColor: "#EFF6FF",
+                  },
+                ]}
+              >
+                <Ionicons name="call-outline" size={24} color="#2563EB" />
+              </View>
 
-              <Text style={styles.primaryButtonText}>
-                Xem sự kiện trên website UPT
-              </Text>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionLabel}>Hotline</Text>
 
-              <Ionicons name="open-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.actionValue}>076 253 8686</Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={COLORS.textLight}
+              />
+            </TouchableOpacity>
+
+            {/* PHONE 2 */}
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={() => handleCall(UPT_PHONE_2)}
+            >
+              <View
+                style={[
+                  styles.actionIcon,
+                  {
+                    backgroundColor: "#F0FDF4",
+                  },
+                ]}
+              >
+                <Ionicons name="call" size={23} color="#16A34A" />
+              </View>
+
+              <View style={styles.actionContent}>
+                <Text style={styles.actionLabel}>Điện thoại</Text>
+
+                <Text style={styles.actionValue}>0252 628 3838</Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={COLORS.textLight}
+              />
+            </TouchableOpacity>
+
+            {/* EMAIL */}
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={handleEmail}
+            >
+              <View
+                style={[
+                  styles.actionIcon,
+                  {
+                    backgroundColor: "#FFF7ED",
+                  },
+                ]}
+              >
+                <Ionicons name="mail-outline" size={24} color="#EA580C" />
+              </View>
+
+              <View style={styles.actionContent}>
+                <Text style={styles.actionLabel}>Email</Text>
+
+                <Text style={styles.actionValue} numberOfLines={1}>
+                  {UPT_EMAIL}
+                </Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={COLORS.textLight}
+              />
             </TouchableOpacity>
           </View>
 
-          {/* INFORMATION */}
+          {/* ONLINE */}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Thông tin sự kiện</Text>
+            <Text style={styles.sectionTitle}>Trực tuyến</Text>
 
-            <View style={styles.infoCard}>
-              <View style={styles.infoIcon}>
-                <Ionicons
-                  name="notifications-outline"
-                  size={23}
-                  color={COLORS.primary}
-                />
+            {/* WEBSITE */}
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={handleWebsite}
+            >
+              <View
+                style={[
+                  styles.actionIcon,
+                  {
+                    backgroundColor: "#EEF2FF",
+                  },
+                ]}
+              >
+                <Ionicons name="globe-outline" size={24} color="#4F46E5" />
               </View>
 
-              <View style={styles.infoContent}>
-                <Text style={styles.infoTitle}>Thông báo mới</Text>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionLabel}>Website</Text>
 
-                <Text style={styles.infoDescription}>
-                  Cập nhật các chương trình, hoạt động và thông báo mới từ nhà
-                  trường.
+                <Text style={styles.actionValue}>upt.edu.vn</Text>
+              </View>
+
+              <Ionicons name="open-outline" size={20} color={COLORS.primary} />
+            </TouchableOpacity>
+
+            {/* MAP */}
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={handleMap}
+            >
+              <View
+                style={[
+                  styles.actionIcon,
+                  {
+                    backgroundColor: "#FEF2F2",
+                  },
+                ]}
+              >
+                <Ionicons name="location-outline" size={24} color="#DC2626" />
+              </View>
+
+              <View style={styles.actionContent}>
+                <Text style={styles.actionLabel}>Bản đồ</Text>
+
+                <Text style={styles.actionValue}>
+                  Trường Đại học Phan Thiết
                 </Text>
               </View>
-            </View>
 
-            <View style={styles.infoCard}>
-              <View style={styles.infoIcon}>
-                <Ionicons
-                  name="people-outline"
-                  size={23}
-                  color={COLORS.primary}
-                />
-              </View>
-
-              <View style={styles.infoContent}>
-                <Text style={styles.infoTitle}>Hoạt động sinh viên</Text>
-
-                <Text style={styles.infoDescription}>
-                  Theo dõi các hoạt động học thuật, văn hóa, thể thao và phong
-                  trào sinh viên.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.infoCard}>
-              <View style={styles.infoIcon}>
-                <Ionicons
-                  name="school-outline"
-                  size={23}
-                  color={COLORS.primary}
-                />
-              </View>
-
-              <View style={styles.infoContent}>
-                <Text style={styles.infoTitle}>Website chính thức</Text>
-
-                <Text style={styles.infoDescription}>
-                  Nội dung được cập nhật trực tiếp tại website chính thức của
-                  Đại học Phan Thiết.
-                </Text>
-              </View>
-            </View>
+              <Ionicons name="navigate-outline" size={20} color="#DC2626" />
+            </TouchableOpacity>
           </View>
 
-          {/* WEBSITE */}
+          {/* INFO */}
 
-          <TouchableOpacity
-            style={styles.websiteCard}
-            activeOpacity={0.8}
-            onPress={handleOpenWebsite}
-          >
-            <View style={styles.websiteLeft}>
-              <View style={styles.websiteIcon}>
-                <Ionicons name="lock-closed" size={18} color="#16A34A" />
-              </View>
-
-              <View>
-                <Text style={styles.websiteTitle}>upt.edu.vn</Text>
-
-                <Text style={styles.websiteSubtitle}>
-                  Website Đại học Phan Thiết
-                </Text>
-              </View>
-            </View>
-
+          <View style={styles.infoBox}>
             <Ionicons
-              name="chevron-forward"
+              name="information-circle-outline"
               size={20}
-              color={COLORS.textLight}
+              color="#2563EB"
             />
-          </TouchableOpacity>
+
+            <Text style={styles.infoText}>
+              Các thông tin trên được sử dụng để hỗ trợ sinh viên liên hệ nhanh
+              với Trường Đại học Phan Thiết.
+            </Text>
+          </View>
         </ScrollView>
       </SafeAreaView>
     </>
   );
 }
 
+// ============================================================
+// STYLES
+// ============================================================
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-
     backgroundColor: COLORS.background,
   },
 
   header: {
     height: 62,
-
     paddingHorizontal: 10,
-
     flexDirection: "row",
-
     alignItems: "center",
-
     backgroundColor: COLORS.white,
 
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -231,39 +344,28 @@ const styles = StyleSheet.create({
 
   headerButton: {
     width: 44,
-
     height: 44,
-
     borderRadius: 22,
-
     alignItems: "center",
-
     justifyContent: "center",
   },
 
   headerCenter: {
     flex: 1,
-
     alignItems: "center",
-
     justifyContent: "center",
-
     paddingHorizontal: 8,
   },
 
   headerTitle: {
     fontSize: 16,
-
     fontWeight: "800",
-
     color: COLORS.text,
   },
 
   headerSubtitle: {
     marginTop: 2,
-
     fontSize: 10,
-
     color: COLORS.textSecondary,
   },
 
@@ -273,93 +375,49 @@ const styles = StyleSheet.create({
 
   contentContainer: {
     padding: 16,
-
-    paddingBottom: 30,
+    paddingBottom: 32,
   },
+
+  // HERO
 
   hero: {
     alignItems: "center",
-
-    paddingVertical: 30,
-
+    paddingVertical: 28,
     paddingHorizontal: 20,
-
     borderRadius: 20,
-
     backgroundColor: COLORS.white,
 
     borderWidth: 1,
-
     borderColor: COLORS.border,
   },
 
   heroIcon: {
-    width: 76,
-
-    height: 76,
-
-    borderRadius: 38,
-
+    width: 78,
+    height: 78,
+    borderRadius: 39,
     alignItems: "center",
-
     justifyContent: "center",
-
     backgroundColor: "#EFF6FF",
-
-    marginBottom: 18,
+    marginBottom: 17,
   },
 
   heroTitle: {
     fontSize: 21,
-
     fontWeight: "800",
-
     textAlign: "center",
-
     color: COLORS.text,
   },
 
   heroDescription: {
-    marginTop: 10,
-
-    maxWidth: 320,
-
+    marginTop: 9,
+    maxWidth: 310,
     fontSize: 13,
-
     lineHeight: 20,
-
     textAlign: "center",
-
     color: COLORS.textSecondary,
   },
 
-  primaryButton: {
-    minHeight: 48,
-
-    marginTop: 22,
-
-    paddingHorizontal: 18,
-
-    borderRadius: 14,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    gap: 9,
-
-    backgroundColor: COLORS.primary,
-  },
-
-  primaryButtonText: {
-    fontSize: 13,
-
-    fontWeight: "700",
-
-    color: "#FFFFFF",
-  },
+  // SECTION
 
   section: {
     marginTop: 24,
@@ -367,125 +425,71 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     marginBottom: 12,
-
     fontSize: 17,
-
     fontWeight: "800",
-
     color: COLORS.text,
   },
 
-  infoCard: {
+  // ACTION CARD
+
+  actionCard: {
+    minHeight: 76,
     marginBottom: 10,
-
-    padding: 15,
-
+    paddingHorizontal: 14,
     borderRadius: 15,
 
     flexDirection: "row",
-
     alignItems: "center",
 
     backgroundColor: COLORS.white,
 
     borderWidth: 1,
-
     borderColor: COLORS.border,
   },
 
-  infoIcon: {
-    width: 44,
-
-    height: 44,
-
-    borderRadius: 13,
-
+  actionIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     alignItems: "center",
-
     justifyContent: "center",
+  },
+
+  actionContent: {
+    flex: 1,
+    marginLeft: 13,
+    marginRight: 8,
+  },
+
+  actionLabel: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+
+  actionValue: {
+    marginTop: 4,
+    fontSize: 14,
+    fontWeight: "700",
+    color: COLORS.text,
+  },
+
+  // INFO
+
+  infoBox: {
+    marginTop: 15,
+    padding: 15,
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "flex-start",
 
     backgroundColor: "#EFF6FF",
   },
 
-  infoContent: {
+  infoText: {
     flex: 1,
-
-    marginLeft: 13,
-  },
-
-  infoTitle: {
-    fontSize: 14,
-
-    fontWeight: "700",
-
-    color: COLORS.text,
-  },
-
-  infoDescription: {
-    marginTop: 4,
-
-    fontSize: 11,
-
-    lineHeight: 17,
-
-    color: COLORS.textSecondary,
-  },
-
-  websiteCard: {
-    marginTop: 14,
-
-    padding: 15,
-
-    borderRadius: 15,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    justifyContent: "space-between",
-
-    backgroundColor: COLORS.white,
-
-    borderWidth: 1,
-
-    borderColor: COLORS.border,
-  },
-
-  websiteLeft: {
-    flexDirection: "row",
-
-    alignItems: "center",
-  },
-
-  websiteIcon: {
-    width: 40,
-
-    height: 40,
-
-    borderRadius: 12,
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: "#F0FDF4",
-
-    marginRight: 12,
-  },
-
-  websiteTitle: {
-    fontSize: 13,
-
-    fontWeight: "700",
-
-    color: COLORS.text,
-  },
-
-  websiteSubtitle: {
-    marginTop: 3,
-
-    fontSize: 10,
-
-    color: COLORS.textSecondary,
+    marginLeft: 9,
+    fontSize: 12,
+    lineHeight: 19,
+    color: "#475569",
   },
 });

@@ -1,131 +1,342 @@
 import { Router } from "express";
 
+import {
+  NotificationType,
+  Prisma,
+} from "@prisma/client";
+
 import { prisma } from "../../lib/prisma.js";
 import { authenticateToken } from "../../middleware/auth.js";
 import { requireAdmin } from "../../middleware/admin.js";
 
 const router = Router();
 
+router.use(
+  authenticateToken,
+  requireAdmin,
+);
+
+function parsePositiveInt(
+  value: unknown,
+  fallback: number,
+) {
+  const number =
+    Number(value);
+
+  if (
+    !Number.isInteger(number) ||
+    number <= 0
+  ) {
+    return fallback;
+  }
+
+  return number;
+}
+
 // ============================================================
 // GET /api/admin/notifications
-// ADMIN: Lấy toàn bộ thông báo
+//
+// Query:
+// q      = tiêu đề / nội dung / tên / MSSV / email
+// type   = LIKE | COMMENT | CONNECTION | MESSAGE | EVENT | SCHOOL
+// read   = all | read | unread
+// page   = 1...
+// limit  = 1..100
 // ============================================================
 
 router.get(
   "/",
-  authenticateToken,
-  requireAdmin,
-  async (_req, res) => {
+  async (req, res) => {
     try {
-      const notifications =
-        await prisma.notification.findMany({
-          orderBy: {
-            createdAt: "desc",
-          },
+      const q =
+        typeof req.query.q ===
+        "string"
+          ? req.query.q.trim()
+          : "";
 
-          select: {
-            id: true,
-            type: true,
-            title: true,
-            message: true,
+      const rawType =
+        typeof req.query.type ===
+        "string"
+          ? req.query.type
+              .trim()
+              .toUpperCase()
+          : "";
 
-            receiverId: true,
-            creatorId: true,
-            targetId: true,
+      let type:
+        NotificationType
+        | undefined;
 
-            isRead: true,
-            createdAt: true,
-          },
-        });
+      if (rawType) {
+        const allowed =
+          Object.values(
+            NotificationType,
+          );
 
-      // ======================================================
-      // Lấy danh sách user liên quan
-      // Không phụ thuộc tên relation trong Prisma
-      // ======================================================
-
-      const userIds = Array.from(
-        new Set(
-          notifications.flatMap(
-            (notification) => {
-              const ids = [
-                notification.receiverId,
-              ];
-
-              if (
-                notification.creatorId !==
-                null
-              ) {
-                ids.push(
-                  notification.creatorId
-                );
-              }
-
-              return ids;
-            }
+        if (
+          !allowed.includes(
+            rawType as NotificationType,
           )
-        )
-      );
+        ) {
+          return res.status(400).json({
+            success: false,
+            message:
+              "Loại thông báo không hợp lệ.",
+          });
+        }
 
-      const users =
-        userIds.length > 0
-          ? await prisma.user.findMany({
-              where: {
-                id: {
-                  in: userIds,
+        type =
+          rawType as NotificationType;
+      }
+
+      const read =
+        req.query.read === "read" ||
+        req.query.read === "unread"
+          ? req.query.read
+          : "all";
+
+      const page =
+        parsePositiveInt(
+          req.query.page,
+          1,
+        );
+
+      const limit =
+        Math.min(
+          parsePositiveInt(
+            req.query.limit,
+            20,
+          ),
+          100,
+        );
+
+      const skip =
+        (page - 1) * limit;
+
+      const userSearch =
+        q
+          ? {
+              OR: [
+                {
+                  fullName: {
+                    contains:
+                      q,
+                  },
+                },
+                {
+                  studentId: {
+                    contains:
+                      q,
+                  },
+                },
+                {
+                  email: {
+                    contains:
+                      q,
+                  },
+                },
+              ],
+            }
+          : undefined;
+
+      const where:
+        Prisma.NotificationWhereInput =
+        {
+          ...(type
+            ? {
+                type,
+              }
+            : {}),
+
+          ...(read === "read"
+            ? {
+                isRead:
+                  true,
+              }
+            : read === "unread"
+              ? {
+                  isRead:
+                    false,
+                }
+              : {}),
+
+          ...(q
+            ? {
+                OR: [
+                  {
+                    title: {
+                      contains:
+                        q,
+                    },
+                  },
+                  {
+                    message: {
+                      contains:
+                        q,
+                    },
+                  },
+                  {
+                    receiver: {
+                      is:
+                        userSearch,
+                    },
+                  },
+                  {
+                    creator: {
+                      is:
+                        userSearch,
+                    },
+                  },
+                ],
+              }
+            : {}),
+        };
+
+      const [
+        notifications,
+        total,
+        allCount,
+        unreadCount,
+        readCount,
+        schoolCount,
+      ] =
+        await prisma.$transaction([
+          prisma.notification.findMany({
+            where,
+
+            skip,
+            take:
+              limit,
+
+            orderBy: [
+              {
+                createdAt:
+                  "desc",
+              },
+              {
+                id:
+                  "desc",
+              },
+            ],
+
+            select: {
+              id: true,
+              type: true,
+              title: true,
+              message: true,
+
+              receiverId:
+                true,
+
+              creatorId:
+                true,
+
+              targetId:
+                true,
+
+              isRead:
+                true,
+
+              createdAt:
+                true,
+
+              receiver: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  studentId: true,
+                  email: true,
+                  avatarUrl:
+                    true,
+                  major:
+                    true,
+                  className:
+                    true,
                 },
               },
 
-              select: {
-                id: true,
-                fullName: true,
-                studentId: true,
-                email: true,
-                avatarUrl: true,
+              creator: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  studentId: true,
+                  email: true,
+                  avatarUrl:
+                    true,
+                },
               },
-            })
-          : [];
+            },
+          }),
 
-      const userMap = new Map(
-        users.map((user) => [
-          user.id,
-          user,
-        ])
-      );
+          prisma.notification.count({
+            where,
+          }),
 
-      const data =
-        notifications.map(
-          (notification) => ({
-            ...notification,
+          prisma.notification.count(),
 
-            receiver:
-              userMap.get(
-                notification.receiverId
-              ) ?? null,
+          prisma.notification.count({
+            where: {
+              isRead:
+                false,
+            },
+          }),
 
-            creator:
-              notification.creatorId !==
-              null
-                ? userMap.get(
-                    notification.creatorId
-                  ) ?? null
-                : null,
-          })
+          prisma.notification.count({
+            where: {
+              isRead:
+                true,
+            },
+          }),
+
+          prisma.notification.count({
+            where: {
+              type:
+                NotificationType.SCHOOL,
+            },
+          }),
+        ]);
+
+      const totalPages =
+        Math.max(
+          1,
+          Math.ceil(
+            total / limit,
+          ),
         );
 
-      return res.json({
+      return res.status(200).json({
         success: true,
 
         message:
           "Lấy danh sách thông báo thành công.",
 
-        count: data.length,
+        data:
+          notifications,
 
-        data,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+        },
+
+        summary: {
+          total:
+            allCount,
+
+          unread:
+            unreadCount,
+
+          read:
+            readCount,
+
+          school:
+            schoolCount,
+        },
       });
     } catch (error) {
       console.error(
         "ADMIN NOTIFICATIONS ERROR:",
-        error
+        error,
       );
 
       return res.status(500).json({
@@ -135,26 +346,28 @@ router.get(
           "Không thể lấy danh sách thông báo.",
       });
     }
-  }
+  },
 );
 
 // ============================================================
 // DELETE /api/admin/notifications/:id
-// ADMIN: Xóa bất kỳ thông báo nào
+//
+// Notification không có soft-delete trong schema,
+// nên thao tác này xóa thật notification.
 // ============================================================
 
 router.delete(
   "/:id",
-  authenticateToken,
-  requireAdmin,
   async (req, res) => {
     try {
       const notificationId =
-        Number(req.params.id);
+        Number(
+          req.params.id,
+        );
 
       if (
         !Number.isInteger(
-          notificationId
+          notificationId,
         ) ||
         notificationId <= 0
       ) {
@@ -169,11 +382,25 @@ router.delete(
       const notification =
         await prisma.notification.findUnique({
           where: {
-            id: notificationId,
+            id:
+              notificationId,
           },
 
           select: {
             id: true,
+            type: true,
+            title: true,
+            receiverId:
+              true,
+
+            receiver: {
+              select: {
+                fullName:
+                  true,
+                studentId:
+                  true,
+              },
+            },
           },
         });
 
@@ -188,24 +415,32 @@ router.delete(
 
       await prisma.notification.delete({
         where: {
-          id: notificationId,
+          id:
+            notificationId,
         },
       });
 
-      return res.json({
+      return res.status(200).json({
         success: true,
 
         message:
-          "Admin đã xóa thông báo.",
+          `Đã xóa thông báo của ${notification.receiver.fullName}.`,
 
         data: {
-          id: notificationId,
+          id:
+            notification.id,
+
+          type:
+            notification.type,
+
+          receiverId:
+            notification.receiverId,
         },
       });
     } catch (error) {
       console.error(
         "DELETE ADMIN NOTIFICATION ERROR:",
-        error
+        error,
       );
 
       return res.status(500).json({
@@ -215,7 +450,7 @@ router.delete(
           "Không thể xóa thông báo.",
       });
     }
-  }
+  },
 );
 
 export default router;

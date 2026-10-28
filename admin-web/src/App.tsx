@@ -15,6 +15,7 @@ import Comments from "./pages/Comments";
 import Connections from "./pages/Connections";
 import Reports from "./pages/Reports";
 import Notifications from "./pages/Notifications";
+import AuditLogs from "./pages/AuditLogs";
 
 export default function App() {
   return (
@@ -86,6 +87,15 @@ export default function App() {
           element={
             <Layout>
               <Notifications />
+            </Layout>
+          }
+        />
+
+        <Route
+          path="/audit-logs"
+          element={
+            <Layout>
+              <AuditLogs />
             </Layout>
           }
         />

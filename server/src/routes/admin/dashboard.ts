@@ -201,6 +201,7 @@ router.get(
         totalConversations,
 
         totalClubs,
+        totalSchoolNews,
 
         pendingReports,
         reviewingReports,
@@ -214,6 +215,7 @@ router.get(
         postsToday,
         messagesToday,
         reportsToday,
+        schoolNewsToday,
 
         // ====================================================
         // 7-DAY TREND RAW DATA
@@ -272,6 +274,13 @@ router.get(
 
           // Clubs
           prisma.club.count(),
+
+          // School News
+          prisma.schoolNews.count({
+            where: {
+              isPublished: true,
+            },
+          }),
 
           // Reports
           prisma.report.count({
@@ -339,6 +348,21 @@ router.get(
           prisma.report.count({
             where: {
               createdAt: {
+                gte:
+                  todayStart,
+
+                lt:
+                  tomorrowStart,
+              },
+            },
+          }),
+
+          // School News today
+          prisma.schoolNews.count({
+            where: {
+              isPublished: true,
+
+              publishedAt: {
                 gte:
                   todayStart,
 
@@ -579,6 +603,9 @@ router.get(
             clubs:
               totalClubs,
 
+            schoolNews:
+              totalSchoolNews,
+
             acceptedConnections,
 
             reports: {
@@ -606,6 +633,9 @@ router.get(
 
             reports:
               reportsToday,
+
+            schoolNews:
+              schoolNewsToday,
           },
 
           trend,

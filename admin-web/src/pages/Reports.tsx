@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  CircleCheckBig,
   Eye,
   FileText,
   Flag,
@@ -55,6 +56,39 @@ function getErrorMessage(
   }
 
   return "Đã xảy ra lỗi.";
+}
+
+
+function handleUnauthorized(
+  error: unknown,
+) {
+  if (!axios.isAxiosError(error)) {
+    return false;
+  }
+
+  const status =
+    error.response?.status;
+
+  if (
+    status !== 401 &&
+    status !== 403
+  ) {
+    return false;
+  }
+
+  localStorage.removeItem(
+    "admin_token",
+  );
+
+  localStorage.removeItem(
+    "admin_user",
+  );
+
+  window.location.replace(
+    "/login",
+  );
+
+  return true;
 }
 
 function formatDate(
@@ -236,6 +270,11 @@ export default function Reports() {
   ] = useState(true);
 
   const [
+    refreshing,
+    setRefreshing,
+  ] = useState(false);
+
+  const [
     detailLoading,
     setDetailLoading,
   ] = useState(false);
@@ -290,6 +329,8 @@ export default function Reports() {
   ] = useState({
     pending: 0,
     reviewing: 0,
+    resolved: 0,
+    dismissed: 0,
   });
 
   // ==========================================================
@@ -304,6 +345,8 @@ export default function Reports() {
         try {
           if (showLoading) {
             setLoading(true);
+          } else {
+            setRefreshing(true);
           }
 
           setError("");
@@ -324,10 +367,40 @@ export default function Reports() {
             result.pagination,
           );
 
-          setSummary(
-            result.summary,
-          );
+          setSummary({
+            pending:
+              result.summary?.pending ??
+              0,
+
+            reviewing:
+              result.summary?.reviewing ??
+              0,
+
+            resolved:
+              (
+                result.summary as {
+                  resolved?: number;
+                }
+              )?.resolved ??
+              0,
+
+            dismissed:
+              (
+                result.summary as {
+                  dismissed?: number;
+                }
+              )?.dismissed ??
+              0,
+          });
         } catch (error) {
+          if (
+            handleUnauthorized(
+              error,
+            )
+          ) {
+            return;
+          }
+
           console.error(
             "LOAD ADMIN REPORTS ERROR:",
             error,
@@ -341,6 +414,8 @@ export default function Reports() {
         } finally {
           if (showLoading) {
             setLoading(false);
+          } else {
+            setRefreshing(false);
           }
         }
       },
@@ -352,7 +427,27 @@ export default function Reports() {
     );
 
   useEffect(() => {
-    loadReports();
+    void loadReports();
+
+    const interval =
+      window.setInterval(
+        () => {
+          if (
+            document.visibilityState ===
+            "visible"
+          ) {
+            void loadReports(
+              false,
+            );
+          }
+        },
+        30000,
+      );
+
+    return () =>
+      window.clearInterval(
+        interval,
+      );
   }, [loadReports]);
 
   // ==========================================================
@@ -384,6 +479,14 @@ export default function Reports() {
             "",
         );
       } catch (error) {
+        if (
+          handleUnauthorized(
+            error,
+          )
+        ) {
+          return;
+        }
+
         window.alert(
           getErrorMessage(
             error,
@@ -488,6 +591,14 @@ export default function Reports() {
           ),
         ]);
       } catch (error) {
+        if (
+          handleUnauthorized(
+            error,
+          )
+        ) {
+          return;
+        }
+
         console.error(
           "REVIEW REPORT ERROR:",
           error,
@@ -571,20 +682,28 @@ export default function Reports() {
           type="button"
           className="reports-refresh"
           onClick={() =>
-            loadReports()
+            void loadReports(
+              false,
+            )
           }
-          disabled={loading}
+          disabled={
+            loading ||
+            refreshing
+          }
         >
           <RefreshCw
             size={17}
             className={
-              loading
+              loading ||
+              refreshing
                 ? "reports-spin"
                 : ""
             }
           />
 
-          Làm mới
+          {refreshing
+            ? "Đang làm mới"
+            : "Làm mới"}
         </button>
       </div>
 
@@ -593,9 +712,7 @@ export default function Reports() {
       <div className="reports-stats">
         <div className="reports-stat">
           <div className="reports-stat-icon pending">
-            <Clock3
-              size={21}
-            />
+            <Clock3 size={21} />
           </div>
 
           <div>
@@ -604,18 +721,14 @@ export default function Reports() {
             </span>
 
             <strong>
-              {
-                summary.pending
-              }
+              {summary.pending}
             </strong>
           </div>
         </div>
 
         <div className="reports-stat">
           <div className="reports-stat-icon reviewing">
-            <Eye
-              size={21}
-            />
+            <Eye size={21} />
           </div>
 
           <div>
@@ -624,29 +737,39 @@ export default function Reports() {
             </span>
 
             <strong>
-              {
-                summary.reviewing
-              }
+              {summary.reviewing}
             </strong>
           </div>
         </div>
 
         <div className="reports-stat">
-          <div className="reports-stat-icon total">
-            <Flag
-              size={21}
-            />
+          <div className="reports-stat-icon resolved">
+            <CircleCheckBig size={21} />
           </div>
 
           <div>
             <span>
-              Kết quả lọc
+              Đã xử lý
             </span>
 
             <strong>
-              {
-                pagination.total
-              }
+              {summary.resolved}
+            </strong>
+          </div>
+        </div>
+
+        <div className="reports-stat">
+          <div className="reports-stat-icon dismissed">
+            <XCircle size={21} />
+          </div>
+
+          <div>
+            <span>
+              Đã bỏ qua
+            </span>
+
+            <strong>
+              {summary.dismissed}
             </strong>
           </div>
         </div>
@@ -862,20 +985,17 @@ export default function Reports() {
                       <td>
                         <div className="reports-reporter">
                           <strong>
-                            {
-                              report
-                                .reporter
-                                ?.fullName
-                            }
+                            {report.reporter
+                              ?.fullName ||
+                              "Tài khoản đã xóa"}
                           </strong>
 
                           <small>
-                            {report
-                              .reporter
+                            {report.reporter
                               ?.studentId ||
-                              report
-                                .reporter
-                                ?.email}
+                              report.reporter
+                                ?.email ||
+                              "Không còn thông tin"}
                           </small>
                         </div>
                       </td>
@@ -1102,6 +1222,14 @@ export default function Reports() {
                         ?.fullName ||
                         "Chưa có"}
                     </strong>
+
+                    {selectedReport.status ===
+                      "REVIEWING" &&
+                      selectedReport.reviewedBy && (
+                        <small className="reports-review-owner">
+                          Đã được nhận xử lý
+                        </small>
+                      )}
                   </div>
                 </div>
 
@@ -1119,28 +1247,27 @@ export default function Reports() {
 
                     <div>
                       <strong>
-                        {
-                          selectedReport
-                            .reporter
-                            .fullName
-                        }
+                        {selectedReport
+                          .reporter
+                          ?.fullName ||
+                          "Tài khoản đã xóa"}
                       </strong>
 
                       <span>
                         {selectedReport
                           .reporter
-                          .studentId ||
+                          ?.studentId ||
                           selectedReport
                             .reporter
-                            .email}
+                            ?.email ||
+                          "Không còn thông tin"}
                       </span>
 
                       <small>
-                        {
-                          selectedReport
-                            .reporter
-                            .email
-                        }
+                        {selectedReport
+                          .reporter
+                          ?.email ||
+                          "Người báo cáo không còn tồn tại trong hệ thống."}
                       </small>
                     </div>
                   </div>

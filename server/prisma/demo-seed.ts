@@ -475,6 +475,78 @@ async function ensurePendingReport(
   });
 }
 
+async function ensureSchoolNews() {
+  const schoolNewsSeed = [
+    {
+      id: "school-news-001",
+      category: "Tuyển sinh Đại học",
+      title:
+        "ĐỢT XÉT TUYỂN CUỐI RỒI 2K8 ƠI! Học bạ trong tay – Đại học trong tầm tay!",
+      summary: "Thông tin tuyển sinh dành cho thí sinh năm 2026.",
+      content:
+        "Nội dung chi tiết bản tin tuyển sinh. Bạn có thể cập nhật nội dung chính thức từ quản trị viên hoặc nguồn của Trường Đại học Phan Thiết.",
+      tagColor: "#EF4444",
+      publishedAt: new Date("2026-09-07T08:00:00+07:00"),
+    },
+    {
+      id: "school-news-002",
+      category: "Thông báo",
+      title:
+        "THƯ MỜI THAM GIA NGÀY HỘI KẾT NỐI DOANH NGHIỆP VÀ VIỆC LÀM SINH VIÊN NĂM 2026",
+      summary: "Thông báo dành cho sinh viên về ngày hội doanh nghiệp và việc làm.",
+      content:
+        "Nội dung chi tiết thông báo ngày hội kết nối doanh nghiệp và việc làm sinh viên năm 2026.",
+      tagColor: "#2563EB",
+      publishedAt: new Date("2026-09-10T08:00:00+07:00"),
+    },
+    {
+      id: "school-news-003",
+      category: "Tin hoạt động",
+      title:
+        "Trường Đại học Phan Thiết ký kết thỏa thuận hợp tác với Sở Giáo dục và Thể thao 04 tỉnh nước CHDCND Lào",
+      summary: "Tin hoạt động hợp tác của Trường Đại học Phan Thiết.",
+      content:
+        "Nội dung chi tiết về hoạt động ký kết thỏa thuận hợp tác.",
+      tagColor: "#16A34A",
+      publishedAt: new Date("2026-09-11T08:00:00+07:00"),
+    },
+    {
+      id: "school-news-004",
+      category: "Tin hoạt động",
+      title:
+        "Trường Đại học Phan Thiết vinh dự được ARES (Vương quốc Bỉ) phê duyệt 01 dự án ươm mầm năm 2026",
+      summary: "Tin hoạt động và hợp tác quốc tế của nhà trường.",
+      content:
+        "Nội dung chi tiết về dự án ươm mầm được ARES phê duyệt năm 2026.",
+      tagColor: "#16A34A",
+      publishedAt: new Date("2026-09-12T08:00:00+07:00"),
+    },
+    {
+      id: "school-news-005",
+      category: "Việc làm sinh viên",
+      title:
+        "Thông báo tuyển dụng Phó trưởng Khoa Tài chính – Kế toán – Ngân hàng",
+      summary: "Thông tin tuyển dụng được đăng trên cổng thông tin nhà trường.",
+      content:
+        "Nội dung chi tiết thông báo tuyển dụng.",
+      tagColor: "#D97706",
+      publishedAt: new Date("2026-09-13T08:00:00+07:00"),
+    },
+  ];
+
+  for (const item of schoolNewsSeed) {
+    await prisma.schoolNews.upsert({
+      where: {
+        id: item.id,
+      },
+      update: item,
+      create: item,
+    });
+  }
+
+  console.log(`✅ Đã seed ${schoolNewsSeed.length} bản tin trường.`);
+}
+
 async function main() {
   console.log("\n==============================================");
   console.log("       UPT LIFE - PREPARE DEMO DATABASE");
@@ -673,15 +745,25 @@ async function main() {
     authorId: post8.authorId,
   });
 
-  const [studentCount, postCount, commentCount, messageCount, connectionCount, notificationCount] =
-    await Promise.all([
-      prisma.user.count({ where: { role: UserRole.STUDENT } }),
-      prisma.post.count({ where: { isDeleted: false } }),
-      prisma.comment.count({ where: { isDeleted: false } }),
-      prisma.message.count(),
-      prisma.connection.count({ where: { status: ConnectionStatus.ACCEPTED } }),
-      prisma.notification.count({ where: { receiverId: owner.id } }),
-    ]);
+  await ensureSchoolNews();
+
+  const [
+    studentCount,
+    postCount,
+    commentCount,
+    messageCount,
+    connectionCount,
+    notificationCount,
+    schoolNewsCount,
+  ] = await Promise.all([
+    prisma.user.count({ where: { role: UserRole.STUDENT } }),
+    prisma.post.count({ where: { isDeleted: false } }),
+    prisma.comment.count({ where: { isDeleted: false } }),
+    prisma.message.count(),
+    prisma.connection.count({ where: { status: ConnectionStatus.ACCEPTED } }),
+    prisma.notification.count({ where: { receiverId: owner.id } }),
+    prisma.schoolNews.count({ where: { isPublished: true } }),
+  ]);
 
   console.log("\n==============================================");
   console.log("            DEMO SEED HOÀN THÀNH");
@@ -692,6 +774,7 @@ async function main() {
   console.log(`Tin nhắn:            ${messageCount}`);
   console.log(`Kết nối ACCEPTED:    ${connectionCount}`);
   console.log(`Thông báo của Phúc:  ${notificationCount}`);
+  console.log(`Bản tin trường:       ${schoolNewsCount}`);
   console.log("\nTài khoản demo có cùng mật khẩu:");
   console.log(`Password: ${DEMO_PASSWORD}`);
 

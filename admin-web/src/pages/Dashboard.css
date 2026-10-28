@@ -251,7 +251,7 @@
 
 .analytics-today-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -448,7 +448,13 @@
   font-size: 12px;
   font-weight: 800;
 }
-
+.analytics-avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  display: block;
+} 
 .analytics-online-dot {
   position: absolute;
   right: -2px;
@@ -638,6 +644,9 @@
 
   .analytics-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-today-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

@@ -19,6 +19,8 @@ const adapter = new PrismaMariaDb({
 
 const prisma = new PrismaClient({ adapter });
 
+
+
 async function main() {
   console.log("🌱 Bắt đầu seed dữ liệu UPT Life...");
 
@@ -530,6 +532,7 @@ async function main() {
     }
   }
 
+
   console.log("");
   console.log("✅ Seed dữ liệu thành công!");
   console.log("");
@@ -541,6 +544,7 @@ async function main() {
   console.log("💭 Conversations: 2");
   console.log("📨 Messages: 6");
   console.log("🔔 Notifications: 5");
+  console.log("📰 School News: 5");
   console.log("");
   console.log("🛡️ Dữ liệu cũ không bị xóa.");
 }

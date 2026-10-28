@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Dimensions,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,69 +14,42 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { getSchoolNews, type SchoolNews } from "../../services/api";
 import { getCurrentUser } from "../../services/auth";
+
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const isSmallScreen = SCREEN_WIDTH < 380;
 
-// Kiểu dữ liệu cho bản tin trường
-type SchoolNews = {
-  id: string;
-  category: string;
-  title: string;
-  date?: string;
-  tagColor: string;
-};
-
-// Dữ liệu mẫu mô phỏng từ website upt.edu.vn
-const schoolNewsData: SchoolNews[] = [
-  {
-    id: "1",
-    category: "Tuyển sinh Đại học",
-    title:
-      "ĐỢT XÉT TUYỂN CUỐI RỒI 2K8 ƠI! Học bạ trong tay – Đại học trong tầm tay!",
-    date: "07/09/2026",
-    tagColor: "#EF4444", // Đỏ nổi bật cho tuyển sinh
-  },
-  {
-    id: "2",
-    category: "Thông báo",
-    title:
-      "THƯ MỜI THAM GIA NGÀY HỘI KẾT NỐI DOANH NGHIỆP VÀ VIỆC LÀM SINH VIÊN NĂM 2026",
-    date: "2026",
-    tagColor: "#2563EB", // Xanh dương cho thông báo chung
-  },
-  {
-    id: "3",
-    category: "Tin hoạt động",
-    title:
-      "Trường Đại học Phan Thiết ký kết thỏa thuận hợp tác với Sở Giáo dục và Thể thao 04 tỉnh nước CHDCND Lào",
-    date: "11/09/2026",
-    tagColor: "#16A34A", // Xanh lá cho tin hoạt động
-  },
-  {
-    id: "4",
-    category: "Tin hoạt động",
-    title:
-      "Trường Đại học Phan Thiết vinh dự được ARES (Vương quốc Bỉ) phê duyệt 01 dự án ươm mầm năm 2026",
-    date: "2026",
-    tagColor: "#16A34A",
-  },
-  {
-    id: "5",
-    category: "Việc làm sinh viên",
-    title:
-      "Thông báo tuyển dụng Phó trưởng Khoa Tài chính – Kế toán – Ngân hàng",
-    date: "2026",
-    tagColor: "#D97706", // Vàng cam cho việc làm
-  },
+const categories = [
+  "Tất cả",
+  "Tuyển sinh",
+  "Thông báo",
+  "Tin hoạt động",
+  "Việc làm",
 ];
 
-export default function SchoolPortalScreen() {
-  const [activeTab, setActiveTab] = useState<string>("Tất cả");
+function formatNewsDate(value?: string) {
+  if (!value) return "";
 
-  // ============================================================
-  // KIỂM TRA SESSION / TÀI KHOẢN
-  // ============================================================
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+}
+
+export default function SchoolPortalScreen() {
+  const [activeTab, setActiveTab] = useState("Tất cả");
+  const [news, setNews] = useState<SchoolNews[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const checkAccountStatus = useCallback(async () => {
     try {
@@ -97,21 +71,17 @@ export default function SchoolPortalScreen() {
       if (isLocked || sessionExpired) {
         Alert.alert(
           isLocked ? "Tài khoản bị khóa" : "Phiên đăng nhập hết hạn",
-
           isLocked
             ? "Tài khoản của bạn đã bị quản trị viên khóa."
             : "Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.",
-
           [
             {
               text: "Đăng nhập",
-
               onPress: () => {
                 router.replace("/login");
               },
             },
           ],
-
           {
             cancelable: false,
           },
@@ -124,66 +94,103 @@ export default function SchoolPortalScreen() {
     }
   }, []);
 
-  // ============================================================
-  // CHECK KHI VÀO TAB + POLLING
-  // ============================================================
+  const loadNews = useCallback(async (showLoading = true) => {
+    try {
+      if (showLoading) {
+        setLoading(true);
+      }
+
+      setErrorMessage("");
+
+      const data = await getSchoolNews();
+
+      setNews(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("LOAD SCHOOL NEWS ERROR:", error);
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Không thể tải bản tin trường.",
+      );
+    } finally {
+      if (showLoading) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  const refreshNews = useCallback(async () => {
+    try {
+      setRefreshing(true);
+      await loadNews(false);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadNews]);
 
   useFocusEffect(
     useCallback(() => {
       checkAccountStatus();
+      loadNews();
 
-      const interval = setInterval(() => {
-        checkAccountStatus();
-      }, 5000);
-
-      return () => {
-        clearInterval(interval);
-      };
-    }, [checkAccountStatus]),
+      return undefined;
+    }, [checkAccountStatus, loadNews]),
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      checkAccountStatus();
-    }, [checkAccountStatus]),
-  );
+  const filteredData = useMemo(() => {
+    if (activeTab === "Tất cả") {
+      return news;
+    }
 
-  const categories = [
-    "Tất cả",
-    "Tuyển sinh",
-    "Thông báo",
-    "Tin hoạt động",
-    "Việc làm",
-  ];
+    if (activeTab === "Tuyển sinh") {
+      return news.filter((item) =>
+        item.category.toLowerCase().includes("tuyển sinh"),
+      );
+    }
 
-  // Lọc dữ liệu theo tab
-  const filteredData = schoolNewsData.filter((item) => {
-    if (activeTab === "Tất cả") return true;
-    if (activeTab === "Tuyển sinh") return item.category.includes("Tuyển sinh");
-    if (activeTab === "Thông báo") return item.category.includes("Thông báo");
-    if (activeTab === "Tin hoạt động")
-      return item.category.includes("Tin hoạt động");
-    if (activeTab === "Việc làm") return item.category.includes("Việc làm");
-    return true;
-  });
+    if (activeTab === "Thông báo") {
+      return news.filter((item) =>
+        item.category.toLowerCase().includes("thông báo"),
+      );
+    }
+
+    if (activeTab === "Tin hoạt động") {
+      return news.filter((item) =>
+        item.category.toLowerCase().includes("tin hoạt động"),
+      );
+    }
+
+    if (activeTab === "Việc làm") {
+      return news.filter((item) =>
+        item.category.toLowerCase().includes("việc làm"),
+      );
+    }
+
+    return news;
+  }, [activeTab, news]);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refreshNews} />
+        }
       >
-        {/* HEADER TRƯỜNG */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={styles.logoBadge}>
               <Text style={styles.logoText}>UPT</Text>
             </View>
+
             <View>
               <Text style={styles.schoolName}>Đại học Phan Thiết</Text>
               <Text style={styles.schoolSub}>Cổng thông tin chính thức</Text>
             </View>
           </View>
+
           <TouchableOpacity
             onPress={() => router.push("/notifications")}
             style={styles.bellBtn}
@@ -192,19 +199,18 @@ export default function SchoolPortalScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* LIÊN HỆ NHANH / HOTLINE */}
         <View style={styles.contactBar}>
           <View style={styles.contactItem}>
             <Ionicons name="call-outline" size={14} color="#2563EB" />
             <Text style={styles.contactText}>076 253 8686</Text>
           </View>
+
           <View style={styles.contactItem}>
             <Ionicons name="mail-outline" size={14} color="#2563EB" />
             <Text style={styles.contactText}>dhphanthiet@upt.edu.vn</Text>
           </View>
         </View>
 
-        {/* THANH DANH MỤC (TABS) */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -231,43 +237,88 @@ export default function SchoolPortalScreen() {
           ))}
         </ScrollView>
 
-        {/* DANH SÁCH BẢN TIN */}
-        <View style={styles.newsList}>
-          {filteredData.map((item) => (
+        {loading ? (
+          <View style={styles.stateBox}>
+            <ActivityIndicator size="large" />
+            <Text style={styles.stateText}>Đang tải bản tin...</Text>
+          </View>
+        ) : errorMessage ? (
+          <View style={styles.stateBox}>
+            <Ionicons name="cloud-offline-outline" size={34} color="#6B7280" />
+            <Text style={styles.errorText}>{errorMessage}</Text>
+
             <TouchableOpacity
-              key={item.id}
-              style={styles.newsCard}
-              activeOpacity={0.8}
-              onPress={() =>
-                router.push({
-                  pathname: "/post/[id]",
-                  params: { id: item.id },
-                })
-              }
+              style={styles.retryButton}
+              onPress={() => loadNews()}
             >
-              <View style={styles.newsHeaderRow}>
-                <View
-                  style={[
-                    styles.categoryBadge,
-                    { backgroundColor: item.tagColor + "20" },
-                  ]}
-                >
-                  <Text style={[styles.categoryText, { color: item.tagColor }]}>
-                    {item.category}
+              <Text style={styles.retryButtonText}>Thử lại</Text>
+            </TouchableOpacity>
+          </View>
+        ) : filteredData.length === 0 ? (
+          <View style={styles.stateBox}>
+            <Ionicons name="newspaper-outline" size={34} color="#6B7280" />
+            <Text style={styles.stateText}>
+              Chưa có bản tin trong danh mục này.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.newsList}>
+            {filteredData.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.newsCard}
+                activeOpacity={0.8}
+                onPress={() =>
+                  router.push({
+                    pathname: "/school-news/[id]",
+                    params: {
+                      id: item.id,
+                    },
+                  })
+                }
+              >
+                <View style={styles.newsHeaderRow}>
+                  <View
+                    style={[
+                      styles.categoryBadge,
+                      {
+                        backgroundColor: (item.tagColor || "#2563EB") + "20",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryText,
+                        {
+                          color: item.tagColor || "#2563EB",
+                        },
+                      ]}
+                    >
+                      {item.category}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.newsDate}>
+                    {formatNewsDate(item.publishedAt)}
                   </Text>
                 </View>
-                {item.date && <Text style={styles.newsDate}>{item.date}</Text>}
-              </View>
 
-              <Text style={styles.newsTitle}>{item.title}</Text>
+                <Text style={styles.newsTitle}>{item.title}</Text>
 
-              <View style={styles.newsFooter}>
-                <Text style={styles.readMoreText}>Xem chi tiết</Text>
-                <Ionicons name="chevron-forward" size={14} color="#2563EB" />
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+                {!!item.summary && (
+                  <Text style={styles.newsSummary} numberOfLines={2}>
+                    {item.summary}
+                  </Text>
+                )}
+
+                <View style={styles.newsFooter}>
+                  <Text style={styles.readMoreText}>Xem chi tiết</Text>
+                  <Ionicons name="chevron-forward" size={14} color="#2563EB" />
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -405,6 +456,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#222",
     lineHeight: 20,
+    marginBottom: 8,
+  },
+  newsSummary: {
+    fontSize: 12,
+    color: "#6B7280",
+    lineHeight: 18,
     marginBottom: 10,
   },
   newsFooter: {
@@ -420,5 +477,33 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#2563EB",
     marginRight: 4,
+  },
+  stateBox: {
+    minHeight: 220,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  stateText: {
+    marginTop: 12,
+    color: "#6B7280",
+    textAlign: "center",
+  },
+  errorText: {
+    marginTop: 12,
+    color: "#B91C1C",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  retryButton: {
+    marginTop: 14,
+    backgroundColor: "#2563EB",
+    borderRadius: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+  },
+  retryButtonText: {
+    color: "#fff",
+    fontWeight: "700",
   },
 });
