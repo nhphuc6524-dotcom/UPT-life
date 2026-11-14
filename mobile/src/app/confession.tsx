@@ -1,10 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { router, Stack, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,2008 +14,875 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  type ListRenderItemInfo,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   createConfession,
   getConfessions,
-  Post,
   toggleLike,
+  type Post,
 } from "../services/api";
-
 import { getCurrentUser } from "../services/auth";
+
+// UPT Life – Campus Hub: đồng bộ với Trang chủ, Câu lạc bộ và Cài đặt.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+  red: "#D94854",
+};
 
 const MAX_LENGTH = 2000;
 
+function formatTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "Vừa xong";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} phút trước`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} giờ trước`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)} ngày trước`;
+  return date.toLocaleDateString("vi-VN");
+}
+
+function openPost(postId: number) {
+  router.push({ pathname: "/post/[id]", params: { id: String(postId) } });
+}
+
 export default function ConfessionScreen() {
-  const [userId, setUserId] =
-    useState<number | null>(null);
+  const [userId, setUserId] = useState<number | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [content, setContent] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [posts, setPosts] =
-    useState<Post[]>([]);
-
-  const [content, setContent] =
-    useState("");
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [refreshing, setRefreshing] =
-    useState(false);
-
-  const [posting, setPosting] =
-    useState(false);
-
-  // =====================================================
-  // LOAD CURRENT USER
-  // =====================================================
+  const loadedOnce = useRef(false);
+  const likingIds = useRef<Set<number>>(new Set());
 
   useEffect(() => {
+    let mounted = true;
     const loadUser = async () => {
       try {
-        const user =
-          await getCurrentUser();
-
-        setUserId(user.id);
-      } catch (error) {
-        console.log(
-          "CONFESSION USER ERROR:",
-          error
-        );
-
-        setLoading(false);
-
-        Alert.alert(
-          "Lỗi",
-          "Không thể lấy thông tin tài khoản."
-        );
-      }
-    };
-
-    loadUser();
-  }, []);
-
-  // =====================================================
-  // LOAD CONFESSIONS
-  // =====================================================
-
-  const loadConfessions =
-    useCallback(
-      async (
-        showLoading = true
-      ) => {
-        if (!userId) {
+        const user = await getCurrentUser();
+        if (!mounted) return;
+        if (!user) {
+          router.replace("/login");
           return;
         }
-
-        try {
-          if (showLoading) {
-            setLoading(true);
-          }
-
-          const data =
-            await getConfessions(
-              userId
-            );
-
-          setPosts(data);
-        } catch (error: any) {
-          console.log(
-            "LOAD CONFESSIONS ERROR:",
-            error
-          );
-
-          Alert.alert(
-            "Không thể tải Confession",
-            error?.message ||
-              "Đã xảy ra lỗi khi tải danh sách Confession."
-          );
-        } finally {
+        setUserId(user.id);
+      } catch (error) {
+        console.error("CONFESSION USER ERROR:", error);
+        if (mounted) {
           setLoading(false);
-          setRefreshing(false);
+          setLoadError("Không thể xác thực tài khoản. Vui lòng thử lại.");
         }
-      },
-      [userId]
-    );
-
-  // Load lần đầu
-  useEffect(() => {
-    if (userId) {
-      loadConfessions();
-    }
-  }, [
-    userId,
-    loadConfessions,
-  ]);
-
-  // Reload khi quay lại màn hình
-  useFocusEffect(
-    useCallback(() => {
-      if (userId) {
-        loadConfessions(false);
       }
-    }, [
-      userId,
-      loadConfessions,
-    ])
-  );
+    };
+    void loadUser();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  // =====================================================
-  // REFRESH
-  // =====================================================
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-
-    loadConfessions(false);
-  };
-
-  // =====================================================
-  // CREATE CONFESSION
-  // =====================================================
-
-  const handleCreateConfession =
-    async () => {
-      if (!userId || posting) {
-        return;
-      }
-
-      const text =
-        content.trim();
-
-      if (!text) {
-        Alert.alert(
-          "Chưa có nội dung",
-          "Hãy viết nội dung Confession trước khi đăng."
-        );
-
-        return;
-      }
-
-      if (
-        text.length >
-        MAX_LENGTH
-      ) {
-        Alert.alert(
-          "Nội dung quá dài",
-          `Confession chỉ được tối đa ${MAX_LENGTH} ký tự.`
-        );
-
-        return;
-      }
+  const loadConfessions = useCallback(
+    async (showSpinner = false) => {
+      if (userId === null) return;
 
       try {
-        setPosting(true);
-
-        const newPost =
-          await createConfession(
-            text,
-            userId
-          );
-
-        setContent("");
-
-        // Thêm ngay bài mới lên đầu danh sách
-        setPosts(
-          (current) => [
-            newPost,
-            ...current,
-          ]
-        );
-
-        Alert.alert(
-          "Đăng thành công",
-          newPost.confessionNumber
-            ? `#cfs${newPost.confessionNumber} đã được đăng.`
-            : "Confession đã được đăng."
-        );
-      } catch (error: any) {
-        console.log(
-          "CREATE CONFESSION ERROR:",
-          error
-        );
-
-        Alert.alert(
-          "Không thể đăng",
-          error?.message ||
-            "Đã xảy ra lỗi khi đăng Confession."
+        if (showSpinner || !loadedOnce.current) setLoading(true);
+        setLoadError(null);
+        const data = await getConfessions(userId);
+        setPosts(data);
+      } catch (error) {
+        console.error("LOAD CONFESSIONS ERROR:", error);
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "Không thể tải danh sách Confession.",
         );
       } finally {
-        setPosting(false);
+        loadedOnce.current = true;
+        setLoading(false);
+        setRefreshing(false);
       }
-    };
+    },
+    [userId],
+  );
 
-  // =====================================================
-  // LIKE / UNLIKE
-  // =====================================================
+  // Tải lại khi quay về màn hình; không làm chớp trắng danh sách cũ.
+  useFocusEffect(
+    useCallback(() => {
+      if (userId !== null) void loadConfessions();
+    }, [userId, loadConfessions]),
+  );
 
-  const handleLike =
-    async (
-      postId: number
-    ) => {
-      if (!userId) {
-        return;
-      }
+  const handleRefresh = useCallback(() => {
+    if (userId === null || refreshing) return;
+    setRefreshing(true);
+    void loadConfessions();
+  }, [userId, refreshing, loadConfessions]);
 
-      const selectedPost =
-        posts.find(
-          (post) =>
-            post.id ===
-            postId
-        );
-
-      if (!selectedPost) {
-        return;
-      }
-
-      const nextLiked =
-        !selectedPost.liked;
-
-      // Optimistic UI
-      setPosts(
-        (current) =>
-          current.map(
-            (post) =>
-              post.id ===
-              postId
-                ? {
-                    ...post,
-
-                    liked:
-                      nextLiked,
-
-                    likes:
-                      nextLiked
-                        ? post.likes +
-                          1
-                        : Math.max(
-                            0,
-                            post.likes -
-                              1
-                          ),
-                  }
-                : post
-          )
+  const handleCreateConfession = async () => {
+    if (userId === null || posting) return;
+    const text = content.trim();
+    if (!text) {
+      Alert.alert(
+        "Chưa có nội dung",
+        "Hãy viết nội dung Confession trước khi đăng.",
       );
-
-      try {
-        const result =
-          await toggleLike(
-            postId,
-            userId
-          );
-
-        setPosts(
-          (current) =>
-            current.map(
-              (post) =>
-                post.id ===
-                postId
-                  ? {
-                      ...post,
-
-                      liked:
-                        result.liked,
-
-                      likes:
-                        result.likes,
-                    }
-                  : post
-            )
-        );
-      } catch (error) {
-        console.log(
-          "CONFESSION LIKE ERROR:",
-          error
-        );
-
-        // Rollback nếu API lỗi
-        setPosts(
-          (current) =>
-            current.map(
-              (post) =>
-                post.id ===
-                postId
-                  ? selectedPost
-                  : post
-            )
-        );
-      }
-    };
-
-  // =====================================================
-  // FORMAT TIME
-  // =====================================================
-
-  const formatTime = (
-    dateString: string
-  ) => {
-    const date =
-      new Date(dateString);
-
-    const now =
-      new Date();
-
-    const diff =
-      now.getTime() -
-      date.getTime();
-
-    const seconds =
-      Math.floor(
-        diff / 1000
-      );
-
-    const minutes =
-      Math.floor(
-        seconds / 60
-      );
-
-    const hours =
-      Math.floor(
-        minutes / 60
-      );
-
-    const days =
-      Math.floor(
-        hours / 24
-      );
-
-    if (seconds < 60) {
-      return "Vừa xong";
+      return;
+    }
+    if (text.length > MAX_LENGTH) {
+      Alert.alert("Nội dung quá dài", `Tối đa ${MAX_LENGTH} ký tự.`);
+      return;
     }
 
-    if (minutes < 60) {
-      return `${minutes} phút trước`;
+    try {
+      setPosting(true);
+      const created = await createConfession(text, userId);
+      setPosts((current) => [
+        created,
+        ...current.filter((item) => item.id !== created.id),
+      ]);
+      setContent("");
+      Alert.alert(
+        "Đăng thành công",
+        created.confessionNumber
+          ? `#cfs${created.confessionNumber} đã được đăng.`
+          : "Confession đã được đăng.",
+      );
+    } catch (error) {
+      console.error("CREATE CONFESSION ERROR:", error);
+      Alert.alert(
+        "Không thể đăng",
+        error instanceof Error ? error.message : "Vui lòng thử lại.",
+      );
+    } finally {
+      setPosting(false);
     }
+  };
 
-    if (hours < 24) {
-      return `${hours} giờ trước`;
+  const handleLike = async (postId: number) => {
+    if (userId === null || likingIds.current.has(postId)) return;
+    const before = posts.find((post) => post.id === postId);
+    if (!before) return;
+
+    likingIds.current.add(postId);
+    const liked = !before.liked;
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              liked,
+              likes: liked ? post.likes + 1 : Math.max(0, post.likes - 1),
+            }
+          : post,
+      ),
+    );
+
+    try {
+      const result = await toggleLike(postId, userId);
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId
+            ? { ...post, liked: result.liked, likes: result.likes }
+            : post,
+        ),
+      );
+    } catch (error) {
+      console.error("CONFESSION LIKE ERROR:", error);
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId
+            ? { ...post, liked: before.liked, likes: before.likes }
+            : post,
+        ),
+      );
+      Alert.alert("Không thể thích bài", "Vui lòng thử lại.");
+    } finally {
+      likingIds.current.delete(postId);
     }
+  };
 
-    if (days < 7) {
-      return `${days} ngày trước`;
-    }
-
-    return date.toLocaleDateString(
-      "vi-VN"
+  const showPrivacyInfo = () => {
+    Alert.alert(
+      "Ẩn danh trên UPT Life",
+      "Tên và hồ sơ thật của người đăng không hiển thị với sinh viên khác. Hệ thống vẫn lưu thông tin tài khoản để phục vụ quản lý và an toàn cộng đồng.",
+      [{ text: "Đã hiểu" }],
     );
   };
 
-  // =====================================================
-  // OPEN POST DETAIL
-  // =====================================================
-
-  const openPost = (
-    postId: number
-  ) => {
-    router.push(
-      `/post/${postId}` as any
-    );
-  };
-
-  // =====================================================
-  // RENDER CONFESSION
-  // =====================================================
-
-  const renderPost = ({
-    item,
-  }: {
-    item: Post;
-  }) => {
-    return (
-      <View
-        style={
-          styles.postCard
-        }
-      >
-        {/* ================================ */}
-        {/* HEADER CONFESSION */}
-        {/* ================================ */}
-
-        <View
-          style={
-            styles.postHeader
-          }
-        >
-          <View
-            style={
-              styles.avatar
-            }
-          >
-            <Ionicons
-              name="eye-off-outline"
-              size={22}
-              color="#7C3AED"
-            />
-          </View>
-
-          <View
-            style={
-              styles.authorInfo
-            }
-          >
-            {/* #CFS */}
-            <View
-              style={
-                styles.cfsHeaderRow
-              }
-            >
-              <Text
-                style={
-                  styles.cfsNumber
-                }
-              >
-                {item.confessionNumber
-                  ? `#cfs${item.confessionNumber}`
-                  : "#cfs"}
-              </Text>
-
-              <View
-                style={
-                  styles.anonymousBadge
-                }
-              >
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={12}
-                  color="#7C3AED"
-                />
-
-                <Text
-                  style={
-                    styles.anonymousBadgeText
-                  }
-                >
-                  Ẩn danh
-                </Text>
-              </View>
-            </View>
-
-            {/* META */}
-            <View
-              style={
-                styles.metaRow
-              }
-            >
-              <Text
-                style={
-                  styles.authorName
-                }
-              >
-                Sinh viên UPT
-              </Text>
-
-              <View
-                style={
-                  styles.dot
-                }
-              />
-
-              <Text
-                style={
-                  styles.postTime
-                }
-              >
-                {formatTime(
-                  item.createdAt
-                )}
-              </Text>
-            </View>
-          </View>
+  const renderPost = ({ item }: ListRenderItemInfo<Post>) => (
+    <View style={styles.postCard}>
+      <View style={styles.postHeader}>
+        <View style={styles.anonAvatar}>
+          <Ionicons name="eye-off-outline" size={21} color={UPT.navy} />
         </View>
 
-        {/* ================================ */}
-        {/* CONTENT */}
-        {/* ================================ */}
-
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={() =>
-            openPost(
-              item.id
-            )
-          }
-        >
-          <Text
-            style={
-              styles.postContent
-            }
-          >
-            {item.content}
-          </Text>
-        </TouchableOpacity>
-
-        {/* ================================ */}
-        {/* COUNTS */}
-        {/* ================================ */}
-
-        {(item.likes > 0 ||
-          item.comments >
-            0) && (
-          <View
-            style={
-              styles.statsRow
-            }
-          >
-            <View
-              style={
-                styles.likeCount
-              }
-            >
-              {item.likes >
-                0 && (
-                <>
-                  <View
-                    style={
-                      styles.miniLikeIcon
-                    }
-                  >
-                    <Ionicons
-                      name="heart"
-                      size={10}
-                      color="#FFFFFF"
-                    />
-                  </View>
-
-                  <Text
-                    style={
-                      styles.statsText
-                    }
-                  >
-                    {
-                      item.likes
-                    }
-                  </Text>
-                </>
-              )}
-            </View>
-
-            {item.comments >
-              0 && (
-              <TouchableOpacity
-                onPress={() =>
-                  openPost(
-                    item.id
-                  )
-                }
-              >
-                <Text
-                  style={
-                    styles.statsText
-                  }
-                >
-                  {
-                    item.comments
-                  }{" "}
-                  bình luận
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {/* ================================ */}
-        {/* ACTIONS */}
-        {/* ================================ */}
-
-        <View
-          style={
-            styles.divider
-          }
-        />
-
-        <View
-          style={
-            styles.actions
-          }
-        >
-          <TouchableOpacity
-            style={
-              styles.actionButton
-            }
-            activeOpacity={0.7}
-            onPress={() =>
-              handleLike(
-                item.id
-              )
-            }
-          >
-            <Ionicons
-              name={
-                item.liked
-                  ? "heart"
-                  : "heart-outline"
-              }
-              size={21}
-              color={
-                item.liked
-                  ? "#EF4444"
-                  : "#64748B"
-              }
-            />
-
-            <Text
-              style={[
-                styles.actionText,
-
-                item.liked &&
-                  styles.likedText,
-              ]}
-            >
-              Thích
+        <View style={styles.authorInfo}>
+          <View style={styles.authorTitleRow}>
+            <Text style={styles.confessionNumber}>
+              {item.confessionNumber
+                ? `#cfs${item.confessionNumber}`
+                : "UPT Confession"}
             </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={
-              styles.actionButton
-            }
-            activeOpacity={0.7}
-            onPress={() =>
-              openPost(
-                item.id
-              )
-            }
-          >
-            <Ionicons
-              name="chatbubble-outline"
-              size={20}
-              color="#64748B"
-            />
-
-            <Text
-              style={
-                styles.actionText
-              }
-            >
-              Bình luận
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
-
-  // =====================================================
-  // LIST HEADER
-  // =====================================================
-
-  const ListHeader =
-    () => (
-      <>
-        {/* ================================ */}
-        {/* INTRO */}
-        {/* ================================ */}
-
-        <View
-          style={
-            styles.introCard
-          }
-        >
-          <View
-            style={
-              styles.introIcon
-            }
-          >
-            <Ionicons
-              name="eye-off"
-              size={27}
-              color="#7C3AED"
-            />
-          </View>
-
-          <View
-            style={
-              styles.introContent
-            }
-          >
-            <Text
-              style={
-                styles.introTitle
-              }
-            >
-              UPT Confession
-            </Text>
-
-            <Text
-              style={
-                styles.introDescription
-              }
-            >
-              Nơi sinh viên UPT
-              chia sẻ câu chuyện,
-              tâm sự và suy nghĩ
-              một cách ẩn danh.
-            </Text>
-          </View>
-        </View>
-
-        {/* ================================ */}
-        {/* CREATE CONFESSION */}
-        {/* ================================ */}
-
-        <View
-          style={
-            styles.composer
-          }
-        >
-          <View
-            style={
-              styles.composerHeader
-            }
-          >
-            <View
-              style={
-                styles.composerAvatar
-              }
-            >
-              <Ionicons
-                name="eye-off-outline"
-                size={20}
-                color="#7C3AED"
-              />
-            </View>
-
-            <View
-              style={{
-                flex: 1,
-              }}
-            >
-              <Text
-                style={
-                  styles.composerTitle
-                }
-              >
-                Viết Confession
-              </Text>
-
-              <Text
-                style={
-                  styles.composerSubtitle
-                }
-              >
-                Danh tính của bạn
-                sẽ không hiển thị
-                công khai
-              </Text>
-            </View>
-          </View>
-
-          <TextInput
-            value={content}
-            onChangeText={
-              setContent
-            }
-            style={
-              styles.input
-            }
-            placeholder="Bạn muốn chia sẻ điều gì với sinh viên UPT?"
-            placeholderTextColor="#94A3B8"
-            multiline
-            maxLength={
-              MAX_LENGTH
-            }
-            textAlignVertical="top"
-          />
-
-          <View
-            style={
-              styles.inputFooter
-            }
-          >
-            <View
-              style={
-                styles.safeNotice
-              }
-            >
+            <View style={styles.anonPill}>
               <Ionicons
                 name="shield-checkmark-outline"
-                size={15}
-                color="#7C3AED"
+                size={12}
+                color={UPT.jade}
               />
-
-              <Text
-                style={
-                  styles.safeNoticeText
-                }
-              >
-                Đăng hoàn toàn ẩn
-                danh
-              </Text>
+              <Text style={styles.anonPillText}>Ẩn danh</Text>
             </View>
-
-            <Text
-              style={[
-                styles.characterCount,
-
-                content.length >
-                  MAX_LENGTH *
-                    0.9 &&
-                  styles.characterWarning,
-              ]}
-            >
-              {content.length}/
-              {MAX_LENGTH}
-            </Text>
           </View>
-
-          <TouchableOpacity
-            style={[
-              styles.submitButton,
-
-              (!content.trim() ||
-                posting) &&
-                styles.submitDisabled,
-            ]}
-            disabled={
-              !content.trim() ||
-              posting
-            }
-            activeOpacity={0.85}
-            onPress={
-              handleCreateConfession
-            }
-          >
-            {posting ? (
-              <ActivityIndicator
-                size="small"
-                color="#FFFFFF"
-              />
-            ) : (
-              <>
-                <Ionicons
-                  name="paper-plane-outline"
-                  size={18}
-                  color="#FFFFFF"
-                />
-
-                <Text
-                  style={
-                    styles.submitButtonText
-                  }
-                >
-                  Đăng Confession
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <Text style={styles.authorMeta}>
+            Sinh viên UPT · {formatTime(item.createdAt)}
+          </Text>
         </View>
 
-        {/* ================================ */}
-        {/* RULE */}
-        {/* ================================ */}
+        <TouchableOpacity
+          style={styles.postViewButton}
+          onPress={() => openPost(item.id)}
+          accessibilityRole="button"
+          accessibilityLabel="Mở bài viết Confession"
+        >
+          <Ionicons name="chevron-forward" size={19} color={UPT.muted} />
+        </TouchableOpacity>
+      </View>
 
-        <View
-          style={
-            styles.ruleCard
+      <TouchableOpacity
+        activeOpacity={0.86}
+        onPress={() => openPost(item.id)}
+        accessibilityRole="button"
+      >
+        <Text style={styles.postContent}>{item.content}</Text>
+      </TouchableOpacity>
+
+      <View style={styles.statsRow}>
+        <View style={styles.statCluster}>
+          <Ionicons name="heart" size={14} color={UPT.red} />
+          <Text style={styles.statNumber}>{item.likes}</Text>
+          <Text style={styles.statLabel}>lượt thích</Text>
+        </View>
+        <View style={styles.statCluster}>
+          <Ionicons name="chatbubble-outline" size={14} color={UPT.navySoft} />
+          <Text style={styles.statNumber}>{item.comments}</Text>
+          <Text style={styles.statLabel}>bình luận</Text>
+        </View>
+      </View>
+
+      <View style={styles.actionDivider} />
+      <View style={styles.actions}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          activeOpacity={0.75}
+          onPress={() => void handleLike(item.id)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            item.liked ? "Bỏ thích Confession" : "Thích Confession"
           }
         >
           <Ionicons
-            name="information-circle-outline"
+            name={item.liked ? "heart" : "heart-outline"}
             size={19}
-            color="#D97706"
+            color={item.liked ? UPT.red : UPT.navySoft}
           />
+          <Text style={[styles.actionText, item.liked && styles.likedText]}>
+            {item.liked ? "Đã thích" : "Thích"}
+          </Text>
+        </TouchableOpacity>
+        <View style={styles.actionSeparator} />
+        <TouchableOpacity
+          style={styles.actionButton}
+          activeOpacity={0.75}
+          onPress={() => openPost(item.id)}
+          accessibilityRole="button"
+          accessibilityLabel="Bình luận Confession"
+        >
+          <Ionicons name="chatbubble-outline" size={18} color={UPT.navySoft} />
+          <Text style={styles.actionText}>Bình luận</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 
-          <Text
-            style={
-              styles.ruleText
-            }
-          >
-            Hãy tôn trọng cộng
-            đồng. Không đăng nội
-            dung xúc phạm, quấy
-            rối hoặc tiết lộ thông
-            tin cá nhân của người
-            khác.
+  // Header của danh sách là một JSX element (không phải component khai báo
+  // trong render) để TextInput không mất focus khi gõ từng ký tự.
+  const listHeader = (
+    <View>
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.heroEyebrow}>
+            <View style={styles.heroDot} />
+            <Text style={styles.heroEyebrowText}>UPT LIFE / GÓC CHIA SẺ</Text>
+          </View>
+          <View style={styles.heroSymbol}>
+            <Ionicons name="chatbubbles-outline" size={24} color={UPT.navy} />
+          </View>
+        </View>
+        <Text style={styles.heroTitle}>Có điều muốn nói?</Text>
+        <Text style={styles.heroDescription}>
+          Chia sẻ câu chuyện và góc nhìn của bạn với cộng đồng sinh viên UPT.
+        </Text>
+        <View style={styles.heroFooter}>
+          <Ionicons name="eye-off-outline" size={15} color={UPT.mint} />
+          <Text style={styles.heroFooterText}>
+            Danh tính không hiển thị công khai
           </Text>
         </View>
+      </View>
 
-        {/* ================================ */}
-        {/* SECTION */}
-        {/* ================================ */}
-
-        <View
-          style={
-            styles.sectionHeader
-          }
-        >
-          <View>
-            <Text
-              style={
-                styles.sectionTitle
-              }
-            >
-              Confession mới nhất
-            </Text>
-
-            <Text
-              style={
-                styles.sectionSubtitle
-              }
-            >
-              Những chia sẻ ẩn
-              danh từ sinh viên
-              UPT
+      <View style={styles.composerCard}>
+        <View style={styles.composerHeading}>
+          <View style={styles.composerAvatar}>
+            <Ionicons name="create-outline" size={19} color={UPT.navy} />
+          </View>
+          <View style={styles.composerHeadingText}>
+            <Text style={styles.composerTitle}>Viết Confession</Text>
+            <Text style={styles.composerSubtitle}>
+              Một góc nhỏ để chia sẻ điều bạn nghĩ
             </Text>
           </View>
-
-          <View
-            style={
-              styles.postCount
-            }
-          >
-            <Text
-              style={
-                styles.postCountText
-              }
-            >
-              {posts.length}
-            </Text>
+          <View style={styles.composerMarker}>
+            <Ionicons name="eye-off-outline" size={16} color={UPT.jade} />
           </View>
         </View>
-      </>
-    );
 
-  // =====================================================
-  // LOADING
-  // =====================================================
-
-  if (
-    loading &&
-    posts.length === 0
-  ) {
-    return (
-      <SafeAreaView
-        style={
-          styles.container
-        }
-      >
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor="#FFFFFF"
+        <TextInput
+          value={content}
+          onChangeText={setContent}
+          style={styles.composerInput}
+          placeholder="Bạn muốn chia sẻ điều gì với sinh viên UPT?"
+          placeholderTextColor={UPT.muted}
+          multiline
+          maxLength={MAX_LENGTH}
+          textAlignVertical="top"
+          editable={!posting}
+          accessibilityLabel="Nội dung Confession"
         />
 
-        <View
-          style={
-            styles.topBar
-          }
-        >
+        <View style={styles.composerMeta}>
           <TouchableOpacity
-            style={
-              styles.backButton
-            }
-            onPress={() =>
-              router.back()
-            }
+            style={styles.privacyLink}
+            onPress={showPrivacyInfo}
+            accessibilityRole="button"
           >
             <Ionicons
-              name="chevron-back"
-              size={25}
-              color="#0F172A"
+              name="shield-checkmark-outline"
+              size={15}
+              color={UPT.jade}
+            />
+            <Text style={styles.privacyLinkText}>
+              Ẩn danh với sinh viên khác
+            </Text>
+            <Ionicons
+              name="information-circle-outline"
+              size={14}
+              color={UPT.muted}
             />
           </TouchableOpacity>
-
-          <View
-            style={
-              styles.headerTitleWrapper
-            }
-          >
-            <Ionicons
-              name="eye-off-outline"
-              size={19}
-              color="#7C3AED"
-            />
-
-            <Text
-              style={
-                styles.headerTitle
-              }
-            >
-              Confession
-            </Text>
-          </View>
-
-          <View
-            style={
-              styles.headerSpace
-            }
-          />
-        </View>
-
-        <View
-          style={
-            styles.loadingContainer
-          }
-        >
-          <ActivityIndicator
-            size="large"
-            color="#7C3AED"
-          />
-
           <Text
-            style={
-              styles.loadingText
-            }
+            style={[
+              styles.characterCount,
+              content.length > MAX_LENGTH * 0.9 && styles.characterWarning,
+            ]}
           >
-            Đang tải
-            Confession...
+            {content.length}/{MAX_LENGTH}
           </Text>
         </View>
-      </SafeAreaView>
-    );
-  }
 
-  // =====================================================
-  // MAIN
-  // =====================================================
+        <TouchableOpacity
+          style={[
+            styles.publishButton,
+            (!content.trim() || posting || userId === null) &&
+              styles.publishDisabled,
+          ]}
+          activeOpacity={0.82}
+          disabled={!content.trim() || posting || userId === null}
+          onPress={() => void handleCreateConfession()}
+          accessibilityRole="button"
+        >
+          {posting ? (
+            <ActivityIndicator size="small" color={UPT.white} />
+          ) : (
+            <Ionicons name="paper-plane-outline" size={18} color={UPT.white} />
+          )}
+          <Text style={styles.publishText}>
+            {posting ? "Đang đăng..." : "Đăng Confession"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.guideline}>
+        <View style={styles.guidelineIcon}>
+          <Ionicons name="heart-outline" size={18} color="#92641B" />
+        </View>
+        <Text style={styles.guidelineText}>
+          Hãy chia sẻ tích cực, tôn trọng người khác và không đăng thông tin
+          riêng tư của bất kỳ ai.
+        </Text>
+      </View>
+
+      <View style={styles.sectionHeading}>
+        <View style={styles.sectionHeadingText}>
+          <Text style={styles.sectionTitle}>Góc Confession</Text>
+          <Text style={styles.sectionSubtitle}>
+            Những câu chuyện từ cộng đồng UPT
+          </Text>
+        </View>
+        <View style={styles.countPill}>
+          <Ionicons
+            name="chatbox-ellipses-outline"
+            size={14}
+            color={UPT.navy}
+          />
+          <Text style={styles.countPillText}>{posts.length}</Text>
+        </View>
+      </View>
+
+      {loadError && (
+        <TouchableOpacity
+          style={styles.errorBox}
+          onPress={() => void loadConfessions(true)}
+        >
+          <Ionicons name="cloud-offline-outline" size={20} color="#A76427" />
+          <Text style={styles.errorText} numberOfLines={3}>
+            {loadError} Nhấn để tải lại.
+          </Text>
+          <Ionicons name="refresh-outline" size={19} color="#A76427" />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
 
   return (
-    <SafeAreaView
-      style={
-        styles.container
-      }
-    >
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor="#FFFFFF"
-      />
-
-      <KeyboardAvoidingView
-        style={
-          styles.container
-        }
-        behavior={
-          Platform.OS ===
-          "ios"
-            ? "padding"
-            : undefined
-        }
-      >
-        {/* HEADER */}
-
-        <View
-          style={
-            styles.topBar
-          }
-        >
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <StatusBar barStyle="light-content" backgroundColor={UPT.navy} />
+        <View style={styles.topBar}>
           <TouchableOpacity
-            style={
-              styles.backButton
-            }
+            style={styles.headerButton}
             activeOpacity={0.7}
-            onPress={() =>
-              router.back()
-            }
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại"
           >
-            <Ionicons
-              name="chevron-back"
-              size={25}
-              color="#0F172A"
-            />
+            <Ionicons name="arrow-back" size={22} color={UPT.white} />
           </TouchableOpacity>
-
-          <View
-            style={
-              styles.headerTitleWrapper
-            }
-          >
-            <Ionicons
-              name="eye-off-outline"
-              size={19}
-              color="#7C3AED"
-            />
-
-            <Text
-              style={
-                styles.headerTitle
-              }
-            >
-              Confession
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>UPT Confession</Text>
+            <Text style={styles.headerSubtitle}>
+              Chia sẻ ẩn danh trong cộng đồng
             </Text>
           </View>
-
           <TouchableOpacity
-            style={
-              styles.infoButton
-            }
-            activeOpacity={0.7}
-            onPress={() =>
-              Alert.alert(
-                "UPT Confession",
-
-                "Confession được hiển thị ẩn danh với sinh viên khác. Hệ thống vẫn lưu tài khoản thật để phục vụ quản lý và đảm bảo an toàn cộng đồng."
-              )
-            }
+            style={styles.headerInfo}
+            onPress={showPrivacyInfo}
+            accessibilityRole="button"
+            accessibilityLabel="Thông tin ẩn danh"
           >
             <Ionicons
               name="information-circle-outline"
-              size={24}
-              color="#64748B"
+              size={23}
+              color={UPT.navy}
             />
           </TouchableOpacity>
         </View>
 
-        {/* LIST */}
-
-        <FlatList
-          data={posts}
-          keyExtractor={(
-            item
-          ) =>
-            String(item.id)
-          }
-          renderItem={
-            renderPost
-          }
-          ListHeaderComponent={
-            ListHeader
-          }
-          ListEmptyComponent={
-            <View
-              style={
-                styles.empty
-              }
-            >
-              <View
-                style={
-                  styles.emptyIcon
-                }
-              >
-                <Ionicons
-                  name="chatbox-ellipses-outline"
-                  size={34}
-                  color="#7C3AED"
-                />
-              </View>
-
-              <Text
-                style={
-                  styles.emptyTitle
-                }
-              >
-                Chưa có
-                Confession
-              </Text>
-
-              <Text
-                style={
-                  styles.emptyText
-                }
-              >
-                Hãy trở thành
-                người đầu tiên
-                chia sẻ câu
-                chuyện của bạn.
-              </Text>
+        <KeyboardAvoidingView
+          style={styles.keyboardArea}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          {loading && !loadedOnce.current ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="large" color={UPT.jade} />
+              <Text style={styles.loadingText}>Đang tải Confession...</Text>
             </View>
-          }
-          contentContainerStyle={
-            styles.listContent
-          }
-          showsVerticalScrollIndicator={
-            false
-          }
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={
-                refreshing
+          ) : (
+            <FlatList
+              data={posts}
+              renderItem={renderPost}
+              keyExtractor={(item) => String(item.id)}
+              ListHeaderComponent={listHeader}
+              ListEmptyComponent={
+                <View style={styles.emptyState}>
+                  <View style={styles.emptyIcon}>
+                    <Ionicons
+                      name="chatbox-ellipses-outline"
+                      size={29}
+                      color={UPT.navy}
+                    />
+                  </View>
+                  <Text style={styles.emptyTitle}>
+                    {loadError
+                      ? "Chưa tải được Confession"
+                      : "Chưa có Confession"}
+                  </Text>
+                  <Text style={styles.emptyDescription}>
+                    {loadError
+                      ? "Kiểm tra kết nối và nhấn tải lại ở phía trên."
+                      : "Hãy mở đầu cuộc trò chuyện bằng một câu chuyện của bạn."}
+                  </Text>
+                </View>
               }
-              onRefresh={
-                handleRefresh
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={UPT.jade}
+                  colors={[UPT.jade]}
+                />
               }
-              tintColor="#7C3AED"
-              colors={[
-                "#7C3AED",
-              ]}
             />
-          }
-        />
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          )}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </>
   );
 }
 
-const styles =
-  StyleSheet.create({
-    // =================================================
-    // CONTAINER
-    // =================================================
-
-    container: {
-      flex: 1,
-      backgroundColor:
-        "#F8FAFC",
-    },
-
-    // =================================================
-    // HEADER
-    // =================================================
-
-    topBar: {
-      height: 58,
-
-      backgroundColor:
-        "#FFFFFF",
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "space-between",
-
-      paddingHorizontal:
-        14,
-
-      borderBottomWidth:
-        1,
-
-      borderBottomColor:
-        "#F1F5F9",
-    },
-
-    backButton: {
-      width: 38,
-      height: 38,
-
-      borderRadius: 19,
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-    },
-
-    headerTitleWrapper: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      gap: 6,
-    },
-
-    headerTitle: {
-      fontSize: 18,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#0F172A",
-    },
-
-    infoButton: {
-      width: 38,
-      height: 38,
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-    },
-
-    headerSpace: {
-      width: 38,
-    },
-
-    // =================================================
-    // LIST
-    // =================================================
-
-    listContent: {
-      paddingHorizontal:
-        14,
-
-      paddingBottom: 40,
-    },
-
-    // =================================================
-    // INTRO
-    // =================================================
-
-    introCard: {
-      marginTop: 14,
-
-      padding: 16,
-
-      borderRadius: 20,
-
-      backgroundColor:
-        "#F5F3FF",
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      borderWidth: 1,
-
-      borderColor:
-        "#EDE9FE",
-    },
-
-    introIcon: {
-      width: 54,
-      height: 54,
-
-      borderRadius: 18,
-
-      backgroundColor:
-        "#FFFFFF",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-
-      marginRight: 13,
-    },
-
-    introContent: {
-      flex: 1,
-    },
-
-    introTitle: {
-      fontSize: 18,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#5B21B6",
-    },
-
-    introDescription: {
-      marginTop: 4,
-
-      fontSize: 13,
-
-      lineHeight: 18,
-
-      color:
-        "#6D28D9",
-    },
-
-    // =================================================
-    // COMPOSER
-    // =================================================
-
-    composer: {
-      marginTop: 12,
-
-      backgroundColor:
-        "#FFFFFF",
-
-      borderRadius: 20,
-
-      padding: 15,
-
-      borderWidth: 1,
-
-      borderColor:
-        "#F1F5F9",
-    },
-
-    composerHeader: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-    },
-
-    composerAvatar: {
-      width: 42,
-      height: 42,
-
-      borderRadius: 21,
-
-      backgroundColor:
-        "#F5F3FF",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-
-      marginRight: 10,
-    },
-
-    composerTitle: {
-      fontSize: 14,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#1E293B",
-    },
-
-    composerSubtitle: {
-      marginTop: 2,
-
-      fontSize: 11,
-
-      color:
-        "#7C3AED",
-
-      fontWeight:
-        "600",
-    },
-
-    input: {
-      minHeight: 110,
-
-      maxHeight: 220,
-
-      marginTop: 14,
-
-      paddingHorizontal:
-        13,
-
-      paddingVertical:
-        12,
-
-      borderRadius: 15,
-
-      backgroundColor:
-        "#F8FAFC",
-
-      fontSize: 15,
-
-      lineHeight: 21,
-
-      color:
-        "#0F172A",
-
-      borderWidth: 1,
-
-      borderColor:
-        "#F1F5F9",
-    },
-
-    inputFooter: {
-      marginTop: 9,
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "space-between",
-    },
-
-    safeNotice: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      gap: 5,
-    },
-
-    safeNoticeText: {
-      fontSize: 11,
-
-      color:
-        "#7C3AED",
-
-      fontWeight:
-        "600",
-    },
-
-    characterCount: {
-      fontSize: 11,
-
-      color:
-        "#94A3B8",
-    },
-
-    characterWarning: {
-      color:
-        "#EA580C",
-    },
-
-    submitButton: {
-      height: 46,
-
-      marginTop: 13,
-
-      borderRadius: 14,
-
-      backgroundColor:
-        "#7C3AED",
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-
-      gap: 7,
-    },
-
-    submitDisabled: {
-      opacity: 0.45,
-    },
-
-    submitButtonText: {
-      fontSize: 14,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#FFFFFF",
-    },
-
-    // =================================================
-    // RULES
-    // =================================================
-
-    ruleCard: {
-      marginTop: 10,
-
-      backgroundColor:
-        "#FFFBEB",
-
-      borderRadius: 14,
-
-      paddingHorizontal:
-        12,
-
-      paddingVertical:
-        11,
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "flex-start",
-
-      gap: 8,
-
-      borderWidth: 1,
-
-      borderColor:
-        "#FEF3C7",
-    },
-
-    ruleText: {
-      flex: 1,
-
-      fontSize: 11,
-
-      lineHeight: 16,
-
-      color:
-        "#92400E",
-    },
-
-    // =================================================
-    // SECTION
-    // =================================================
-
-    sectionHeader: {
-      marginTop: 22,
-
-      marginBottom: 10,
-
-      flexDirection:
-        "row",
-
-      justifyContent:
-        "space-between",
-
-      alignItems:
-        "center",
-    },
-
-    sectionTitle: {
-      fontSize: 17,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#0F172A",
-    },
-
-    sectionSubtitle: {
-      marginTop: 2,
-
-      fontSize: 11,
-
-      color:
-        "#94A3B8",
-    },
-
-    postCount: {
-      minWidth: 30,
-
-      height: 30,
-
-      paddingHorizontal: 9,
-
-      borderRadius: 15,
-
-      backgroundColor:
-        "#F5F3FF",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-    },
-
-    postCountText: {
-      fontSize: 12,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#7C3AED",
-    },
-
-    // =================================================
-    // POST
-    // =================================================
-
-    postCard: {
-      backgroundColor:
-        "#FFFFFF",
-
-      borderRadius: 18,
-
-      padding: 14,
-
-      marginBottom: 11,
-
-      borderWidth: 1,
-
-      borderColor:
-        "#F1F5F9",
-    },
-
-    postHeader: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-    },
-
-    avatar: {
-      width: 45,
-      height: 45,
-
-      borderRadius: 23,
-
-      backgroundColor:
-        "#F5F3FF",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-    },
-
-    authorInfo: {
-      flex: 1,
-
-      marginLeft: 10,
-    },
-
-    // =================================================
-    // #CFS
-    // =================================================
-
-    cfsHeaderRow: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      flexWrap:
-        "wrap",
-
-      gap: 7,
-    },
-
-    cfsNumber: {
-      fontSize: 15,
-
-      fontWeight:
-        "900",
-
-      color:
-        "#7C3AED",
-    },
-
-    anonymousBadge: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      gap: 3,
-
-      paddingHorizontal: 6,
-
-      paddingVertical: 3,
-
-      backgroundColor:
-        "#F5F3FF",
-
-      borderRadius: 7,
-    },
-
-    anonymousBadgeText: {
-      fontSize: 9,
-
-      fontWeight:
-        "700",
-
-      color:
-        "#7C3AED",
-    },
-
-    metaRow: {
-      marginTop: 4,
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-    },
-
-    authorName: {
-      fontSize: 11,
-
-      fontWeight:
-        "600",
-
-      color:
-        "#64748B",
-    },
-
-    dot: {
-      width: 3,
-
-      height: 3,
-
-      borderRadius: 2,
-
-      backgroundColor:
-        "#CBD5E1",
-
-      marginHorizontal: 6,
-    },
-
-    postTime: {
-      fontSize: 11,
-
-      color:
-        "#94A3B8",
-    },
-
-    postContent: {
-      marginTop: 14,
-
-      fontSize: 15,
-
-      lineHeight: 22,
-
-      color:
-        "#1E293B",
-    },
-
-    // =================================================
-    // STATS
-    // =================================================
-
-    statsRow: {
-      marginTop: 14,
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "space-between",
-    },
-
-    likeCount: {
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      gap: 5,
-    },
-
-    miniLikeIcon: {
-      width: 18,
-
-      height: 18,
-
-      borderRadius: 9,
-
-      backgroundColor:
-        "#EF4444",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-    },
-
-    statsText: {
-      fontSize: 11,
-
-      color:
-        "#64748B",
-    },
-
-    divider: {
-      height: 1,
-
-      backgroundColor:
-        "#F1F5F9",
-
-      marginTop: 11,
-    },
-
-    actions: {
-      height: 42,
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-    },
-
-    actionButton: {
-      flex: 1,
-
-      height: 40,
-
-      flexDirection:
-        "row",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-
-      gap: 6,
-    },
-
-    actionText: {
-      fontSize: 12,
-
-      fontWeight:
-        "700",
-
-      color:
-        "#64748B",
-    },
-
-    likedText: {
-      color:
-        "#EF4444",
-    },
-
-    // =================================================
-    // EMPTY
-    // =================================================
-
-    empty: {
-      alignItems:
-        "center",
-
-      paddingVertical:
-        45,
-
-      paddingHorizontal:
-        30,
-    },
-
-    emptyIcon: {
-      width: 68,
-
-      height: 68,
-
-      borderRadius: 34,
-
-      backgroundColor:
-        "#F5F3FF",
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-
-      marginBottom: 13,
-    },
-
-    emptyTitle: {
-      fontSize: 16,
-
-      fontWeight:
-        "800",
-
-      color:
-        "#1E293B",
-    },
-
-    emptyText: {
-      marginTop: 6,
-
-      fontSize: 12,
-
-      lineHeight: 18,
-
-      textAlign:
-        "center",
-
-      color:
-        "#94A3B8",
-    },
-
-    // =================================================
-    // LOADING
-    // =================================================
-
-    loadingContainer: {
-      flex: 1,
-
-      alignItems:
-        "center",
-
-      justifyContent:
-        "center",
-    },
-
-    loadingText: {
-      marginTop: 10,
-
-      fontSize: 12,
-
-      fontWeight:
-        "600",
-
-      color:
-        "#64748B",
-    },
-  });
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: UPT.navy },
+  keyboardArea: { flex: 1, backgroundColor: UPT.paper },
+  topBar: {
+    height: 64,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: UPT.navy,
+  },
+  headerButton: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerCenter: { flex: 1, alignItems: "center", paddingHorizontal: 4 },
+  headerTitle: { fontSize: 17, fontWeight: "900", color: UPT.white },
+  headerSubtitle: { fontSize: 10, color: UPT.mint, marginTop: 3 },
+  headerInfo: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.gold,
+  },
+  listContent: { paddingHorizontal: 15, paddingTop: 15, paddingBottom: 42 },
+  hero: {
+    backgroundColor: UPT.navy,
+    borderRadius: 19,
+    padding: 17,
+    marginBottom: 13,
+  },
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  heroEyebrow: { flexDirection: "row", alignItems: "center", paddingTop: 7 },
+  heroDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: UPT.gold,
+    marginRight: 7,
+  },
+  heroEyebrowText: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.9,
+    color: UPT.mint,
+  },
+  heroSymbol: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: UPT.gold,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroTitle: {
+    fontSize: 21,
+    fontWeight: "900",
+    color: UPT.white,
+    marginTop: 2,
+  },
+  heroDescription: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: "#D3E6E5",
+    marginTop: 8,
+  },
+  heroFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#315777",
+  },
+  heroFooterText: { fontSize: 10, color: UPT.mint, marginLeft: 7 },
+  composerCard: {
+    backgroundColor: UPT.white,
+    borderRadius: 19,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    marginBottom: 10,
+  },
+  composerHeading: { flexDirection: "row", alignItems: "center" },
+  composerAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  composerHeadingText: { flex: 1 },
+  composerTitle: { fontSize: 14, fontWeight: "800", color: UPT.ink },
+  composerSubtitle: { fontSize: 10, color: UPT.muted, marginTop: 3 },
+  composerMarker: {
+    width: 32,
+    height: 32,
+    borderRadius: 11,
+    backgroundColor: "#E4F4EE",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 7,
+  },
+  composerInput: {
+    minHeight: 114,
+    maxHeight: 230,
+    textAlignVertical: "top",
+    marginTop: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    backgroundColor: "#F8FAF9",
+    borderRadius: 13,
+    borderColor: UPT.border,
+    borderWidth: 1,
+    fontSize: 13,
+    lineHeight: 20,
+    color: UPT.ink,
+  },
+  composerMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
+  privacyLink: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
+  privacyLinkText: {
+    color: UPT.jade,
+    fontSize: 10,
+    fontWeight: "700",
+    marginHorizontal: 5,
+  },
+  characterCount: { color: UPT.muted, fontSize: 10, marginLeft: 7 },
+  characterWarning: { color: "#B56A16" },
+  publishButton: {
+    height: 46,
+    marginTop: 13,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.jade,
+  },
+  publishDisabled: { opacity: 0.5 },
+  publishText: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: UPT.white,
+    marginLeft: 8,
+  },
+  guideline: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    padding: 12,
+    borderRadius: 13,
+    backgroundColor: "#FFF7E4",
+    borderWidth: 1,
+    borderColor: "#F8E7B8",
+  },
+  guidelineIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: "#FFEABA",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 9,
+  },
+  guidelineText: { flex: 1, fontSize: 11, lineHeight: 17, color: "#77582A" },
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 24,
+    marginBottom: 11,
+  },
+  sectionHeadingText: { flex: 1 },
+  sectionTitle: { fontSize: 16, fontWeight: "900", color: UPT.ink },
+  sectionSubtitle: { fontSize: 10, color: UPT.muted, marginTop: 3 },
+  countPill: {
+    backgroundColor: UPT.mint,
+    minWidth: 46,
+    height: 32,
+    borderRadius: 16,
+    paddingHorizontal: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  countPillText: {
+    color: UPT.navy,
+    fontSize: 12,
+    fontWeight: "900",
+    marginLeft: 5,
+  },
+  postCard: {
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+  },
+  postHeader: { flexDirection: "row", alignItems: "center" },
+  anonAvatar: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  authorInfo: { flex: 1, marginLeft: 10 },
+  authorTitleRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
+  confessionNumber: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: UPT.navy,
+    marginRight: 7,
+  },
+  anonPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 9,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    backgroundColor: "#E4F4EE",
+  },
+  anonPillText: {
+    fontSize: 9,
+    color: UPT.jade,
+    fontWeight: "800",
+    marginLeft: 3,
+  },
+  authorMeta: { color: UPT.muted, fontSize: 10, marginTop: 4 },
+  postViewButton: {
+    width: 30,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  postContent: { fontSize: 14, lineHeight: 21, color: UPT.ink, marginTop: 14 },
+  statsRow: { flexDirection: "row", alignItems: "center", marginTop: 14 },
+  statCluster: { flexDirection: "row", alignItems: "center", marginRight: 17 },
+  statNumber: {
+    marginLeft: 5,
+    fontSize: 11,
+    fontWeight: "800",
+    color: UPT.ink,
+  },
+  statLabel: { marginLeft: 4, fontSize: 10, color: UPT.muted },
+  actionDivider: { height: 1, backgroundColor: UPT.border, marginTop: 13 },
+  actions: { flexDirection: "row", alignItems: "center", height: 43 },
+  actionButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: 42,
+  },
+  actionSeparator: { width: 1, height: 22, backgroundColor: UPT.border },
+  actionText: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: UPT.navySoft,
+    marginLeft: 7,
+  },
+  likedText: { color: UPT.red },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: 42,
+    paddingHorizontal: 18,
+  },
+  emptyIcon: {
+    width: 70,
+    height: 70,
+    borderRadius: 24,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 13,
+  },
+  emptyTitle: { fontSize: 15, fontWeight: "900", color: UPT.ink },
+  emptyDescription: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: UPT.muted,
+    textAlign: "center",
+    marginTop: 6,
+  },
+  loadingBox: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.paper,
+  },
+  loadingText: { marginTop: 12, fontSize: 12, color: UPT.muted },
+  errorBox: {
+    backgroundColor: "#FFF7E4",
+    borderRadius: 12,
+    padding: 12,
+    borderColor: "#F8E7B8",
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 13,
+  },
+  errorText: {
+    flex: 1,
+    marginHorizontal: 9,
+    fontSize: 11,
+    lineHeight: 16,
+    color: "#8B5217",
+  },
+});

@@ -2,70 +2,144 @@ import { Ionicons } from "@expo/vector-icons";
 import { Stack, router } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { COLORS } from "@/constants/colors";
+import { type ClubCategory, createClub } from "../services/api";
 
-import { ClubCategory, createClub } from "../services/api";
+// Màu sắc đồng bộ UPT Life – Campus Hub.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+  red: "#C94C55",
+};
 
-const CATEGORIES: {
+type Category = {
   id: ClubCategory;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
-}[] = [
-  {
-    id: "ACADEMIC",
-    label: "Học thuật",
-    icon: "school-outline",
-  },
-  {
-    id: "SPORT",
-    label: "Thể thao",
-    icon: "football-outline",
-  },
-  {
-    id: "ART",
-    label: "Nghệ thuật",
-    icon: "color-palette-outline",
-  },
-  {
-    id: "VOLUNTEER",
-    label: "Tình nguyện",
-    icon: "heart-outline",
-  },
-  {
-    id: "OTHER",
-    label: "Khác",
-    icon: "people-outline",
-  },
+};
+
+const CATEGORIES: Category[] = [
+  { id: "ACADEMIC", label: "Học thuật", icon: "school-outline" },
+  { id: "SPORT", label: "Thể thao", icon: "football-outline" },
+  { id: "ART", label: "Nghệ thuật", icon: "color-palette-outline" },
+  { id: "VOLUNTEER", label: "Tình nguyện", icon: "heart-outline" },
+  { id: "OTHER", label: "Khác", icon: "people-outline" },
 ];
+
+type FieldProps = {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  required?: boolean;
+  multiline?: boolean;
+  minHeight?: number;
+  maxLength?: number;
+  editable?: boolean;
+  last?: boolean;
+};
+
+function FormField({
+  icon,
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  required = false,
+  multiline = false,
+  minHeight = 96,
+  maxLength,
+  editable = true,
+  last = false,
+}: FieldProps) {
+  return (
+    <View style={[styles.field, !last && styles.fieldDivider]}>
+      <View style={styles.fieldTop}>
+        <View style={styles.fieldNameRow}>
+          <Ionicons name={icon} size={16} color={UPT.jade} />
+          <Text style={styles.fieldLabel}>{label}</Text>
+          {required && <Text style={styles.required}>*</Text>}
+        </View>
+        {typeof maxLength === "number" && (
+          <Text style={styles.fieldCount}>
+            {value.length}/{maxLength}
+          </Text>
+        )}
+      </View>
+      <TextInput
+        style={[
+          styles.fieldInput,
+          multiline && styles.fieldInputMultiline,
+          multiline && { minHeight },
+          !editable && styles.fieldInputDisabled,
+        ]}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#91A1AE"
+        editable={editable}
+        multiline={multiline}
+        maxLength={maxLength}
+        textAlignVertical={multiline ? "top" : "center"}
+        autoCorrect={false}
+        selectionColor={UPT.jade}
+      />
+    </View>
+  );
+}
+
+function SectionHeading({
+  number,
+  title,
+  caption,
+}: {
+  number: string;
+  title: string;
+  caption: string;
+}) {
+  return (
+    <View style={styles.sectionHeading}>
+      <View style={styles.sectionNumber}>
+        <Text style={styles.sectionNumberText}>{number}</Text>
+      </View>
+      <View style={styles.sectionHeadingBody}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionCaption}>{caption}</Text>
+      </View>
+    </View>
+  );
+}
 
 export default function CreateClubScreen() {
   const [name, setName] = useState("");
-
   const [shortName, setShortName] = useState("");
-
   const [description, setDescription] = useState("");
-
   const [about, setAbout] = useState("");
-
   const [category, setCategory] = useState<ClubCategory>("ACADEMIC");
-
   const [meetingSchedule, setMeetingSchedule] = useState("");
-
   const [contact, setContact] = useState("");
-
   const [creating, setCreating] = useState(false);
 
   const canSubmit =
@@ -75,15 +149,12 @@ export default function CreateClubScreen() {
     !creating;
 
   const handleCreate = async () => {
-    if (!canSubmit) {
-      return;
-    }
+    if (!canSubmit) return;
 
     if (name.trim().length > 100) {
       Alert.alert("Tên CLB quá dài", "Tên CLB không được vượt quá 100 ký tự.");
       return;
     }
-
     if (shortName.trim().length > 50) {
       Alert.alert(
         "Tên viết tắt quá dài",
@@ -91,7 +162,6 @@ export default function CreateClubScreen() {
       );
       return;
     }
-
     if (description.trim().length > 500) {
       Alert.alert("Mô tả quá dài", "Mô tả CLB không được vượt quá 500 ký tự.");
       return;
@@ -99,20 +169,18 @@ export default function CreateClubScreen() {
 
     try {
       setCreating(true);
-
       const club = await createClub({
-        name,
-        shortName,
-        description,
-        about,
+        name: name.trim(),
+        shortName: shortName.trim(),
+        description: description.trim(),
+        about: about.trim(),
         category,
-        meetingSchedule,
-        contact,
+        meetingSchedule: meetingSchedule.trim(),
+        contact: contact.trim(),
       });
-
       Alert.alert(
         "Tạo CLB thành công 🎉",
-        "Bạn đã trở thành chủ nhiệm của CLB và nhóm chat CLB đã được tạo.",
+        "Bạn đã trở thành chủ nhiệm CLB và nhóm chat CLB đã được tạo.",
         [
           {
             text: "Mở CLB",
@@ -132,174 +200,252 @@ export default function CreateClubScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: false,
-        }}
-      />
-
-      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerButton}
-            disabled={creating}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={23} color={COLORS.text} />
-          </TouchableOpacity>
-
-          <Text style={styles.headerTitle}>Tạo CLB mới</Text>
-
-          <View style={styles.headerButton} />
+          <View style={styles.headerTop}>
+            <TouchableOpacity
+              style={styles.backButton}
+              disabled={creating}
+              activeOpacity={0.75}
+              onPress={() => router.back()}
+              accessibilityLabel="Quay lại"
+            >
+              <Ionicons name="arrow-back" size={21} color={UPT.navy} />
+            </TouchableOpacity>
+            <View style={styles.headerCenter}>
+              <View style={styles.brandRow}>
+                <View style={styles.brandDot} />
+                <Text style={styles.brandText}>UPT LIFE / CAMPUS HUB</Text>
+              </View>
+              <Text style={styles.headerTitle}>Tạo câu lạc bộ</Text>
+            </View>
+            <View style={styles.headerEndIcon}>
+              <Ionicons name="people-outline" size={22} color={UPT.navy} />
+            </View>
+          </View>
+          <Text style={styles.headerSubtitle}>
+            Xây dựng cộng đồng học tập và trải nghiệm của riêng bạn
+          </Text>
         </View>
 
         <KeyboardAvoidingView
           style={styles.keyboard}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={0}
         >
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.scrollContent}
           >
             <View style={styles.hero}>
               <View style={styles.heroIcon}>
-                <Ionicons name="add-circle-outline" size={34} color="#FFFFFF" />
+                <Ionicons name="sparkles-outline" size={25} color={UPT.navy} />
               </View>
-
-              <View style={styles.heroText}>
+              <View style={styles.heroBody}>
+                <Text style={styles.heroEyebrow}>BẮT ĐẦU CÙNG UPT LIFE</Text>
                 <Text style={styles.heroTitle}>Tạo cộng đồng của bạn</Text>
-
                 <Text style={styles.heroDescription}>
-                  Sau khi tạo, bạn sẽ là chủ nhiệm CLB và được quyền quản lý bài
-                  đăng, thành viên và nhóm chat.
+                  Chia sẻ đam mê, gặp gỡ bạn mới và cùng nhau tổ chức hoạt động.
                 </Text>
               </View>
             </View>
 
-            <Field
-              label="Tên câu lạc bộ"
-              required
-              value={name}
-              onChangeText={setName}
-              placeholder="VD: CLB Lập trình UPT"
-              maxLength={100}
+            <SectionHeading
+              number="01"
+              title="Thông tin cơ bản"
+              caption="Đặt tên để sinh viên dễ nhận ra câu lạc bộ"
             />
-
-            <Field
-              label="Tên viết tắt"
-              required
-              value={shortName}
-              onChangeText={setShortName}
-              placeholder="VD: UPT Coding"
-              maxLength={50}
-            />
-
-            <Text style={styles.label}>
-              Danh mục
-              <Text style={styles.required}> *</Text>
-            </Text>
-
-            <View style={styles.categoryWrap}>
-              {CATEGORIES.map((item) => {
-                const active = category === item.id;
-
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={[
-                      styles.categoryChip,
-                      active && styles.categoryChipActive,
-                    ]}
-                    disabled={creating}
-                    onPress={() => setCategory(item.id)}
-                  >
-                    <Ionicons
-                      name={item.icon}
-                      size={16}
-                      color={active ? "#FFFFFF" : COLORS.textSecondary}
-                    />
-
-                    <Text
-                      style={[
-                        styles.categoryText,
-                        active && styles.categoryTextActive,
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+            <View style={styles.formCard}>
+              <FormField
+                icon="people-circle-outline"
+                label="Tên câu lạc bộ"
+                required
+                value={name}
+                onChangeText={setName}
+                placeholder="VD: CLB Lập trình UPT"
+                maxLength={100}
+                editable={!creating}
+              />
+              <FormField
+                icon="pricetag-outline"
+                label="Tên viết tắt"
+                required
+                value={shortName}
+                onChangeText={setShortName}
+                placeholder="VD: UPT Coding"
+                maxLength={50}
+                editable={!creating}
+                last
+              />
             </View>
 
-            <Field
-              label="Mô tả ngắn"
-              required
-              value={description}
-              onChangeText={setDescription}
-              placeholder="CLB dành cho ai? Hoạt động chính là gì?"
-              multiline
-              minHeight={100}
-              maxLength={500}
+            <SectionHeading
+              number="02"
+              title="Lĩnh vực hoạt động"
+              caption="Chọn một danh mục phù hợp nhất với CLB"
             />
+            <View style={styles.formCard}>
+              <View style={styles.categoryHeading}>
+                <Ionicons name="grid-outline" size={16} color={UPT.jade} />
+                <Text style={styles.fieldLabel}>Danh mục</Text>
+                <Text style={styles.required}>*</Text>
+              </View>
+              <View style={styles.categoryGrid}>
+                {CATEGORIES.map((item) => {
+                  const active = category === item.id;
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[
+                        styles.categoryChip,
+                        active && styles.categoryChipActive,
+                      ]}
+                      activeOpacity={0.75}
+                      disabled={creating}
+                      onPress={() => setCategory(item.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                    >
+                      <Ionicons
+                        name={item.icon}
+                        size={17}
+                        color={active ? UPT.white : UPT.navy}
+                      />
+                      <Text
+                        style={[
+                          styles.categoryText,
+                          active && styles.categoryTextActive,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                      {active && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={15}
+                          color={UPT.mint}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
 
-            <Field
-              label="Giới thiệu chi tiết"
-              value={about}
-              onChangeText={setAbout}
-              placeholder="Mục tiêu, nội dung sinh hoạt, định hướng của CLB..."
-              multiline
-              minHeight={130}
+            <SectionHeading
+              number="03"
+              title="Giới thiệu câu lạc bộ"
+              caption="Cho mọi người biết CLB sẽ cùng nhau làm gì"
             />
+            <View style={styles.formCard}>
+              <FormField
+                icon="document-text-outline"
+                label="Mô tả ngắn"
+                required
+                value={description}
+                onChangeText={setDescription}
+                placeholder="CLB dành cho ai? Hoạt động chính là gì?"
+                multiline
+                minHeight={102}
+                maxLength={500}
+                editable={!creating}
+              />
+              <FormField
+                icon="reader-outline"
+                label="Giới thiệu chi tiết"
+                value={about}
+                onChangeText={setAbout}
+                placeholder="Mục tiêu, định hướng, nội dung sinh hoạt..."
+                multiline
+                minHeight={116}
+                editable={!creating}
+                last
+              />
+            </View>
 
-            <Field
-              label="Lịch sinh hoạt"
-              value={meetingSchedule}
-              onChangeText={setMeetingSchedule}
-              placeholder="VD: Thứ 5 hàng tuần • 17:30"
-              maxLength={150}
+            <SectionHeading
+              number="04"
+              title="Sinh hoạt & liên hệ"
+              caption="Thông tin bổ sung để thành viên dễ tham gia"
             />
-
-            <Field
-              label="Thông tin liên hệ"
-              value={contact}
-              onChangeText={setContact}
-              placeholder="Email, số điện thoại hoặc thông tin liên hệ"
-              maxLength={150}
-            />
+            <View style={styles.formCard}>
+              <FormField
+                icon="calendar-outline"
+                label="Lịch sinh hoạt"
+                value={meetingSchedule}
+                onChangeText={setMeetingSchedule}
+                placeholder="VD: Thứ 5 hằng tuần, 17:30"
+                maxLength={150}
+                editable={!creating}
+              />
+              <FormField
+                icon="mail-outline"
+                label="Thông tin liên hệ"
+                value={contact}
+                onChangeText={setContact}
+                placeholder="Email, số điện thoại hoặc cách liên hệ"
+                maxLength={150}
+                editable={!creating}
+                last
+              />
+            </View>
 
             <View style={styles.notice}>
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={20}
-                color={COLORS.primary}
-              />
-
-              <Text style={styles.noticeText}>
-                Bạn sẽ được gán quyền Chủ nhiệm ngay khi tạo CLB. Một nhóm chat
-                riêng cũng được tạo tự động cho CLB.
-              </Text>
+              <View style={styles.noticeIcon}>
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={20}
+                  color={UPT.jade}
+                />
+              </View>
+              <View style={styles.noticeBody}>
+                <Text style={styles.noticeTitle}>Bạn sẽ là chủ nhiệm CLB</Text>
+                <Text style={styles.noticeText}>
+                  Sau khi tạo thành công, bạn có thể quản lý bài đăng, thành
+                  viên và nhóm chat riêng của câu lạc bộ.
+                </Text>
+              </View>
             </View>
 
+            <Text style={styles.requiredHint}>
+              <Text style={styles.required}>*</Text> Thông tin bắt buộc
+            </Text>
             <TouchableOpacity
               style={[
                 styles.submitButton,
                 !canSubmit && styles.submitButtonDisabled,
               ]}
-              activeOpacity={0.85}
               disabled={!canSubmit}
-              onPress={handleCreate}
+              onPress={() => void handleCreate()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
             >
               {creating ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={UPT.white} />
               ) : (
-                <>
-                  <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-
-                  <Text style={styles.submitText}>Tạo câu lạc bộ</Text>
-                </>
+                <Ionicons
+                  name="add-circle-outline"
+                  size={21}
+                  color={UPT.white}
+                />
               )}
+              <Text style={styles.submitText}>
+                {creating ? "Đang tạo câu lạc bộ..." : "Tạo câu lạc bộ"}
+              </Text>
+              {!creating && (
+                <Ionicons name="arrow-forward" size={18} color={UPT.white} />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.cancelButton}
+              disabled={creating}
+              onPress={() => router.back()}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.cancelText}>Hủy và quay lại</Text>
             </TouchableOpacity>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -308,223 +454,222 @@ export default function CreateClubScreen() {
   );
 }
 
-function Field({
-  label,
-  required = false,
-  value,
-  onChangeText,
-  placeholder,
-  multiline = false,
-  minHeight = 50,
-  maxLength,
-}: {
-  label: string;
-  required?: boolean;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-  multiline?: boolean;
-  minHeight?: number;
-  maxLength?: number;
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>
-        {label}
-        {required && <Text style={styles.required}> *</Text>}
-      </Text>
-
-      <TextInput
-        style={[
-          styles.input,
-          multiline && {
-            minHeight,
-            paddingTop: 13,
-            textAlignVertical: "top",
-          },
-        ]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#94A3B8"
-        multiline={multiline}
-        maxLength={maxLength}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-
-  keyboard: {
-    flex: 1,
-  },
-
+  safeArea: { flex: 1, backgroundColor: UPT.paper },
+  keyboard: { flex: 1 },
   header: {
-    height: 60,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: UPT.navy,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 17,
+    borderBottomWidth: 3,
+    borderBottomColor: UPT.gold,
   },
-
-  headerButton: {
-    width: 44,
-    height: 44,
+  headerTop: { flexDirection: "row", alignItems: "center" },
+  backButton: {
+    height: 40,
+    width: 40,
+    borderRadius: 13,
+    backgroundColor: UPT.white,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 17,
-    fontWeight: "900",
-    color: COLORS.text,
+  headerCenter: { flex: 1, paddingHorizontal: 11 },
+  brandRow: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
+  brandDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    marginRight: 6,
+    backgroundColor: UPT.gold,
   },
-
-  content: {
-    padding: 15,
-    paddingBottom: 40,
+  brandText: {
+    color: UPT.mint,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.9,
   },
-
+  headerTitle: { color: UPT.white, fontSize: 19, fontWeight: "900" },
+  headerEndIcon: {
+    height: 40,
+    width: 40,
+    borderRadius: 13,
+    backgroundColor: UPT.gold,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerSubtitle: {
+    marginTop: 10,
+    color: "#D8E6E8",
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  scrollContent: { paddingHorizontal: 15, paddingTop: 15, paddingBottom: 38 },
   hero: {
-    padding: 15,
-    borderRadius: 18,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.primary,
+    backgroundColor: UPT.navySoft,
+    borderRadius: 18,
+    padding: 14,
   },
-
   heroIcon: {
-    width: 56,
-    height: 56,
-    marginRight: 12,
-    borderRadius: 17,
+    width: 49,
+    height: 49,
+    borderRadius: 15,
+    backgroundColor: UPT.gold,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.15)",
+    marginRight: 12,
   },
-
-  heroText: {
-    flex: 1,
+  heroBody: { flex: 1, minWidth: 0 },
+  heroEyebrow: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: UPT.mint,
+    letterSpacing: 0.7,
   },
-
   heroTitle: {
     fontSize: 15,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: UPT.white,
+    marginTop: 3,
   },
-
   heroDescription: {
+    fontSize: 11,
+    color: "#E2EDEF",
     marginTop: 5,
-    fontSize: 10,
+    lineHeight: 16,
+  },
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 23,
+    marginBottom: 10,
+  },
+  sectionNumber: {
+    height: 34,
+    width: 34,
+    backgroundColor: "#E1F2EC",
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 9,
+  },
+  sectionNumberText: { color: UPT.jade, fontSize: 12, fontWeight: "900" },
+  sectionHeadingBody: { flex: 1 },
+  sectionTitle: { color: UPT.ink, fontWeight: "900", fontSize: 15 },
+  sectionCaption: {
+    color: UPT.muted,
+    fontSize: 11,
+    marginTop: 2,
     lineHeight: 15,
-    color: "rgba(255,255,255,0.86)",
   },
-
-  field: {
-    marginTop: 17,
-  },
-
-  label: {
-    marginBottom: 7,
-    fontSize: 11,
-    fontWeight: "800",
-    color: COLORS.text,
-  },
-
-  required: {
-    color: "#EF4444",
-  },
-
-  input: {
-    minHeight: 50,
-    paddingHorizontal: 13,
-    borderRadius: 14,
+  formCard: {
+    backgroundColor: UPT.white,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    fontSize: 11,
-    color: COLORS.text,
-    backgroundColor: "#FFFFFF",
+    borderColor: UPT.border,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 3,
   },
-
-  categoryWrap: {
+  field: { paddingVertical: 13 },
+  fieldDivider: { borderBottomWidth: 1, borderBottomColor: "#EDF1F2" },
+  fieldTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  fieldNameRow: { flexDirection: "row", alignItems: "center", gap: 7, flex: 1 },
+  fieldLabel: { color: UPT.ink, fontSize: 12, fontWeight: "800" },
+  required: { fontSize: 13, color: UPT.red, fontWeight: "900" },
+  fieldCount: { color: UPT.muted, fontSize: 10, marginLeft: 7 },
+  fieldInput: {
+    marginTop: 9,
+    backgroundColor: "#F8FAFA",
+    borderWidth: 1,
+    borderColor: "#E3EBEC",
+    borderRadius: 12,
+    minHeight: 46,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    fontSize: 13,
+    color: UPT.ink,
+  },
+  fieldInputMultiline: { paddingTop: 11, lineHeight: 19 },
+  fieldInputDisabled: { opacity: 0.6 },
+  categoryHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingTop: 13,
+  },
+  categoryGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
+    paddingTop: 12,
+    paddingBottom: 15,
   },
-
   categoryChip: {
-    minHeight: 39,
-    paddingHorizontal: 11,
-    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: UPT.paper,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: UPT.border,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    gap: 6,
+    minHeight: 42,
   },
-
-  categoryChipActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primary,
-  },
-
-  categoryText: {
-    marginLeft: 5,
-    fontSize: 9,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
-  },
-
-  categoryTextActive: {
-    color: "#FFFFFF",
-  },
-
+  categoryChipActive: { backgroundColor: UPT.navy, borderColor: UPT.navy },
+  categoryText: { fontSize: 11, fontWeight: "800", color: UPT.navy },
+  categoryTextActive: { color: UPT.white },
   notice: {
-    marginTop: 20,
-    padding: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#DBEAFE",
     flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: "#EFF6FF",
-  },
-
-  noticeText: {
-    flex: 1,
-    marginLeft: 9,
-    fontSize: 9,
-    lineHeight: 14,
-    color: "#475569",
-  },
-
-  submitButton: {
-    height: 50,
+    padding: 13,
+    backgroundColor: "#E8F5EE",
+    borderWidth: 1,
+    borderColor: UPT.mint,
+    borderRadius: 15,
     marginTop: 20,
+    alignItems: "flex-start",
+  },
+  noticeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: UPT.white,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  noticeBody: { flex: 1 },
+  noticeTitle: { fontSize: 12, fontWeight: "900", color: UPT.navy },
+  noticeText: {
+    fontSize: 11,
+    lineHeight: 17,
+    color: UPT.navySoft,
+    marginTop: 4,
+  },
+  requiredHint: { marginTop: 18, color: UPT.muted, fontSize: 11 },
+  submitButton: {
+    marginTop: 10,
+    backgroundColor: UPT.jade,
+    height: 52,
     borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.primary,
+    gap: 8,
   },
-
-  submitButtonDisabled: {
-    opacity: 0.45,
+  submitButtonDisabled: { opacity: 0.45 },
+  submitText: { fontSize: 14, fontWeight: "900", color: UPT.white },
+  cancelButton: {
+    marginTop: 6,
+    minHeight: 42,
+    alignItems: "center",
+    justifyContent: "center",
   },
-
-  submitText: {
-    marginLeft: 7,
-    fontSize: 11,
-    fontWeight: "900",
-    color: "#FFFFFF",
-  },
+  cancelText: { color: UPT.muted, fontWeight: "700", fontSize: 12 },
 });

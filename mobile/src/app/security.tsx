@@ -1,8 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, router } from "expo-router";
-
-import { useEffect, useState } from "react";
-
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -15,80 +13,187 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { API_URL } from "../services/api";
-
 import { getAuthToken, getCurrentUser, logout } from "../services/auth";
 
-import { COLORS } from "@/constants/colors";
+// UPT Life Campus Hub: dùng chung bảng màu với Trang chủ và Cài đặt.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+};
+
+type PasswordFieldProps = {
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  placeholder: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  visible: boolean;
+  onToggleVisible: () => void;
+  disabled?: boolean;
+  hint?: string;
+};
+
+function PasswordField({
+  label,
+  icon,
+  placeholder,
+  value,
+  onChangeText,
+  visible,
+  onToggleVisible,
+  disabled = false,
+  hint,
+}: PasswordFieldProps) {
+  return (
+    <View style={styles.fieldBlock}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={[styles.fieldInputRow, disabled && styles.disabled]}>
+        <View style={styles.fieldIcon}>
+          <Ionicons name={icon} size={18} color={UPT.navy} />
+        </View>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          style={styles.fieldInput}
+          placeholder={placeholder}
+          placeholderTextColor={UPT.muted}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!disabled}
+          maxLength={128}
+          selectionColor={UPT.jade}
+        />
+        <TouchableOpacity
+          style={styles.eyeButton}
+          onPress={onToggleVisible}
+          disabled={disabled}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={
+            visible
+              ? `Ẩn ${label.toLowerCase()}`
+              : `Hiện ${label.toLowerCase()}`
+          }
+        >
+          <Ionicons
+            name={visible ? "eye-off-outline" : "eye-outline"}
+            size={20}
+            color={UPT.muted}
+          />
+        </TouchableOpacity>
+      </View>
+      {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+function SectionHeading({
+  icon,
+  title,
+  subtitle,
+  tone = "navy",
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle?: string;
+  tone?: "navy" | "jade" | "gold";
+}) {
+  const palette =
+    tone === "jade"
+      ? { backgroundColor: "#E4F4EE", color: UPT.jade }
+      : tone === "gold"
+        ? { backgroundColor: "#FFF4D4", color: "#98701D" }
+        : { backgroundColor: UPT.mist, color: UPT.navy };
+
+  return (
+    <View style={styles.sectionHeader}>
+      <View
+        style={[
+          styles.sectionIcon,
+          { backgroundColor: palette.backgroundColor },
+        ]}
+      >
+        <Ionicons name={icon} size={17} color={palette.color} />
+      </View>
+      <View style={styles.sectionTitleBox}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {subtitle ? (
+          <Text style={styles.sectionSubtitle}>{subtitle}</Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
 
 export default function SecurityScreen() {
   const [email, setEmail] = useState("");
-
   const [currentPassword, setCurrentPassword] = useState("");
-
   const [newPassword, setNewPassword] = useState("");
-
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-
   const [showNewPassword, setShowNewPassword] = useState(false);
-
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [loading, setLoading] = useState(true);
-
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // ============================================================
-  // LOAD USER
-  // ============================================================
-
-  useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const user = await getCurrentUser();
-
-        setEmail(user.email || "");
-      } catch (error) {
-        console.error("LOAD SECURITY USER ERROR:", error);
-
-        Alert.alert("Phiên đăng nhập", "Không thể tải thông tin tài khoản.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUser();
+  const loadUser = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(false);
+      const user = await getCurrentUser();
+      setEmail(user.email || "");
+    } catch (error) {
+      console.error("LOAD SECURITY USER ERROR:", error);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // ============================================================
-  // CHANGE PASSWORD
-  // ============================================================
+  useEffect(() => {
+    void loadUser();
+  }, [loadUser]);
+
+  const passwordChecks = useMemo(
+    () => ({
+      longEnough: newPassword.length >= 6,
+      different: newPassword.length > 0 && newPassword !== currentPassword,
+      matches: confirmPassword.length > 0 && newPassword === confirmPassword,
+    }),
+    [currentPassword, newPassword, confirmPassword],
+  );
 
   const handleChangePassword = async () => {
-    if (saving) {
-      return;
-    }
+    if (saving) return;
 
     if (!currentPassword.trim()) {
       Alert.alert("Thiếu thông tin", "Vui lòng nhập mật khẩu hiện tại.");
       return;
     }
-
     if (!newPassword) {
       Alert.alert("Thiếu thông tin", "Vui lòng nhập mật khẩu mới.");
       return;
     }
-
     if (newPassword.length < 6) {
       Alert.alert("Mật khẩu quá ngắn", "Mật khẩu mới phải có ít nhất 6 ký tự.");
       return;
     }
-
     if (newPassword === currentPassword) {
       Alert.alert(
         "Mật khẩu không hợp lệ",
@@ -96,7 +201,6 @@ export default function SecurityScreen() {
       );
       return;
     }
-
     if (newPassword !== confirmPassword) {
       Alert.alert(
         "Mật khẩu không khớp",
@@ -107,55 +211,42 @@ export default function SecurityScreen() {
 
     try {
       setSaving(true);
-
       const token = await getAuthToken();
-
       if (!token) {
         router.replace("/login");
         return;
       }
 
+      // Giữ nguyên API và luồng đăng xuất sau khi đổi mật khẩu thành công.
       const response = await fetch(`${API_URL}/api/auth/password`, {
         method: "PATCH",
-
         headers: {
           "Content-Type": "application/json",
-
           Authorization: `Bearer ${token}`,
         },
-
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-        }),
+        body: JSON.stringify({ currentPassword, newPassword }),
       });
 
-      const result = await response.json();
+      const result: { success?: boolean; message?: string } | null =
+        await response.json().catch(() => null);
 
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Không thể đổi mật khẩu.");
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || "Không thể đổi mật khẩu.");
       }
 
-      /*
-       * Backend tăng sessionVersion
-       * nên token hiện tại sẽ không còn hợp lệ.
-       * Xóa token local và đăng nhập lại.
-       */
+      // Backend cập nhật sessionVersion: cần xóa token local và đăng nhập lại.
       await logout();
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
 
       Alert.alert(
         "Đổi mật khẩu thành công",
         "Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại bằng mật khẩu mới.",
-        [
-          {
-            text: "Đăng nhập",
-            onPress: () => router.replace("/login"),
-          },
-        ],
+        [{ text: "Đăng nhập", onPress: () => router.replace("/login") }],
       );
     } catch (error) {
       console.error("CHANGE PASSWORD ERROR:", error);
-
       Alert.alert(
         "Không thể đổi mật khẩu",
         error instanceof Error ? error.message : "Đã xảy ra lỗi.",
@@ -165,517 +256,578 @@ export default function SecurityScreen() {
     }
   };
 
-  // ============================================================
-  // UI
-  // ============================================================
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-
-          <Text style={styles.loadingText}>Đang tải...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: false,
-        }}
-      />
-
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        <KeyboardAvoidingView
-          style={{
-            flex: 1,
-          }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          {/* HEADER */}
-
-          <View style={styles.header}>
-            <TouchableOpacity
-              style={styles.headerButton}
-              activeOpacity={0.7}
-              onPress={() => router.back()}
-            >
-              <Ionicons name="arrow-back" size={23} color={COLORS.text} />
-            </TouchableOpacity>
-
-            <Text style={styles.headerTitle}>Bảo mật</Text>
-
-            <View style={styles.headerButton} />
+      <Stack.Screen options={{ headerShown: false }} />
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={UPT.navy} />
+            <Text style={styles.loadingText}>
+              Đang tải thông tin bảo mật...
+            </Text>
           </View>
-
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}
+        ) : loadError ? (
+          <View style={styles.center}>
+            <View style={styles.errorIcon}>
+              <Ionicons name="shield-outline" size={32} color={UPT.navy} />
+            </View>
+            <Text style={styles.errorTitle}>
+              Chưa tải được thông tin tài khoản
+            </Text>
+            <Text style={styles.errorText}>Kiểm tra kết nối và thử lại.</Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={() => void loadUser()}
+            >
+              <Ionicons name="refresh" size={17} color={UPT.white} />
+              <Text style={styles.retryText}>Thử lại</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backLink}
+            >
+              <Text style={styles.backLinkText}>Quay lại</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={0}
+            enabled
           >
-            {/* SECURITY INTRO */}
+            <View style={styles.header}>
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => router.back()}
+                activeOpacity={0.7}
+                disabled={saving}
+                accessibilityRole="button"
+                accessibilityLabel="Quay lại"
+              >
+                <Ionicons name="arrow-back" size={22} color={UPT.white} />
+              </TouchableOpacity>
 
-            <View style={styles.hero}>
-              <View style={styles.heroIcon}>
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={30}
-                  color={COLORS.primary}
-                />
+              <View style={styles.headerInfo}>
+                <Text style={styles.headerEyebrow}>UPT LIFE • TÀI KHOẢN</Text>
+                <Text style={styles.headerTitle}>Bảo mật</Text>
               </View>
-
-              <Text style={styles.heroTitle}>Bảo vệ tài khoản</Text>
-
-              <Text style={styles.heroDescription}>
-                Thay đổi mật khẩu thường xuyên để tăng tính bảo mật cho tài
-                khoản UPT Life.
-              </Text>
+              <View style={styles.headerShield}>
+                <Ionicons name="shield-checkmark" size={20} color={UPT.navy} />
+              </View>
             </View>
 
-            {/* ACCOUNT */}
-
-            <Text style={styles.sectionTitle}>Tài khoản</Text>
-
-            <View style={styles.card}>
-              <View style={styles.accountRow}>
-                <View style={styles.iconBox}>
-                  <Ionicons
-                    name="mail-outline"
-                    size={20}
-                    color={COLORS.primary}
-                  />
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={styles.content}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
+              <View style={styles.hero}>
+                <View style={styles.heroTop}>
+                  <View style={styles.heroEmblem}>
+                    <Ionicons name="lock-closed" size={23} color={UPT.navy} />
+                  </View>
+                  <View style={styles.heroPill}>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={13}
+                      color={UPT.mint}
+                    />
+                    <Text style={styles.heroPillText}>QUẢN LÝ BẢO MẬT</Text>
+                  </View>
                 </View>
+                <Text style={styles.heroTitle}>
+                  Tài khoản vững chắc, kết nối an tâm.
+                </Text>
+                <Text style={styles.heroText}>
+                  Cập nhật mật khẩu để bảo vệ thông tin và những kết nối của bạn
+                  tại UPT Life.
+                </Text>
+                <View style={styles.heroFooter}>
+                  <View style={styles.heroGoldDot} />
+                  <Text style={styles.heroFooterText}>
+                    KHÔNG GIAN SINH VIÊN SỐ
+                  </Text>
+                </View>
+              </View>
 
-                <View style={styles.accountContent}>
-                  <Text style={styles.accountLabel}>Email</Text>
-
-                  <Text style={styles.accountValue} numberOfLines={1}>
+              <SectionHeading
+                icon="person-circle-outline"
+                title="Tài khoản của bạn"
+              />
+              <View style={styles.emailCard}>
+                <View style={styles.emailIcon}>
+                  <Ionicons name="mail-outline" size={20} color={UPT.navy} />
+                </View>
+                <View style={styles.emailTextBox}>
+                  <Text style={styles.emailLabel}>Email đăng nhập</Text>
+                  <Text style={styles.emailValue} numberOfLines={2}>
                     {email}
                   </Text>
                 </View>
-
-                <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
-              </View>
-            </View>
-
-            {/* CHANGE PASSWORD */}
-
-            <Text style={styles.sectionTitle}>Đổi mật khẩu</Text>
-
-            <View style={styles.passwordCard}>
-              <Text style={styles.inputLabel}>Mật khẩu hiện tại</Text>
-
-              <View style={styles.inputWrapper}>
                 <Ionicons
                   name="lock-closed-outline"
-                  size={19}
-                  color={COLORS.textSecondary}
+                  size={17}
+                  color={UPT.muted}
                 />
+              </View>
 
-                <TextInput
-                  style={styles.input}
+              <SectionHeading
+                icon="key-outline"
+                title="Đổi mật khẩu"
+                subtitle="Bảo vệ tài khoản UPT Life"
+                tone="jade"
+              />
+              <View style={styles.passwordCard}>
+                <PasswordField
+                  label="Mật khẩu hiện tại"
+                  icon="lock-closed-outline"
+                  placeholder="Nhập mật khẩu hiện tại"
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
-                  placeholder="Nhập mật khẩu hiện tại"
-                  placeholderTextColor="#9CA3AF"
-                  secureTextEntry={!showCurrentPassword}
-                  autoCapitalize="none"
-                  editable={!saving}
+                  visible={showCurrentPassword}
+                  onToggleVisible={() => setShowCurrentPassword((v) => !v)}
+                  disabled={saving}
                 />
-
-                <TouchableOpacity
-                  onPress={() => setShowCurrentPassword((value) => !value)}
-                >
-                  <Ionicons
-                    name={
-                      showCurrentPassword ? "eye-off-outline" : "eye-outline"
-                    }
-                    size={20}
-                    color="#9CA3AF"
-                  />
-                </TouchableOpacity>
-              </View>
-
-              <Text style={[styles.inputLabel, styles.nextInputLabel]}>
-                Mật khẩu mới
-              </Text>
-
-              <View style={styles.inputWrapper}>
-                <Ionicons
-                  name="key-outline"
-                  size={19}
-                  color={COLORS.textSecondary}
-                />
-
-                <TextInput
-                  style={styles.input}
+                <View style={styles.fieldDivider} />
+                <PasswordField
+                  label="Mật khẩu mới"
+                  icon="key-outline"
+                  placeholder="Nhập mật khẩu mới"
                   value={newPassword}
                   onChangeText={setNewPassword}
-                  placeholder="Nhập mật khẩu mới"
-                  placeholderTextColor="#9CA3AF"
-                  secureTextEntry={!showNewPassword}
-                  autoCapitalize="none"
-                  editable={!saving}
+                  visible={showNewPassword}
+                  onToggleVisible={() => setShowNewPassword((v) => !v)}
+                  disabled={saving}
                 />
-
-                <TouchableOpacity
-                  onPress={() => setShowNewPassword((value) => !value)}
-                >
-                  <Ionicons
-                    name={showNewPassword ? "eye-off-outline" : "eye-outline"}
-                    size={20}
-                    color="#9CA3AF"
-                  />
-                </TouchableOpacity>
-              </View>
-
-              <Text style={styles.passwordHint}>
-                Mật khẩu phải có ít nhất 6 ký tự.
-              </Text>
-
-              <Text style={[styles.inputLabel, styles.nextInputLabel]}>
-                Xác nhận mật khẩu mới
-              </Text>
-
-              <View style={styles.inputWrapper}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={19}
-                  color={COLORS.textSecondary}
-                />
-
-                <TextInput
-                  style={styles.input}
+                <PasswordField
+                  label="Xác nhận mật khẩu mới"
+                  icon="shield-checkmark-outline"
+                  placeholder="Nhập lại mật khẩu mới"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Nhập lại mật khẩu mới"
-                  placeholderTextColor="#9CA3AF"
-                  secureTextEntry={!showConfirmPassword}
-                  autoCapitalize="none"
-                  editable={!saving}
+                  visible={showConfirmPassword}
+                  onToggleVisible={() => setShowConfirmPassword((v) => !v)}
+                  disabled={saving}
                 />
 
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPassword((value) => !value)}
-                >
-                  <Ionicons
-                    name={
-                      showConfirmPassword ? "eye-off-outline" : "eye-outline"
-                    }
-                    size={20}
-                    color="#9CA3AF"
-                  />
-                </TouchableOpacity>
-              </View>
+                <View style={styles.rulesBox}>
+                  <View style={styles.rulesHeading}>
+                    <Ionicons
+                      name="sparkles-outline"
+                      size={15}
+                      color={UPT.jade}
+                    />
+                    <Text style={styles.rulesTitle}>Kiểm tra mật khẩu mới</Text>
+                  </View>
+                  <View style={styles.ruleRow}>
+                    <Ionicons
+                      name={
+                        passwordChecks.longEnough
+                          ? "checkmark-circle"
+                          : "ellipse-outline"
+                      }
+                      size={16}
+                      color={passwordChecks.longEnough ? UPT.jade : UPT.muted}
+                    />
+                    <Text style={styles.ruleText}>Có ít nhất 6 ký tự</Text>
+                  </View>
+                  <View style={styles.ruleRow}>
+                    <Ionicons
+                      name={
+                        passwordChecks.different
+                          ? "checkmark-circle"
+                          : "ellipse-outline"
+                      }
+                      size={16}
+                      color={passwordChecks.different ? UPT.jade : UPT.muted}
+                    />
+                    <Text style={styles.ruleText}>Khác mật khẩu hiện tại</Text>
+                  </View>
+                  <View style={styles.ruleRow}>
+                    <Ionicons
+                      name={
+                        passwordChecks.matches
+                          ? "checkmark-circle"
+                          : "ellipse-outline"
+                      }
+                      size={16}
+                      color={passwordChecks.matches ? UPT.jade : UPT.muted}
+                    />
+                    <Text style={styles.ruleText}>
+                      Hai lần nhập mật khẩu mới trùng nhau
+                    </Text>
+                  </View>
+                </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.changeButton,
-                  saving && styles.changeButtonDisabled,
-                ]}
-                activeOpacity={0.8}
-                disabled={saving}
-                onPress={handleChangePassword}
-              >
-                {saving ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
+                <TouchableOpacity
+                  style={[styles.changeButton, saving && styles.disabled]}
+                  onPress={() => void handleChangePassword()}
+                  disabled={saving}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                >
+                  {saving ? (
+                    <ActivityIndicator size="small" color={UPT.white} />
+                  ) : (
                     <Ionicons
                       name="shield-checkmark-outline"
                       size={19}
-                      color="#FFFFFF"
+                      color={UPT.white}
                     />
-
-                    <Text style={styles.changeButtonText}>Đổi mật khẩu</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-
-            {/* FORGOT PASSWORD */}
-
-            <Text style={styles.sectionTitle}>Khôi phục tài khoản</Text>
-
-            <TouchableOpacity
-              style={styles.recoveryCard}
-              activeOpacity={0.8}
-              onPress={() => router.push("/forgot-password")}
-            >
-              <View style={styles.iconBox}>
-                <Ionicons
-                  name="mail-unread-outline"
-                  size={20}
-                  color={COLORS.primary}
-                />
+                  )}
+                  <Text style={styles.changeButtonText}>
+                    {saving ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
+                  </Text>
+                </TouchableOpacity>
               </View>
 
-              <View style={styles.recoveryContent}>
-                <Text style={styles.recoveryTitle}>Quên mật khẩu?</Text>
+              <SectionHeading
+                icon="refresh-circle-outline"
+                title="Khôi phục tài khoản"
+                tone="gold"
+              />
+              <TouchableOpacity
+                style={styles.recoveryCard}
+                activeOpacity={0.8}
+                onPress={() => router.push("/forgot-password")}
+              >
+                <View style={styles.recoveryIcon}>
+                  <Ionicons
+                    name="mail-unread-outline"
+                    size={21}
+                    color={UPT.jade}
+                  />
+                </View>
+                <View style={styles.recoveryTextBox}>
+                  <Text style={styles.recoveryTitle}>Quên mật khẩu?</Text>
+                  <Text style={styles.recoveryDescription}>
+                    Xác minh email bằng OTP để tạo mật khẩu mới.
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={19} color={UPT.muted} />
+              </TouchableOpacity>
 
-                <Text style={styles.recoverySubtitle}>
-                  Xác minh email bằng OTP để tạo mật khẩu mới.
+              <View style={styles.note}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={19}
+                  color={UPT.jade}
+                />
+                <Text style={styles.noteText}>
+                  Sau khi đổi mật khẩu thành công, bạn sẽ cần đăng nhập lại bằng
+                  mật khẩu mới.
                 </Text>
               </View>
-
-              <Ionicons name="chevron-forward" size={19} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            <View style={styles.note}>
-              <Ionicons
-                name="information-circle-outline"
-                size={19}
-                color={COLORS.primary}
-              />
-
-              <Text style={styles.noteText}>
-                Sau khi đổi mật khẩu thành công, bạn sẽ được đăng xuất và cần
-                đăng nhập lại bằng mật khẩu mới.
-              </Text>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+              <Text style={styles.footerBrand}>UPT LIFE / CAMPUS HUB</Text>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        )}
       </SafeAreaView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-
+  container: { flex: 1, backgroundColor: UPT.paper },
+  flex: { flex: 1 },
   center: {
     flex: 1,
-    alignItems: "center",
     justifyContent: "center",
-  },
-
-  loadingText: {
-    marginTop: 10,
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-
-  header: {
-    height: 60,
-    paddingHorizontal: 14,
-    flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
+    paddingHorizontal: 22,
   },
-
-  headerButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
+  loadingText: { marginTop: 12, fontSize: 13, color: UPT.muted },
+  errorIcon: {
+    width: 74,
+    height: 74,
+    borderRadius: 22,
     justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: UPT.mint,
   },
-
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 17,
+  errorTitle: {
+    fontSize: 16,
     fontWeight: "800",
-    color: COLORS.text,
-  },
-
-  content: {
-    padding: 16,
-    paddingBottom: 45,
-  },
-
-  hero: {
-    alignItems: "center",
-    paddingVertical: 18,
-  },
-
-  heroIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  heroTitle: {
-    marginTop: 12,
-    fontSize: 19,
-    fontWeight: "900",
-    color: COLORS.text,
-  },
-
-  heroDescription: {
-    maxWidth: 310,
-    marginTop: 6,
+    color: UPT.ink,
     textAlign: "center",
-    fontSize: 12,
-    lineHeight: 18,
-    color: COLORS.textSecondary,
-  },
-
-  sectionTitle: {
-    marginTop: 18,
-    marginBottom: 9,
-    fontSize: 13,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
-  },
-
-  card: {
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.white,
-  },
-
-  accountRow: {
-    minHeight: 72,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  iconBox: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  accountContent: {
-    flex: 1,
-    marginLeft: 12,
-    marginRight: 10,
-  },
-
-  accountLabel: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-
-  accountValue: {
-    marginTop: 4,
-    fontSize: 13,
-    fontWeight: "700",
-    color: COLORS.text,
-  },
-
-  passwordCard: {
-    padding: 15,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.white,
-  },
-
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.text,
-    marginBottom: 7,
-  },
-
-  nextInputLabel: {
     marginTop: 15,
   },
-
-  inputWrapper: {
-    height: 50,
-    paddingHorizontal: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  errorText: {
+    fontSize: 12,
+    color: UPT.muted,
+    textAlign: "center",
+    marginTop: 7,
+  },
+  retryButton: {
+    height: 43,
+    paddingHorizontal: 20,
     borderRadius: 13,
+    backgroundColor: UPT.navy,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.background,
+    gap: 7,
+    marginTop: 19,
   },
+  retryText: { color: UPT.white, fontSize: 13, fontWeight: "800" },
+  backLink: { marginTop: 12, padding: 8 },
+  backLinkText: { color: UPT.navy, fontSize: 13, fontWeight: "700" },
 
-  input: {
-    flex: 1,
-    marginHorizontal: 9,
-    fontSize: 13,
-    color: COLORS.text,
-  },
-
-  passwordHint: {
-    marginTop: 6,
-    fontSize: 10,
-    color: COLORS.textSecondary,
-  },
-
-  changeButton: {
-    marginTop: 20,
-    height: 48,
-    borderRadius: 13,
+  header: {
+    minHeight: 70,
+    backgroundColor: UPT.navy,
+    paddingHorizontal: 15,
     flexDirection: "row",
+    alignItems: "center",
+  },
+  backButton: {
+    width: 39,
+    height: 39,
+    borderRadius: 13,
+    backgroundColor: UPT.navySoft,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.primary,
   },
-
-  changeButtonDisabled: {
-    opacity: 0.65,
-  },
-
-  changeButtonText: {
-    marginLeft: 7,
-    color: "#FFFFFF",
-    fontSize: 13,
+  headerInfo: { flex: 1, minWidth: 0, marginHorizontal: 12 },
+  headerEyebrow: {
+    color: UPT.gold,
     fontWeight: "800",
+    letterSpacing: 1.1,
+    fontSize: 9,
   },
+  headerTitle: {
+    color: UPT.white,
+    fontSize: 17,
+    fontWeight: "900",
+    marginTop: 3,
+  },
+  headerShield: {
+    width: 39,
+    height: 39,
+    borderRadius: 13,
+    backgroundColor: UPT.gold,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 36 },
 
-  recoveryCard: {
-    minHeight: 74,
-    paddingHorizontal: 14,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  hero: { backgroundColor: UPT.navySoft, borderRadius: 20, padding: 18 },
+  heroTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  heroEmblem: {
+    height: 44,
+    width: 44,
+    borderRadius: 14,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.white,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    gap: 5,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: 20,
   },
-
-  recoveryContent: {
-    flex: 1,
-    marginHorizontal: 12,
-  },
-
-  recoveryTitle: {
-    fontSize: 13,
+  heroPillText: {
+    fontSize: 9,
     fontWeight: "800",
-    color: COLORS.text,
+    color: UPT.white,
+    letterSpacing: 0.4,
+  },
+  heroTitle: {
+    color: UPT.white,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "900",
+    marginTop: 12,
+  },
+  heroText: { color: "#D9EBF1", fontSize: 12, lineHeight: 19, marginTop: 7 },
+  heroFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 13,
+  },
+  heroGoldDot: {
+    backgroundColor: UPT.gold,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  heroFooterText: {
+    color: UPT.gold,
+    fontWeight: "800",
+    fontSize: 10,
+    letterSpacing: 0.8,
   },
 
-  recoverySubtitle: {
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  sectionIcon: {
+    width: 31,
+    height: 31,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 9,
+  },
+  sectionTitleBox: { flex: 1 },
+  sectionTitle: { fontSize: 14, color: UPT.ink, fontWeight: "900" },
+  sectionSubtitle: { marginTop: 2, color: UPT.muted, fontSize: 10 },
+
+  emailCard: {
+    backgroundColor: UPT.white,
+    borderColor: UPT.border,
+    borderWidth: 1,
+    borderRadius: 17,
+    minHeight: 75,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+  },
+  emailIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: UPT.mist,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emailTextBox: { flex: 1, minWidth: 0, marginLeft: 12, marginRight: 8 },
+  emailLabel: { fontSize: 11, color: UPT.muted },
+  emailValue: { fontSize: 13, fontWeight: "700", color: UPT.ink, marginTop: 4 },
+
+  passwordCard: {
+    backgroundColor: UPT.white,
+    borderRadius: 18,
+    borderColor: UPT.border,
+    borderWidth: 1,
+    padding: 15,
+  },
+  fieldBlock: { marginBottom: 15 },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: UPT.ink,
+    marginBottom: 8,
+  },
+  fieldInputRow: {
+    minHeight: 49,
+    backgroundColor: "#F7FAF9",
+    borderWidth: 1,
+    borderColor: UPT.border,
+    borderRadius: 13,
+    paddingHorizontal: 11,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  fieldIcon: { width: 23, alignItems: "center", justifyContent: "center" },
+  fieldInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    color: UPT.ink,
+    marginLeft: 7,
+    paddingVertical: 8,
+  },
+  eyeButton: {
+    width: 36,
+    height: 42,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fieldHint: { marginTop: 5, color: UPT.muted, fontSize: 10 },
+  fieldDivider: { height: 1, backgroundColor: UPT.border, marginBottom: 14 },
+  disabled: { opacity: 0.6 },
+
+  rulesBox: {
+    backgroundColor: "#E4F4EE",
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    borderRadius: 13,
+    marginBottom: 16,
+  },
+  rulesHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 8,
+  },
+  rulesTitle: { color: UPT.navy, fontSize: 12, fontWeight: "800" },
+  ruleRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 6 },
+  ruleText: { color: UPT.navy, fontSize: 11, flex: 1 },
+  changeButton: {
+    minHeight: 49,
+    backgroundColor: UPT.navy,
+    borderRadius: 13,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 9,
+  },
+  changeButtonText: { color: UPT.white, fontSize: 14, fontWeight: "800" },
+
+  recoveryCard: {
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    borderRadius: 17,
+    minHeight: 77,
+    paddingHorizontal: 13,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  recoveryIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: UPT.mint,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  recoveryTextBox: { flex: 1, minWidth: 0, marginHorizontal: 11 },
+  recoveryTitle: { fontSize: 13, fontWeight: "800", color: UPT.ink },
+  recoveryDescription: {
     marginTop: 4,
     fontSize: 11,
     lineHeight: 16,
-    color: COLORS.textSecondary,
+    color: UPT.muted,
   },
 
   note: {
-    marginTop: 18,
-    padding: 13,
-    borderRadius: 14,
+    marginTop: 17,
+    borderRadius: 13,
+    backgroundColor: "#E4F4EE",
     flexDirection: "row",
-    backgroundColor: COLORS.primaryLight,
+    padding: 13,
+    alignItems: "flex-start",
   },
-
   noteText: {
     flex: 1,
-    marginLeft: 9,
     fontSize: 11,
-    lineHeight: 17,
-    color: COLORS.textSecondary,
+    lineHeight: 18,
+    color: UPT.navy,
+    marginLeft: 9,
+  },
+  footerBrand: {
+    marginTop: 21,
+    textAlign: "center",
+    letterSpacing: 1,
+    color: UPT.muted,
+    fontSize: 10,
+    fontWeight: "700",
   },
 });

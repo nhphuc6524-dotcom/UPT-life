@@ -14,6 +14,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -55,29 +56,42 @@ import {
   stopTyping,
 } from "../../services/socket";
 
+// Bộ màu thống nhất với UPT Life – Campus Hub.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+  red: "#C94C55",
+};
+
+function getMediaUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${API_URL.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
+}
+
 const avatarColors = [
-  "#2563EB",
-
-  "#7C3AED",
-
-  "#059669",
-
-  "#DB2777",
-
-  "#EA580C",
-
-  "#0891B2",
-
-  "#CA8A04",
+  "#216789",
+  "#188978",
+  "#996C22",
+  "#9D4C82",
+  "#436F98",
+  "#5A728C",
+  "#147765",
 ];
 
 function getInitials(name: string) {
-  const words = name.trim().split(/\s+/);
-
-  if (words.length === 1) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "SV";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
 }
 
@@ -157,6 +171,8 @@ export default function ChatDetailScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [messageText, setMessageText] = useState("");
+
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -716,7 +732,7 @@ export default function ChatDetailScreen() {
 
         avatarUrl: null,
 
-        avatarColor: "#2563EB",
+        avatarColor: UPT.navy,
 
         online: false,
 
@@ -929,7 +945,7 @@ export default function ChatDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingScreen}>
-        <ActivityIndicator size="large" color="#2563EB" />
+        <ActivityIndicator size="large" color={UPT.jade} />
 
         <Text style={styles.loadingText}>Đang tải cuộc trò chuyện...</Text>
       </SafeAreaView>
@@ -950,34 +966,30 @@ export default function ChatDetailScreen() {
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={0}
         >
-          {/* HEADER */}
-
+          {/* HEADER – Campus Hub */}
           <View style={styles.header}>
             <TouchableOpacity
               style={styles.backButton}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Quay lại danh sách tin nhắn"
               onPress={() => router.back()}
             >
-              <Ionicons name="arrow-back" size={24} color="#111827" />
+              <Ionicons name="arrow-back" size={21} color={UPT.white} />
             </TouchableOpacity>
 
             <View style={styles.headerUser}>
               <View style={styles.headerAvatarWrapper}>
                 {chatInfo.avatarUrl ? (
                   <Image
-                    source={{
-                      uri: `${API_URL}${chatInfo.avatarUrl}`,
-                    }}
+                    source={{ uri: getMediaUrl(chatInfo.avatarUrl) }}
                     style={styles.headerAvatar}
                   />
                 ) : (
                   <View
                     style={[
                       styles.headerAvatar,
-
-                      {
-                        backgroundColor: chatInfo.avatarColor,
-                      },
+                      { backgroundColor: chatInfo.avatarColor },
                     ]}
                   >
                     <Text style={styles.headerAvatarText}>
@@ -985,37 +997,53 @@ export default function ChatDetailScreen() {
                     </Text>
                   </View>
                 )}
-
                 {chatInfo.online && <View style={styles.onlineDot} />}
               </View>
-
               <View style={styles.headerInfo}>
+                <Text style={styles.headerEyebrow}>
+                  UPT LIFE / {chatInfo.isGroup ? "NHÓM" : "TRÒ CHUYỆN"}
+                </Text>
                 <Text style={styles.headerName} numberOfLines={1}>
                   {chatInfo.name}
                 </Text>
-
-                <Text
-                  style={[
-                    styles.headerStatus,
-
-                    !chatInfo.online && styles.headerStatusOffline,
-                  ]}
-                >
-                  {typingName
-                    ? `${typingName} đang nhập...`
-                    : chatInfo.online
-                      ? "Đang hoạt động"
-                      : "Ngoại tuyến"}
-                </Text>
+                <View style={styles.headerStatusRow}>
+                  <View
+                    style={[
+                      styles.statusMiniDot,
+                      !chatInfo.online && styles.statusMiniDotOffline,
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.headerStatus,
+                      !chatInfo.online && styles.headerStatusOffline,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {typingName
+                      ? `${typingName} đang nhập...`
+                      : chatInfo.isGroup
+                        ? chatInfo.major
+                        : chatInfo.online
+                          ? "Đang hoạt động"
+                          : "Ngoại tuyến"}
+                  </Text>
+                </View>
               </View>
             </View>
 
             <TouchableOpacity
               style={styles.moreButton}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Cài đặt cuộc trò chuyện"
               onPress={handleMore}
             >
-              <Ionicons name="ellipsis-horizontal" size={23} color="#374151" />
+              <Ionicons
+                name="ellipsis-horizontal"
+                size={22}
+                color={UPT.white}
+              />
             </TouchableOpacity>
           </View>
 
@@ -1026,6 +1054,9 @@ export default function ChatDetailScreen() {
             style={styles.chat}
             contentContainerStyle={styles.chatContent}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={
+              Platform.OS === "ios" ? "interactive" : "on-drag"
+            }
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             onScroll={({ nativeEvent }) => {
@@ -1065,45 +1096,52 @@ export default function ChatDetailScreen() {
             }}
           >
             <View style={styles.todayBadge}>
-              <Text style={styles.todayText}>Hôm nay</Text>
+              <Ionicons name="school-outline" size={12} color={UPT.jade} />
+              <Text style={styles.todayText}>KHÔNG GIAN KẾT NỐI UPT</Text>
             </View>
 
-            <View style={styles.profileIntro}>
-              {chatInfo.avatarUrl ? (
-                <Image
-                  source={{
-                    uri: `${API_URL}${chatInfo.avatarUrl}`,
-                  }}
-                  style={styles.largeAvatar}
-                />
-              ) : (
-                <View
-                  style={[
-                    styles.largeAvatar,
-
-                    {
-                      backgroundColor: chatInfo.avatarColor,
-                    },
-                  ]}
-                >
-                  <Text style={styles.largeAvatarText}>{chatInfo.avatar}</Text>
+            {messages.length === 0 && (
+              <View style={styles.profileIntro}>
+                <View style={styles.introBadge}>
+                  <Ionicons
+                    name="sparkles-outline"
+                    size={13}
+                    color={UPT.navy}
+                  />
+                  <Text style={styles.introBadgeText}>
+                    CÂU CHUYỆN SÂN TRƯỜNG
+                  </Text>
                 </View>
-              )}
-
-              <Text style={styles.introName}>{chatInfo.name}</Text>
-
-              <Text style={styles.introMajor}>{chatInfo.major}</Text>
-
-              <Text style={styles.introText}>
-                {chatInfo.isGroup
-                  ? "Cuộc trò chuyện nhóm trên UPT Life"
-                  : "Hai bạn đã kết nối trên UPT Life"}
-              </Text>
-            </View>
+                {chatInfo.avatarUrl ? (
+                  <Image
+                    source={{ uri: getMediaUrl(chatInfo.avatarUrl) }}
+                    style={styles.largeAvatar}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.largeAvatar,
+                      { backgroundColor: chatInfo.avatarColor },
+                    ]}
+                  >
+                    <Text style={styles.largeAvatarText}>
+                      {chatInfo.avatar}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.introName}>{chatInfo.name}</Text>
+                <Text style={styles.introMajor}>{chatInfo.major}</Text>
+                <Text style={styles.introText}>
+                  {chatInfo.isGroup
+                    ? "Nơi cả nhóm chia sẻ, học tập và giữ liên lạc."
+                    : "Một lời chào nhỏ có thể bắt đầu tình bạn lớn."}
+                </Text>
+              </View>
+            )}
 
             {loadingMessages && messages.length === 0 ? (
               <View style={styles.messagesLoading}>
-                <ActivityIndicator size="small" color="#2563EB" />
+                <ActivityIndicator size="small" color={UPT.jade} />
 
                 <Text style={styles.messagesLoadingText}>
                   Đang tải tin nhắn...
@@ -1111,13 +1149,24 @@ export default function ChatDetailScreen() {
               </View>
             ) : messages.length === 0 ? (
               <View style={styles.noMessages}>
-                <Ionicons name="chatbubble-outline" size={30} color="#9CA3AF" />
-
+                <View style={styles.noMessagesIcon}>
+                  <Ionicons
+                    name="chatbubbles-outline"
+                    size={25}
+                    color={UPT.navy}
+                  />
+                </View>
                 <Text style={styles.noMessagesText}>Chưa có tin nhắn</Text>
+                <Text style={styles.noMessagesHint}>
+                  Gửi lời chào đầu tiên nhé!
+                </Text>
               </View>
             ) : (
               messages.map((message) => {
                 const isMine = message.senderId === currentUserId;
+                const attachedImages = Array.isArray(message.images)
+                  ? message.images
+                  : [];
 
                 return (
                   <View
@@ -1133,7 +1182,7 @@ export default function ChatDetailScreen() {
                         {message.sender.avatarUrl ? (
                           <Image
                             source={{
-                              uri: `${API_URL}${message.sender.avatarUrl}`,
+                              uri: getMediaUrl(message.sender.avatarUrl),
                             }}
                             style={styles.smallAvatar}
                           />
@@ -1170,42 +1219,33 @@ export default function ChatDetailScreen() {
                         </Text>
                       )}
 
-                      <View
-                        style={[
-                          message.images?.length > 0
-                            ? styles.imageMessageContainer
-                            : styles.messageBubble,
-
-                          message.images?.length === 0 &&
-                            (isMine
-                              ? styles.messageBubbleMine
-                              : styles.messageBubbleOther),
-                        ]}
-                      >
-                        {/* ẢNH */}
-
-                        {message.images?.length > 0 && (
+                      {/* Ảnh gửi trong hội thoại */}
+                      {attachedImages.length > 0 && (
+                        <View style={styles.imageMessageContainer}>
                           <View
                             style={[
                               styles.messageImagesGrid,
-
-                              message.images.length === 1 &&
+                              attachedImages.length === 1 &&
                                 styles.messageImagesGridSingle,
                             ]}
                           >
-                            {message.images.map((image) => (
+                            {attachedImages.map((image) => (
                               <TouchableOpacity
                                 key={image.id}
-                                activeOpacity={0.9}
+                                activeOpacity={0.85}
+                                accessibilityRole="button"
+                                accessibilityLabel="Xem ảnh toàn màn hình"
+                                onPress={() =>
+                                  setPreviewImageUrl(
+                                    getMediaUrl(image.imageUrl),
+                                  )
+                                }
                               >
                                 <Image
-                                  source={{
-                                    uri: `${API_URL}${image.imageUrl}`,
-                                  }}
+                                  source={{ uri: getMediaUrl(image.imageUrl) }}
                                   style={[
                                     styles.messageImage,
-
-                                    message.images.length === 1 &&
+                                    attachedImages.length === 1 &&
                                       styles.messageImageSingle,
                                   ]}
                                   resizeMode="cover"
@@ -1213,37 +1253,33 @@ export default function ChatDetailScreen() {
                               </TouchableOpacity>
                             ))}
                           </View>
-                        )}
+                        </View>
+                      )}
 
-                        {/* TEXT */}
-
-                        {message.content.trim().length > 0 && (
-                          <View
+                      {/* Chỉ một lớp bubble, tránh padding chồng nhau */}
+                      {Boolean(message.content?.trim()) && (
+                        <View
+                          style={[
+                            styles.messageBubble,
+                            isMine
+                              ? styles.messageBubbleMine
+                              : styles.messageBubbleOther,
+                            attachedImages.length > 0 &&
+                              styles.messageTextWithImages,
+                          ]}
+                        >
+                          <Text
                             style={[
-                              styles.messageBubble,
-
+                              styles.messageText,
                               isMine
-                                ? styles.messageBubbleMine
-                                : styles.messageBubbleOther,
-
-                              message.images?.length > 0 &&
-                                styles.messageTextWithImages,
+                                ? styles.messageTextMine
+                                : styles.messageTextOther,
                             ]}
                           >
-                            <Text
-                              style={[
-                                styles.messageText,
-
-                                isMine
-                                  ? styles.messageTextMine
-                                  : styles.messageTextOther,
-                              ]}
-                            >
-                              {message.content}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
+                            {message.content}
+                          </Text>
+                        </View>
+                      )}
 
                       <View
                         style={[
@@ -1265,7 +1301,7 @@ export default function ChatDetailScreen() {
                                 message.isRead ? "checkmark-done" : "checkmark"
                               }
                               size={14}
-                              color={message.isRead ? "#2563EB" : "#9CA3AF"}
+                              color={message.isRead ? UPT.jade : UPT.muted}
                             />
                           </View>
                         )}
@@ -1287,9 +1323,9 @@ export default function ChatDetailScreen() {
               onPress={handlePickImages}
             >
               {sendingImage ? (
-                <ActivityIndicator size="small" color="#2563EB" />
+                <ActivityIndicator size="small" color={UPT.jade} />
               ) : (
-                <Ionicons name="images-outline" size={25} color="#2563EB" />
+                <Ionicons name="images-outline" size={22} color={UPT.navy} />
               )}
             </TouchableOpacity>
 
@@ -1330,15 +1366,19 @@ export default function ChatDetailScreen() {
                     stopTyping(conversationId);
                   }
                 }}
-                placeholder="Nhập tin nhắn..."
-                placeholderTextColor="#9CA3AF"
+                onFocus={() => {
+                  isNearBottomRef.current = true;
+                  scrollToBottom(true);
+                }}
+                placeholder="Gửi lời nhắn đến UPT..."
+                placeholderTextColor={UPT.muted}
                 style={styles.input}
                 multiline
                 maxLength={2000}
                 editable={!sending}
               />
 
-              {messageText.length > 0 && (
+              {messageText.length >= 1800 && (
                 <Text style={styles.inputCount}>{messageText.length}/2000</Text>
               )}
             </View>
@@ -1354,754 +1394,419 @@ export default function ChatDetailScreen() {
               disabled={!messageText.trim() || sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={UPT.white} />
               ) : (
                 <Ionicons
                   name="send"
                   size={19}
-                  color={messageText.trim() ? "#fff" : "#9CA3AF"}
+                  color={messageText.trim() ? UPT.white : UPT.muted}
                 />
               )}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <Modal
+        visible={Boolean(previewImageUrl)}
+        transparent={false}
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setPreviewImageUrl(null)}
+      >
+        <SafeAreaView style={styles.viewerScreen} edges={["top", "bottom"]}>
+          <View style={styles.viewerHeader}>
+            <View style={styles.viewerBrand}>
+              <Ionicons name="images-outline" size={16} color={UPT.gold} />
+              <Text style={styles.viewerBrandText}>ẢNH TRÒ CHUYỆN</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.viewerClose}
+              onPress={() => setPreviewImageUrl(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Đóng ảnh"
+            >
+              <Ionicons name="close" size={24} color={UPT.white} />
+            </TouchableOpacity>
+          </View>
+          {previewImageUrl ? (
+            <Image
+              source={{ uri: previewImageUrl }}
+              style={styles.viewerImage}
+              resizeMode="contain"
+            />
+          ) : null}
+        </SafeAreaView>
+      </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-
-    backgroundColor: "#F5F7FB",
-  },
-
-  container: {
-    flex: 1,
-
-    backgroundColor: "#F5F7FB",
-  },
-
-  /* =========================
-
-     LOADING
-
-  ========================= */
-
+  safeArea: { flex: 1, backgroundColor: UPT.navy },
+  container: { flex: 1, backgroundColor: UPT.paper },
   loadingScreen: {
     flex: 1,
-
-    backgroundColor: "#F5F7FB",
-
+    backgroundColor: UPT.paper,
     alignItems: "center",
-
     justifyContent: "center",
   },
-
   loadingText: {
     marginTop: 12,
-
-    color: "#64748B",
-
-    fontSize: 14,
-
-    fontWeight: "500",
+    color: UPT.muted,
+    fontSize: 13,
+    fontWeight: "600",
   },
 
-  /* =========================
-
-     HEADER
-
-  ========================= */
-
+  // Header dành riêng cho UPT Life
   header: {
-    minHeight: 68,
-
-    backgroundColor: "#FFFFFF",
-
+    minHeight: 78,
+    backgroundColor: UPT.navy,
     flexDirection: "row",
-
     alignItems: "center",
-
     paddingHorizontal: 12,
-
-    borderBottomWidth: 1,
-
-    borderBottomColor: "#E8ECF3",
-
-    shadowColor: "#000",
-
-    shadowOffset: {
-      width: 0,
-
-      height: 2,
-    },
-
-    shadowOpacity: 0.04,
-
-    shadowRadius: 5,
-
-    elevation: 2,
+    paddingVertical: 9,
+    borderBottomWidth: 2,
+    borderBottomColor: UPT.gold,
   },
-
   backButton: {
-    width: 42,
-
-    height: 42,
-
-    borderRadius: 21,
-
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "#275675",
     alignItems: "center",
-
     justifyContent: "center",
-
-    backgroundColor: "#F5F7FB",
   },
-
   headerUser: {
     flex: 1,
-
+    minWidth: 0,
     flexDirection: "row",
-
     alignItems: "center",
-
-    marginLeft: 10,
+    marginLeft: 9,
   },
-
-  headerAvatarWrapper: {
-    width: 44,
-
-    height: 44,
-
-    position: "relative",
-  },
-
+  headerAvatarWrapper: { width: 43, height: 43, position: "relative" },
   headerAvatar: {
-    width: 44,
-
-    height: 44,
-
-    borderRadius: 22,
-
+    width: 43,
+    height: 43,
+    borderRadius: 15,
+    borderWidth: 1.5,
+    borderColor: UPT.gold,
     alignItems: "center",
-
     justifyContent: "center",
   },
-
-  headerAvatarText: {
-    color: "#FFFFFF",
-
-    fontSize: 13,
-
-    fontWeight: "800",
-  },
-
+  headerAvatarText: { color: UPT.white, fontSize: 13, fontWeight: "900" },
   onlineDot: {
     position: "absolute",
-
+    right: -2,
+    bottom: -2,
     width: 12,
-
     height: 12,
-
     borderRadius: 6,
-
-    right: -1,
-
-    bottom: 1,
-
-    backgroundColor: "#22C55E",
-
-    borderWidth: 2,
-
-    borderColor: "#FFFFFF",
+    backgroundColor: UPT.jade,
+    borderWidth: 2.5,
+    borderColor: UPT.navy,
   },
-
-  headerInfo: {
-    flex: 1,
-
-    marginLeft: 10,
-
-    justifyContent: "center",
+  headerInfo: { flex: 1, minWidth: 0, marginLeft: 9, justifyContent: "center" },
+  headerEyebrow: {
+    fontSize: 8.5,
+    letterSpacing: 1.25,
+    color: UPT.gold,
+    fontWeight: "900",
+    marginBottom: 3,
   },
-
-  headerName: {
-    fontSize: 15,
-
-    fontWeight: "700",
-
-    color: "#111827",
-
-    maxWidth: "95%",
-  },
-
-  headerStatus: {
-    marginTop: 3,
-
-    fontSize: 12,
-
-    color: "#16A34A",
-
-    fontWeight: "500",
-  },
-
-  headerStatusOffline: {
-    color: "#9CA3AF",
-  },
-
-  moreButton: {
-    width: 42,
-
-    height: 42,
-
-    borderRadius: 21,
-
+  headerName: { fontSize: 14.5, fontWeight: "900", color: UPT.white },
+  headerStatusRow: {
+    flexDirection: "row",
     alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: "#F5F7FB",
-
-    marginLeft: 6,
+    gap: 5,
+    marginTop: 3,
   },
-
-  /* =========================
-
-     CHAT
-
-  ========================= */
-
-  chat: {
+  statusMiniDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: UPT.mint,
+  },
+  statusMiniDotOffline: { backgroundColor: "#9AB4C6" },
+  headerStatus: {
     flex: 1,
-
-    backgroundColor: "#F5F7FB",
+    minWidth: 0,
+    fontSize: 10.5,
+    color: UPT.mint,
+    fontWeight: "700",
+  },
+  headerStatusOffline: { color: "#C0D0DC" },
+  moreButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "#275675",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 7,
   },
 
+  chat: { flex: 1, backgroundColor: UPT.paper },
   chatContent: {
-    paddingHorizontal: 15,
-
-    paddingTop: 18,
-
-    paddingBottom: 24,
+    flexGrow: 1,
+    paddingHorizontal: 13,
+    paddingTop: 15,
+    paddingBottom: 23,
   },
-
-  /* =========================
-
-     TODAY
-
-  ========================= */
-
   todayBadge: {
     alignSelf: "center",
-
-    backgroundColor: "#E9EDF5",
-
-    borderRadius: 20,
-
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
     paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: "#E9F4EF",
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#D8E9E3",
+  },
+  todayText: {
+    color: UPT.jade,
+    fontSize: 9.5,
+    fontWeight: "900",
+    letterSpacing: 0.9,
+  },
 
-    paddingVertical: 6,
-
+  // Card giới thiệu chỉ hiện khi chưa có tin nhắn
+  profileIntro: {
+    marginHorizontal: 3,
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 20,
+    alignItems: "center",
     marginBottom: 20,
   },
-
-  todayText: {
-    color: "#64748B",
-
-    fontSize: 11,
-
-    fontWeight: "600",
-  },
-
-  /* =========================
-
-     PROFILE INTRO
-
-  ========================= */
-
-  profileIntro: {
+  introBadge: {
+    flexDirection: "row",
     alignItems: "center",
-
-    marginBottom: 25,
-
-    paddingHorizontal: 20,
+    gap: 6,
+    backgroundColor: UPT.mint,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+    borderRadius: 9,
+    marginBottom: 13,
   },
-
+  introBadgeText: {
+    color: UPT.navy,
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
   largeAvatar: {
-    width: 72,
-
-    height: 72,
-
-    borderRadius: 36,
-
+    width: 66,
+    height: 66,
+    borderRadius: 23,
     alignItems: "center",
-
     justifyContent: "center",
-
-    marginBottom: 10,
+    marginBottom: 9,
+    borderWidth: 2,
+    borderColor: UPT.gold,
   },
-
-  largeAvatarText: {
-    color: "#FFFFFF",
-
-    fontSize: 20,
-
-    fontWeight: "800",
-  },
-
+  largeAvatarText: { color: UPT.white, fontSize: 20, fontWeight: "900" },
   introName: {
-    color: "#111827",
-
+    color: UPT.navy,
     fontSize: 16,
-
-    fontWeight: "700",
-
+    fontWeight: "900",
     textAlign: "center",
   },
-
   introMajor: {
-    color: "#64748B",
-
-    fontSize: 12,
-
+    color: UPT.jade,
+    fontSize: 11.5,
     marginTop: 4,
-
     textAlign: "center",
+    fontWeight: "700",
   },
-
   introText: {
-    color: "#94A3B8",
-
-    fontSize: 11,
-
-    marginTop: 7,
-
+    color: UPT.muted,
+    fontSize: 11.5,
+    lineHeight: 17,
+    marginTop: 9,
     textAlign: "center",
   },
-
-  /* =========================
-
-     MESSAGE LOADING
-
-  ========================= */
-
   messagesLoading: {
     alignItems: "center",
-
     justifyContent: "center",
-
     paddingVertical: 25,
   },
-
-  messagesLoadingText: {
-    marginTop: 8,
-
-    color: "#94A3B8",
-
-    fontSize: 12,
-  },
-
-  /* =========================
-
-     NO MESSAGE
-
-  ========================= */
-
+  messagesLoadingText: { marginTop: 8, color: UPT.muted, fontSize: 12 },
   noMessages: {
     alignItems: "center",
-
     justifyContent: "center",
-
-    paddingVertical: 35,
+    paddingVertical: 20,
   },
-
-  noMessagesText: {
-    marginTop: 9,
-
-    color: "#94A3B8",
-
-    fontSize: 12,
-
-    fontWeight: "500",
-  },
-
-  /* =========================
-
-     MESSAGE ROW
-
-  ========================= */
-
-  messageRow: {
-    width: "100%",
-
-    flexDirection: "row",
-
-    marginBottom: 14,
-  },
-
-  messageRowMine: {
-    justifyContent: "flex-end",
-  },
-
-  messageRowOther: {
-    justifyContent: "flex-start",
-  },
-
-  /* =========================
-
-     SMALL AVATAR
-
-  ========================= */
-
-  smallAvatarWrapper: {
-    width: 32,
-
-    height: 32,
-
-    marginRight: 8,
-
-    marginTop: 2,
-  },
-
-  smallAvatar: {
-    width: 32,
-
-    height: 32,
-
-    borderRadius: 16,
-
+  noMessagesIcon: {
+    height: 52,
+    width: 52,
+    borderRadius: 17,
+    backgroundColor: UPT.mint,
     alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 9,
+  },
+  noMessagesText: { fontSize: 13, color: UPT.navy, fontWeight: "900" },
+  noMessagesHint: { fontSize: 11.5, color: UPT.muted, marginTop: 4 },
 
+  messageRow: { width: "100%", flexDirection: "row", marginBottom: 14 },
+  messageRowMine: { justifyContent: "flex-end" },
+  messageRowOther: { justifyContent: "flex-start" },
+  smallAvatarWrapper: { width: 31, height: 31, marginRight: 7, marginTop: 2 },
+  smallAvatar: {
+    width: 31,
+    height: 31,
+    borderRadius: 11,
+    alignItems: "center",
     justifyContent: "center",
   },
-
-  smallAvatarText: {
-    color: "#FFFFFF",
-
-    fontSize: 9,
-
-    fontWeight: "800",
-  },
-
-  /* =========================
-
-     MESSAGE GROUP
-
-  ========================= */
-
-  messageGroup: {
-    maxWidth: "78%",
-  },
-
-  messageGroupMine: {
-    alignItems: "flex-end",
-  },
-
-  messageGroupOther: {
-    alignItems: "flex-start",
-  },
-
+  smallAvatarText: { color: UPT.white, fontSize: 9, fontWeight: "900" },
+  messageGroup: { maxWidth: "81%", minWidth: 0 },
+  messageGroupMine: { alignItems: "flex-end" },
+  messageGroupOther: { alignItems: "flex-start" },
   senderName: {
-    color: "#64748B",
-
     fontSize: 10,
-
-    fontWeight: "600",
-
+    color: UPT.jade,
+    fontWeight: "800",
+    marginLeft: 8,
     marginBottom: 4,
-
-    marginLeft: 5,
   },
-
-  /* =========================
-
-     MESSAGE BUBBLE
-
-  ========================= */
-
   messageBubble: {
-    paddingHorizontal: 14,
-
-    paddingVertical: 10,
-
-    borderRadius: 18,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 16,
   },
-
-  messageBubbleMine: {
-    backgroundColor: "#2563EB",
-
-    borderBottomRightRadius: 5,
-
-    shadowColor: "#2563EB",
-
-    shadowOffset: {
-      width: 0,
-
-      height: 2,
-    },
-
-    shadowOpacity: 0.12,
-
-    shadowRadius: 4,
-
-    elevation: 2,
-  },
-
+  messageBubbleMine: { backgroundColor: UPT.navy, borderBottomRightRadius: 4 },
   messageBubbleOther: {
-    backgroundColor: "#FFFFFF",
-
-    borderBottomLeftRadius: 5,
-
+    backgroundColor: UPT.white,
+    borderBottomLeftRadius: 4,
     borderWidth: 1,
-
-    borderColor: "#E7EAF0",
-
-    shadowColor: "#000",
-
-    shadowOffset: {
-      width: 0,
-
-      height: 1,
-    },
-
-    shadowOpacity: 0.03,
-
-    shadowRadius: 3,
-
-    elevation: 1,
+    borderColor: UPT.border,
   },
-
-  messageText: {
-    fontSize: 14,
-
-    lineHeight: 21,
-  },
-
-  messageTextMine: {
-    color: "#FFFFFF",
-  },
-
-  messageTextOther: {
-    color: "#1F2937",
-  },
-
-  /* =========================
-
-     MESSAGE META
-
-  ========================= */
-
+  messageText: { fontSize: 14, lineHeight: 21 },
+  messageTextMine: { color: UPT.white },
+  messageTextOther: { color: UPT.ink },
   messageMeta: {
     flexDirection: "row",
-
     alignItems: "center",
-
+    gap: 4,
     marginTop: 4,
-
-    gap: 3,
   },
-
-  messageMetaMine: {
-    justifyContent: "flex-end",
-  },
-
-  messageMetaOther: {
-    justifyContent: "flex-start",
-  },
-
-  messageTime: {
-    color: "#94A3B8",
-
-    fontSize: 10,
-  },
-
+  messageMetaMine: { justifyContent: "flex-end" },
+  messageMetaOther: { justifyContent: "flex-start" },
+  messageTime: { color: UPT.muted, fontSize: 10 },
   messageStatus: {
-    marginLeft: 3,
-
-    alignItems: "center",
-
+    marginLeft: 2,
     justifyContent: "center",
+    alignItems: "center",
   },
 
-  /* =========================
-
-     INPUT AREA
-
-  ========================= */
-
+  // Trình soạn tin nhắn luôn nằm dưới nội dung và trong KeyboardAvoidingView
   inputArea: {
-    minHeight: 70,
-
-    backgroundColor: "#FFFFFF",
-
-    borderTopWidth: 1,
-
-    borderTopColor: "#E8ECF3",
-
     flexDirection: "row",
-
     alignItems: "flex-end",
-
+    gap: 8,
     paddingHorizontal: 11,
-
-    paddingVertical: 10,
-
-    gap: 7,
-
-    shadowColor: "#000",
-
-    shadowOffset: {
-      width: 0,
-
-      height: -2,
-    },
-
-    shadowOpacity: 0.03,
-
-    shadowRadius: 5,
-
-    elevation: 3,
+    paddingTop: 10,
+    paddingBottom: 12,
+    backgroundColor: UPT.white,
+    borderTopWidth: 1,
+    borderTopColor: UPT.border,
   },
-
   attachButton: {
-    width: 40,
-
+    width: 43,
     height: 43,
-
-    borderRadius: 21,
-
-    alignItems: "center",
-
+    borderRadius: 14,
+    backgroundColor: UPT.mint,
     justifyContent: "center",
-
-    backgroundColor: "#EEF3FF",
+    alignItems: "center",
   },
-
   inputWrapper: {
     flex: 1,
-
+    minWidth: 0,
     minHeight: 43,
-
-    maxHeight: 110,
-
-    borderRadius: 22,
-
-    backgroundColor: "#F3F5F8",
-
+    maxHeight: 126,
+    borderRadius: 15,
+    backgroundColor: UPT.paper,
     borderWidth: 1,
-
-    borderColor: "#E7EAF0",
-
-    paddingLeft: 15,
-
-    paddingRight: 10,
-
+    borderColor: UPT.border,
+    paddingLeft: 13,
+    paddingRight: 8,
     justifyContent: "center",
   },
-
   input: {
     minHeight: 43,
-
-    maxHeight: 90,
-
-    color: "#111827",
-
-    fontSize: 14,
-
+    maxHeight: 107,
+    fontSize: 13.5,
     lineHeight: 20,
-
-    paddingTop: 10,
-
-    paddingBottom: 10,
-
+    color: UPT.ink,
+    paddingVertical: 10,
     paddingRight: 3,
+    textAlignVertical: "center",
   },
-
   inputCount: {
-    position: "absolute",
-
-    right: 10,
-
-    bottom: 2,
-
-    color: "#94A3B8",
-
     fontSize: 9,
+    alignSelf: "flex-end",
+    paddingBottom: 3,
+    paddingRight: 5,
+    color: UPT.muted,
   },
-
   sendButton: {
     width: 43,
-
     height: 43,
-
-    borderRadius: 22,
-
-    backgroundColor: "#2563EB",
-
+    borderRadius: 14,
+    backgroundColor: UPT.jade,
     alignItems: "center",
-
     justifyContent: "center",
-
-    shadowColor: "#2563EB",
-
-    shadowOffset: {
-      width: 0,
-
-      height: 3,
-    },
-
-    shadowOpacity: 0.2,
-
-    shadowRadius: 5,
-
-    elevation: 3,
   },
+  sendButtonDisabled: { backgroundColor: "#E1E7E9" },
 
-  sendButtonDisabled: {
-    backgroundColor: "#E5E7EB",
-
-    shadowOpacity: 0,
-
-    elevation: 0,
-  },
-
-  imageMessageContainer: {
-    maxWidth: 250,
-  },
-
+  imageMessageContainer: { maxWidth: 250 },
   messageImagesGrid: {
     flexDirection: "row",
-
     flexWrap: "wrap",
-
     gap: 4,
-
     maxWidth: 230,
   },
-
-  messageImagesGridSingle: {
-    maxWidth: 230,
-  },
-
+  messageImagesGridSingle: { maxWidth: 230 },
   messageImage: {
-    width: 110,
-
-    height: 110,
-
-    borderRadius: 12,
-
-    backgroundColor: "#E5E7EB",
+    width: 109,
+    height: 109,
+    borderRadius: 13,
+    backgroundColor: UPT.border,
   },
+  messageImageSingle: { width: 218, height: 218, borderRadius: 16 },
+  messageTextWithImages: { marginTop: 6 },
 
-  messageImageSingle: {
-    width: 220,
-
-    height: 220,
-
-    borderRadius: 16,
+  viewerScreen: { flex: 1, backgroundColor: "#0D2132" },
+  viewerHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-
-  messageTextWithImages: {
-    marginTop: 5,
+  viewerBrand: { flexDirection: "row", alignItems: "center", gap: 7 },
+  viewerBrandText: {
+    color: UPT.white,
+    fontWeight: "900",
+    letterSpacing: 1,
+    fontSize: 10,
   },
+  viewerClose: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: UPT.navySoft,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  viewerImage: { flex: 1, width: "100%", height: "100%" },
 });

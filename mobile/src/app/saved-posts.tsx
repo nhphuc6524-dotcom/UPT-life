@@ -1,139 +1,144 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-
+import { router, Stack, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
-    API_URL,
-    getSavedPosts,
-    toggleSavePost,
-    type Post,
+  API_URL,
+  getSavedPosts,
+  toggleLike,
+  toggleSavePost,
+  type Post,
 } from "../services/api";
-
 import { getCurrentUserId } from "../services/auth";
 
-import { COLORS } from "@/constants/colors";
+// UPT Life – Campus Hub: dùng chung với Home, Bài viết của tôi và Cài đặt.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  mintSoft: "#E5F5EF",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+  red: "#C94C55",
+  redLight: "#FFF0F0",
+} as const;
 
-// ============================================================
-// HELPERS
-// ============================================================
+type PostFilter = "all" | "photos";
+type PostSort = "newest" | "oldest";
+type SheetMode = "options" | "confirm-remove";
 
-function getMediaUrl(value?: string | null) {
-  if (!value) {
-    return null;
-  }
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  return `${API_URL}${value}`;
+function getMediaUrl(value?: string | null): string {
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  return `${API_URL.replace(/\/$/, "")}/${value.replace(/^\//, "")}`;
 }
 
-function getInitials(name: string) {
+function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
-
-  if (words.length === 0) {
-    return "UP";
-  }
-
-  if (words.length === 1) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-
+  if (words.length === 0) return "UP";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-function formatTime(dateString: string) {
-  const date = new Date(dateString);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const now = new Date();
-
-  const diffSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-  if (diffSeconds < 60) {
-    return "Vừa xong";
-  }
-
-  if (diffSeconds < 3600) {
-    return `${Math.floor(diffSeconds / 60)} phút trước`;
-  }
-
-  if (diffSeconds < 86400) {
-    return `${Math.floor(diffSeconds / 3600)} giờ trước`;
-  }
-
-  if (diffSeconds < 604800) {
-    return `${Math.floor(diffSeconds / 86400)} ngày trước`;
-  }
-
+function formatTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Gần đây";
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 60) return "Vừa xong";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} phút trước`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} giờ trước`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)} ngày trước`;
   return date.toLocaleDateString("vi-VN");
 }
 
-// ============================================================
-// SCREEN
-// ============================================================
+function getSaveCount(post: Post): number | null {
+  const item = post as Post & {
+    saveCount?: number;
+    savedCount?: number;
+    savesCount?: number;
+    _count?: { savedBy?: number };
+  };
+  const count =
+    item.saveCount ??
+    item.savedCount ??
+    item.savesCount ??
+    item._count?.savedBy;
+  return typeof count === "number" && Number.isFinite(count)
+    ? Math.max(0, Math.trunc(count))
+    : null;
+}
+
+function hasPhotos(post: Post): boolean {
+  return Array.isArray(post.images) && post.images.length > 0;
+}
 
 export default function SavedPostsScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
-
   const [loading, setLoading] = useState(true);
-
   const [refreshing, setRefreshing] = useState(false);
-
+  const [loadError, setLoadError] = useState(false);
   const [removingId, setRemovingId] = useState<number | null>(null);
+  const [likingId, setLikingId] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PostFilter>("all");
+  const [sort, setSort] = useState<PostSort>("newest");
+  const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
+  const [sheetMode, setSheetMode] = useState<SheetMode>("options");
 
-  // ============================================================
-  // LOAD
-  // ============================================================
+  const fetchingRef = useRef(false);
+  const loadedOnceRef = useRef(false);
 
   const loadPosts = useCallback(async (showLoading = false) => {
+    if (fetchingRef.current) {
+      setRefreshing(false);
+      return;
+    }
+    fetchingRef.current = true;
+    if (showLoading) setLoading(true);
+
     try {
-      if (showLoading) {
-        setLoading(true);
-      }
-
       const userId = await getCurrentUserId();
-
       if (!userId) {
         router.replace("/login");
         return;
       }
-
       const data = await getSavedPosts(userId);
-
-      /*
-       * Không hiển thị Confession
-       * trong danh sách bài đã lưu.
-       */
-      setPosts(data.filter((post) => !post.isAnonymous));
+      // Backend không hỗ trợ lưu Confession; giữ nguyên quy tắc hiện có.
+      setPosts(
+        (Array.isArray(data) ? data : []).filter((post) => !post.isAnonymous),
+      );
+      setLoadError(false);
     } catch (error) {
       console.error("LOAD SAVED POSTS ERROR:", error);
-
+      setLoadError(true);
       Alert.alert(
-        "Không thể tải",
-        error instanceof Error
-          ? error.message
-          : "Không thể tải bài viết đã lưu.",
+        "Không thể tải bài viết đã lưu",
+        error instanceof Error ? error.message : "Vui lòng thử lại.",
       );
     } finally {
+      loadedOnceRef.current = true;
+      fetchingRef.current = false;
       setLoading(false);
       setRefreshing(false);
     }
@@ -141,215 +146,419 @@ export default function SavedPostsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      loadPosts(true);
+      void loadPosts(!loadedOnceRef.current);
     }, [loadPosts]),
   );
 
-  // ============================================================
-  // REFRESH
-  // ============================================================
-
-  const handleRefresh = useCallback(() => {
+  const refresh = () => {
     setRefreshing(true);
-    loadPosts(false);
-  }, [loadPosts]);
+    void loadPosts(false);
+  };
 
-  // ============================================================
-  // REMOVE SAVED POST
-  // ============================================================
+  const photoCount = useMemo(() => posts.filter(hasPhotos).length, [posts]);
 
-  const handleRemoveSavedPost = async (postId: number) => {
-    if (removingId) {
+  const visiblePosts = useMemo(() => {
+    const keyword = query.trim().toLocaleLowerCase("vi-VN");
+    return posts
+      .filter((post) => filter === "all" || hasPhotos(post))
+      .filter((post) => {
+        if (!keyword) return true;
+        const text = `${post.content ?? ""} ${post.author?.fullName ?? ""}`;
+        return text.toLocaleLowerCase("vi-VN").includes(keyword);
+      })
+      .sort((a, b) => {
+        const timeA = new Date(a.createdAt).getTime() || 0;
+        const timeB = new Date(b.createdAt).getTime() || 0;
+        return sort === "newest" ? timeB - timeA : timeA - timeB;
+      });
+  }, [posts, query, filter, sort]);
+
+  const selectedPost = posts.find((post) => post.id === selectedPostId) ?? null;
+
+  const openPost = (postId: number) => {
+    setSelectedPostId(null);
+    setSheetMode("options");
+    router.push({ pathname: "/post/[id]", params: { id: String(postId) } });
+  };
+
+  const openMenu = (postId: number) => {
+    setSheetMode("options");
+    setSelectedPostId(postId);
+  };
+
+  const closeMenu = () => {
+    if (removingId !== null) return;
+    setSelectedPostId(null);
+    setSheetMode("options");
+  };
+
+  const handleLike = async (postId: number) => {
+    if (likingId !== null) return;
+    const previous = posts.find((post) => post.id === postId);
+    if (!previous) return;
+
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      router.replace("/login");
+      return;
+    }
+
+    setLikingId(postId);
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: post.liked ? Math.max(0, post.likes - 1) : post.likes + 1,
+            }
+          : post,
+      ),
+    );
+    try {
+      const response = await toggleLike(postId, userId);
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId
+            ? { ...post, liked: response.liked, likes: response.likes }
+            : post,
+        ),
+      );
+    } catch (error) {
+      console.error("LIKE SAVED POST ERROR:", error);
+      setPosts((current) =>
+        current.map((post) => (post.id === postId ? previous : post)),
+      );
+      Alert.alert("Lỗi", "Không thể cập nhật lượt thích.");
+    } finally {
+      setLikingId(null);
+    }
+  };
+
+  const removeSavedPost = async () => {
+    if (selectedPostId === null || removingId !== null) return;
+    const postId = selectedPostId;
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      router.replace("/login");
       return;
     }
 
     try {
       setRemovingId(postId);
-
-      const userId = await getCurrentUserId();
-
-      if (!userId) {
-        router.replace("/login");
-        return;
-      }
-
-      const saved = await toggleSavePost(postId, userId);
-
-      /*
-       * Nếu endpoint toggle hoạt động đúng,
-       * bài đang lưu sẽ trở thành false.
-       */
-      if (!saved) {
+      const isSaved = await toggleSavePost(postId, userId);
+      if (!isSaved) {
         setPosts((current) => current.filter((post) => post.id !== postId));
       } else {
-        /*
-         * Trường hợp dữ liệu không đồng bộ:
-         * tải lại danh sách từ server.
-         */
+        // Nếu trạng thái từ API không khớp, đồng bộ lại từ server.
         await loadPosts(false);
       }
+      setSelectedPostId(null);
+      setSheetMode("options");
     } catch (error) {
       console.error("REMOVE SAVED POST ERROR:", error);
-
       Alert.alert(
-        "Lỗi",
-        error instanceof Error ? error.message : "Không thể bỏ lưu bài viết.",
+        "Không thể bỏ lưu",
+        error instanceof Error ? error.message : "Vui lòng thử lại.",
       );
     } finally {
       setRemovingId(null);
     }
   };
 
-  const confirmRemove = (postId: number) => {
-    Alert.alert(
-      "Bỏ lưu bài viết",
-      "Bạn có muốn xóa bài viết này khỏi danh sách đã lưu?",
-      [
-        {
-          text: "Hủy",
-          style: "cancel",
-        },
-
-        {
-          text: "Bỏ lưu",
-          style: "destructive",
-
-          onPress: () => handleRemoveSavedPost(postId),
-        },
-      ],
-    );
-  };
-
-  // ============================================================
-  // UI
-  // ============================================================
-
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: false,
-        }}
-      />
-
+      <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView style={styles.container} edges={["top"]}>
-        {/* HEADER */}
-
         <View style={styles.header}>
           <TouchableOpacity
-            style={styles.headerButton}
-            activeOpacity={0.7}
+            style={styles.backButton}
             onPress={() => router.back()}
+            activeOpacity={0.75}
+            accessibilityLabel="Quay lại"
           >
-            <Ionicons name="arrow-back" size={23} color={COLORS.text} />
+            <Ionicons name="arrow-back" size={22} color={UPT.white} />
           </TouchableOpacity>
-
           <View style={styles.headerCenter}>
+            <Text style={styles.headerEyebrow}>UPT LIFE / GÓC CỦA BẠN</Text>
             <Text style={styles.headerTitle}>Bài viết đã lưu</Text>
-
-            <Text style={styles.headerSubtitle}>{posts.length} bài viết</Text>
           </View>
-
-          <View style={styles.headerButton} />
+          <TouchableOpacity
+            style={styles.headerAction}
+            onPress={() => router.replace("/(tabs)")}
+            activeOpacity={0.75}
+            accessibilityLabel="Đi đến bảng tin"
+          >
+            <Ionicons name="compass-outline" size={22} color={UPT.navy} />
+          </TouchableOpacity>
         </View>
-
-        {/* LOADING */}
 
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-
-            <Text style={styles.loadingText}>Đang tải bài viết...</Text>
+            <ActivityIndicator size="large" color={UPT.jade} />
+            <Text style={styles.loadingText}>Đang tải bài viết đã lưu...</Text>
           </View>
         ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.scrollContent}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
-                onRefresh={handleRefresh}
+                onRefresh={refresh}
+                colors={[UPT.jade]}
+                tintColor={UPT.jade}
               />
             }
           >
-            {/* EMPTY */}
+            <View style={styles.hero}>
+              <View style={styles.heroCopy}>
+                <View style={styles.heroLabelRow}>
+                  <Ionicons name="bookmark" size={14} color={UPT.gold} />
+                  <Text style={styles.heroEyebrow}>BỘ SƯU TẬP CỦA BẠN</Text>
+                </View>
+                <Text style={styles.heroTitle}>
+                  Giữ lại điều bạn yêu thích.
+                </Text>
+                <Text style={styles.heroSubtitle}>
+                  Những câu chuyện đáng nhớ từ cộng đồng sinh viên UPT.
+                </Text>
+              </View>
+              <View style={styles.heroCount}>
+                <Text style={styles.heroCountNumber}>{posts.length}</Text>
+                <Text style={styles.heroCountLabel}>đã lưu</Text>
+              </View>
+            </View>
 
-            {posts.length === 0 ? (
-              <View style={styles.empty}>
+            <View style={styles.quickSummary}>
+              <View style={styles.summaryIcon}>
+                <Ionicons name="images-outline" size={19} color={UPT.jade} />
+              </View>
+              <Text style={styles.summaryText} numberOfLines={2}>
+                <Text style={styles.summaryStrong}>{photoCount}</Text> bài viết
+                có ảnh
+              </Text>
+              <TouchableOpacity
+                style={styles.exploreChip}
+                activeOpacity={0.8}
+                onPress={() => router.replace("/(tabs)")}
+              >
+                <Ionicons name="compass-outline" size={16} color={UPT.navy} />
+                <Text style={styles.exploreText}>Khám phá</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.sectionHeading}>
+              <View style={styles.sectionIcon}>
+                <Ionicons name="bookmark-outline" size={18} color={UPT.navy} />
+              </View>
+              <View style={styles.sectionCopy}>
+                <Text style={styles.sectionTitle}>Thư viện bài viết</Text>
+                <Text style={styles.sectionHint}>
+                  Tìm lại nội dung bạn đã lưu
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.searchBox}>
+              <Ionicons name="search-outline" size={19} color={UPT.muted} />
+              <TextInput
+                style={styles.searchInput}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Tìm bài viết hoặc tên tác giả..."
+                placeholderTextColor={UPT.muted}
+                returnKeyType="search"
+                autoCapitalize="none"
+              />
+              {query.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => setQuery("")}
+                  accessibilityLabel="Xóa từ khóa tìm kiếm"
+                >
+                  <Ionicons name="close-circle" size={19} color={UPT.muted} />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <View style={styles.filterRow}>
+              <View style={styles.filterGroup}>
+                <TouchableOpacity
+                  style={[
+                    styles.filterChip,
+                    filter === "all" && styles.filterChipActive,
+                  ]}
+                  onPress={() => setFilter("all")}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      styles.filterLabel,
+                      filter === "all" && styles.filterLabelActive,
+                    ]}
+                  >
+                    Tất cả ({posts.length})
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.filterChip,
+                    filter === "photos" && styles.filterChipActive,
+                  ]}
+                  onPress={() => setFilter("photos")}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      styles.filterLabel,
+                      filter === "photos" && styles.filterLabelActive,
+                    ]}
+                  >
+                    Có ảnh ({photoCount})
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={styles.sortButton}
+                onPress={() =>
+                  setSort((current) =>
+                    current === "newest" ? "oldest" : "newest",
+                  )
+                }
+                activeOpacity={0.75}
+                accessibilityLabel={
+                  sort === "newest" ? "Sắp xếp mới nhất" : "Sắp xếp cũ nhất"
+                }
+              >
+                <Ionicons
+                  name="swap-vertical-outline"
+                  size={17}
+                  color={UPT.navy}
+                />
+                <Text style={styles.sortText}>
+                  {sort === "newest" ? "Mới" : "Cũ"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {loadError && posts.length === 0 ? (
+              <View style={styles.emptyCard}>
                 <View style={styles.emptyIcon}>
                   <Ionicons
-                    name="bookmark-outline"
-                    size={36}
-                    color={COLORS.primary}
+                    name="cloud-offline-outline"
+                    size={30}
+                    color={UPT.navy}
                   />
                 </View>
-
-                <Text style={styles.emptyTitle}>Chưa có bài viết đã lưu</Text>
-
+                <Text style={styles.emptyTitle}>Không tải được bài viết</Text>
                 <Text style={styles.emptyDescription}>
-                  Khi bạn lưu một bài viết, bài viết đó sẽ xuất hiện ở đây.
+                  Hãy kiểm tra kết nối mạng rồi thử lại.
                 </Text>
-
                 <TouchableOpacity
-                  style={styles.exploreButton}
-                  onPress={() => router.replace("/(tabs)")}
+                  style={styles.emptyButton}
+                  onPress={() => void loadPosts(true)}
                 >
-                  <Text style={styles.exploreButtonText}>Xem bảng tin</Text>
+                  <Text style={styles.emptyButtonText}>Thử lại</Text>
+                </TouchableOpacity>
+              </View>
+            ) : visiblePosts.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <View style={styles.emptyIcon}>
+                  <Ionicons
+                    name={
+                      query.trim()
+                        ? "search-outline"
+                        : filter === "photos"
+                          ? "images-outline"
+                          : "bookmark-outline"
+                    }
+                    size={30}
+                    color={UPT.navy}
+                  />
+                </View>
+                <Text style={styles.emptyTitle}>
+                  {query.trim()
+                    ? "Không tìm thấy bài viết"
+                    : filter === "photos"
+                      ? "Chưa có bài viết kèm ảnh"
+                      : "Bạn chưa lưu bài viết nào"}
+                </Text>
+                <Text style={styles.emptyDescription}>
+                  {query.trim()
+                    ? "Thử tìm bằng nội dung hoặc tên tác giả khác."
+                    : filter === "photos"
+                      ? "Hãy xem lại các bài viết đã lưu hoặc chọn Tất cả."
+                      : "Những bài viết bạn lưu sẽ xuất hiện tại đây."}
+                </Text>
+                <TouchableOpacity
+                  style={styles.emptyButton}
+                  onPress={() => {
+                    if (query.trim()) setQuery("");
+                    else if (filter === "photos") setFilter("all");
+                    else router.replace("/(tabs)");
+                  }}
+                >
+                  <Text style={styles.emptyButtonText}>
+                    {query.trim()
+                      ? "Xóa tìm kiếm"
+                      : filter === "photos"
+                        ? "Xem tất cả"
+                        : "Khám phá bảng tin"}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              posts.map((post) => {
-                const avatarUrl = getMediaUrl(post.author?.avatarUrl);
-
-                const firstImage = post.images?.[0];
-
-                const firstImageUrl = getMediaUrl(firstImage?.imageUrl);
+              visiblePosts.map((post) => {
+                const authorName = post.author?.fullName || "Sinh viên UPT";
+                const avatarUri = getMediaUrl(post.author?.avatarUrl);
+                const postImages = Array.isArray(post.images)
+                  ? post.images
+                  : [];
+                const imageUri = getMediaUrl(postImages[0]?.imageUrl);
+                const saveCount = getSaveCount(post);
 
                 return (
-                  <View key={post.id} style={styles.card}>
-                    {/* AUTHOR */}
-
-                    <View style={styles.authorRow}>
+                  <View key={post.id} style={styles.postCard}>
+                    <View style={styles.postTop}>
                       <TouchableOpacity
-                        style={styles.authorLeft}
-                        activeOpacity={0.8}
-                        onPress={() =>
+                        style={styles.authorArea}
+                        activeOpacity={0.75}
+                        onPress={() => {
+                          if (!post.author?.id) return;
                           router.push({
                             pathname: "/students/[id]",
-
-                            params: {
-                              id: String(post.author.id),
-                            },
-                          })
-                        }
+                            params: { id: String(post.author.id) },
+                          });
+                        }}
+                        disabled={!post.author?.id}
                       >
-                        {avatarUrl ? (
+                        {avatarUri ? (
                           <Image
-                            source={{
-                              uri: avatarUrl,
-                            }}
+                            source={{ uri: avatarUri }}
                             style={styles.avatar}
                           />
                         ) : (
                           <View style={[styles.avatar, styles.avatarFallback]}>
                             <Text style={styles.avatarText}>
-                              {getInitials(post.author.fullName)}
+                              {getInitials(authorName)}
                             </Text>
                           </View>
                         )}
-
                         <View style={styles.authorInfo}>
                           <Text style={styles.authorName} numberOfLines={1}>
-                            {post.author.fullName}
+                            {authorName}
                           </Text>
-
                           <View style={styles.metaRow}>
+                            <Ionicons
+                              name="time-outline"
+                              size={12}
+                              color={UPT.muted}
+                            />
                             <Text style={styles.metaText}>
                               {formatTime(post.createdAt)}
                             </Text>
-
-                            <Text style={styles.metaDot}>•</Text>
-
                             <Ionicons
                               name={
                                 post.privacy === "FRIENDS"
@@ -357,328 +566,675 @@ export default function SavedPostsScreen() {
                                   : "globe-outline"
                               }
                               size={12}
-                              color={COLORS.textSecondary}
+                              color={UPT.muted}
                             />
                           </View>
                         </View>
                       </TouchableOpacity>
-
                       <TouchableOpacity
-                        style={styles.bookmarkButton}
-                        disabled={removingId === post.id}
-                        onPress={() => confirmRemove(post.id)}
+                        style={styles.moreButton}
+                        onPress={() => openMenu(post.id)}
+                        accessibilityLabel="Tùy chọn bài viết đã lưu"
+                        activeOpacity={0.75}
                       >
-                        {removingId === post.id ? (
-                          <ActivityIndicator
-                            size="small"
-                            color={COLORS.primary}
-                          />
-                        ) : (
-                          <Ionicons
-                            name="bookmark"
-                            size={22}
-                            color={COLORS.primary}
-                          />
-                        )}
+                        <Ionicons
+                          name="ellipsis-horizontal"
+                          size={21}
+                          color={UPT.navy}
+                        />
                       </TouchableOpacity>
                     </View>
 
-                    {/* POST */}
+                    {Boolean(post.content?.trim()) && (
+                      <TouchableOpacity
+                        style={styles.postContentTap}
+                        activeOpacity={0.9}
+                        onPress={() => openPost(post.id)}
+                      >
+                        <Text style={styles.postText} numberOfLines={6}>
+                          {post.content}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
 
-                    <TouchableOpacity
-                      activeOpacity={0.9}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/post/[id]",
-
-                          params: {
-                            id: String(post.id),
-                          },
-                        })
-                      }
-                    >
-                      {!!post.content && (
-                        <Text style={styles.postContent}>{post.content}</Text>
-                      )}
-
-                      {firstImageUrl && (
+                    {Boolean(imageUri) && (
+                      <TouchableOpacity
+                        style={styles.previewFrame}
+                        activeOpacity={0.9}
+                        onPress={() => openPost(post.id)}
+                      >
                         <Image
-                          source={{
-                            uri: firstImageUrl,
-                          }}
-                          style={styles.postImage}
+                          source={{ uri: imageUri }}
+                          style={styles.previewImage}
                           resizeMode="cover"
                         />
-                      )}
-                    </TouchableOpacity>
+                        {postImages.length > 1 && (
+                          <View style={styles.imageCountBadge}>
+                            <Ionicons
+                              name="images-outline"
+                              size={13}
+                              color={UPT.white}
+                            />
+                            <Text style={styles.imageCountText}>
+                              {postImages.length} ảnh
+                            </Text>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    )}
 
-                    {/* STATS */}
-
-                    <View style={styles.stats}>
-                      <View style={styles.statItem}>
-                        <Ionicons
-                          name={post.liked ? "heart" : "heart-outline"}
-                          size={17}
-                          color={post.liked ? "#DC2626" : COLORS.textSecondary}
-                        />
-
-                        <Text style={styles.statText}>{post.likes}</Text>
+                    <View style={styles.statsRow}>
+                      <View style={styles.statPiece}>
+                        <Ionicons name="heart" size={13} color={UPT.red} />
+                        <Text style={styles.statText}>
+                          {post.likes} lượt thích
+                        </Text>
                       </View>
+                      <View style={styles.statPiece}>
+                        <Ionicons
+                          name="chatbubble"
+                          size={12}
+                          color={UPT.jade}
+                        />
+                        <Text style={styles.statText}>
+                          {post.comments} bình luận
+                        </Text>
+                      </View>
+                      <View style={styles.statPiece}>
+                        <Ionicons name="bookmark" size={12} color={UPT.navy} />
+                        <Text style={styles.statText}>
+                          {saveCount === null ? "—" : saveCount} lưu
+                        </Text>
+                      </View>
+                    </View>
 
-                      <View style={styles.statItem}>
+                    <View style={styles.actionRow}>
+                      <TouchableOpacity
+                        style={[
+                          styles.actionButton,
+                          post.liked && styles.likedAction,
+                        ]}
+                        onPress={() => void handleLike(post.id)}
+                        activeOpacity={0.75}
+                        disabled={likingId !== null}
+                      >
+                        {likingId === post.id ? (
+                          <ActivityIndicator size="small" color={UPT.red} />
+                        ) : (
+                          <Ionicons
+                            name={post.liked ? "heart" : "heart-outline"}
+                            size={18}
+                            color={post.liked ? UPT.red : UPT.navy}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.actionText,
+                            post.liked && styles.likedText,
+                          ]}
+                        >
+                          Thích
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.actionButton}
+                        onPress={() => openPost(post.id)}
+                        activeOpacity={0.75}
+                      >
                         <Ionicons
                           name="chatbubble-outline"
-                          size={16}
-                          color={COLORS.textSecondary}
+                          size={18}
+                          color={UPT.navy}
                         />
-
-                        <Text style={styles.statText}>{post.comments}</Text>
-                      </View>
-
-                      <View style={styles.savedLabel}>
-                        <Ionicons
-                          name="bookmark"
-                          size={13}
-                          color={COLORS.primary}
-                        />
-
-                        <Text style={styles.savedLabelText}>Đã lưu</Text>
-                      </View>
+                        <Text style={styles.actionText}>Bình luận</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.actionButton, styles.savedAction]}
+                        onPress={() => {
+                          setSelectedPostId(post.id);
+                          setSheetMode("confirm-remove");
+                        }}
+                        activeOpacity={0.75}
+                        disabled={removingId !== null}
+                      >
+                        <Ionicons name="bookmark" size={18} color={UPT.jade} />
+                        <Text style={[styles.actionText, styles.savedText]}>
+                          Đã lưu
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
                 );
               })
             )}
+
+            <Text style={styles.footerText}>UPT LIFE · CHUYỆN SÂN TRƯỜNG</Text>
           </ScrollView>
         )}
+
+        <Modal
+          visible={selectedPostId !== null}
+          transparent
+          animationType="slide"
+          onRequestClose={closeMenu}
+        >
+          <View style={styles.sheetOverlay}>
+            <Pressable style={styles.sheetBackdrop} onPress={closeMenu} />
+            <View style={styles.sheet}>
+              <View style={styles.sheetHandle} />
+              {sheetMode === "options" ? (
+                <>
+                  <Text style={styles.sheetTitle}>Bài viết đã lưu</Text>
+                  <Text style={styles.sheetExcerpt} numberOfLines={2}>
+                    {selectedPost?.content?.trim() || "Bài viết có hình ảnh"}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.sheetAction}
+                    onPress={() => selectedPost && openPost(selectedPost.id)}
+                  >
+                    <View style={styles.sheetActionIcon}>
+                      <Ionicons
+                        name="open-outline"
+                        size={19}
+                        color={UPT.navy}
+                      />
+                    </View>
+                    <Text style={styles.sheetActionText}>
+                      Xem chi tiết bài viết
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={17}
+                      color={UPT.muted}
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.sheetAction}
+                    onPress={() => setSheetMode("confirm-remove")}
+                  >
+                    <View
+                      style={[styles.sheetActionIcon, styles.removeActionIcon]}
+                    >
+                      <Ionicons
+                        name="bookmark-outline"
+                        size={19}
+                        color={UPT.red}
+                      />
+                    </View>
+                    <Text style={[styles.sheetActionText, styles.dangerText]}>
+                      Bỏ lưu bài viết
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={17}
+                      color={UPT.red}
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.sheetClose}
+                    onPress={closeMenu}
+                  >
+                    <Text style={styles.sheetCloseText}>Đóng</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <View style={styles.removeTitleRow}>
+                    <View style={styles.removePromptIcon}>
+                      <Ionicons
+                        name="bookmark-outline"
+                        size={21}
+                        color={UPT.red}
+                      />
+                    </View>
+                    <Text style={styles.sheetTitle}>Bỏ lưu bài viết?</Text>
+                  </View>
+                  <Text style={styles.removePromptText}>
+                    Bài viết chỉ được gỡ khỏi danh sách đã lưu, không bị xóa
+                    khỏi UPT Life.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.confirmRemoveButton}
+                    disabled={removingId !== null}
+                    onPress={() => void removeSavedPost()}
+                  >
+                    {removingId !== null ? (
+                      <ActivityIndicator size="small" color={UPT.white} />
+                    ) : (
+                      <Ionicons
+                        name="bookmark-outline"
+                        size={19}
+                        color={UPT.white}
+                      />
+                    )}
+                    <Text style={styles.confirmRemoveText}>
+                      {removingId !== null
+                        ? "Đang bỏ lưu..."
+                        : "Xác nhận bỏ lưu"}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.sheetClose}
+                    disabled={removingId !== null}
+                    onPress={() => setSheetMode("options")}
+                  >
+                    <Text style={styles.sheetCloseText}>Quay lại</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </>
   );
 }
 
-// ============================================================
-// STYLE
-// ============================================================
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-
+  container: { flex: 1, backgroundColor: UPT.paper },
   header: {
-    minHeight: 62,
-    paddingHorizontal: 14,
+    minHeight: 70,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    backgroundColor: UPT.navy,
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.background,
   },
-
-  headerButton: {
-    width: 42,
-    height: 42,
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.navySoft,
+  },
+  headerCenter: { flex: 1, marginLeft: 12, marginRight: 8 },
+  headerEyebrow: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: UPT.gold,
+    letterSpacing: 1.2,
+  },
+  headerTitle: {
+    fontSize: 19,
+    fontWeight: "900",
+    color: UPT.white,
+    marginTop: 3,
+  },
+  headerAction: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: UPT.gold,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  headerCenter: {
-    flex: 1,
-    alignItems: "center",
-  },
-
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: COLORS.text,
-  },
-
-  headerSubtitle: {
-    marginTop: 2,
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-
-  content: {
-    padding: 14,
-    paddingBottom: 40,
-  },
-
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 20,
   },
-
-  loadingText: {
-    marginTop: 12,
-    color: COLORS.textSecondary,
-  },
-
-  empty: {
+  loadingText: { color: UPT.muted, fontSize: 13, marginTop: 12 },
+  scrollContent: { paddingHorizontal: 15, paddingTop: 16, paddingBottom: 44 },
+  hero: {
+    backgroundColor: UPT.navy,
+    borderRadius: 20,
+    padding: 17,
+    minHeight: 138,
+    flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 30,
-    paddingTop: 100,
+    gap: 10,
   },
-
-  emptyIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: COLORS.primaryLight,
+  heroCopy: { flex: 1 },
+  heroLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  heroEyebrow: {
+    color: UPT.gold,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  heroTitle: {
+    color: UPT.white,
+    fontSize: 19,
+    lineHeight: 25,
+    fontWeight: "900",
+    marginTop: 11,
+  },
+  heroSubtitle: {
+    color: "#DCE9EB",
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 7,
+  },
+  heroCount: {
+    backgroundColor: UPT.gold,
+    borderRadius: 16,
+    minWidth: 75,
+    minHeight: 85,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  heroCountNumber: { color: UPT.navy, fontSize: 29, fontWeight: "900" },
+  heroCountLabel: { color: UPT.navy, fontSize: 10, fontWeight: "700" },
+  quickSummary: {
+    marginTop: 10,
+    backgroundColor: UPT.mint,
+    borderRadius: 16,
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 11,
+    gap: 8,
+  },
+  summaryIcon: {
+    width: 35,
+    height: 35,
+    borderRadius: 11,
+    backgroundColor: UPT.white,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  emptyTitle: {
-    marginTop: 18,
-    fontSize: 18,
-    fontWeight: "800",
-    color: COLORS.text,
-  },
-
-  emptyDescription: {
-    marginTop: 8,
-    textAlign: "center",
-    lineHeight: 20,
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-
-  exploreButton: {
-    marginTop: 22,
-    paddingHorizontal: 22,
-    height: 44,
+  summaryText: { flex: 1, color: UPT.navy, fontSize: 12 },
+  summaryStrong: { fontSize: 14, fontWeight: "900" },
+  exploreChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderRadius: 12,
-    backgroundColor: COLORS.primary,
+    backgroundColor: UPT.white,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  exploreText: { fontSize: 11, fontWeight: "800", color: UPT.navy },
+  sectionHeading: {
+    marginTop: 21,
+    marginBottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+  sectionIcon: {
+    width: 33,
+    height: 33,
+    borderRadius: 11,
+    backgroundColor: UPT.mist,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  exploreButtonText: {
-    color: COLORS.white,
-    fontWeight: "700",
-  },
-
-  card: {
-    marginBottom: 14,
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  authorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  authorLeft: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-  },
-
-  avatarFallback: {
-    backgroundColor: COLORS.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  avatarText: {
-    color: COLORS.primary,
-    fontWeight: "800",
-    fontSize: 13,
-  },
-
-  authorInfo: {
-    flex: 1,
-    marginLeft: 10,
-  },
-
-  authorName: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: COLORS.text,
-  },
-
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 4,
-  },
-
-  metaText: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-
-  metaDot: {
-    marginHorizontal: 5,
-    color: COLORS.textSecondary,
-  },
-
-  bookmarkButton: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  postContent: {
-    marginTop: 13,
-    fontSize: 14,
-    lineHeight: 21,
-    color: COLORS.text,
-  },
-
-  postImage: {
-    marginTop: 12,
-    width: "100%",
-    height: 220,
+  sectionCopy: { flex: 1 },
+  sectionTitle: { fontSize: 16, fontWeight: "900", color: UPT.ink },
+  sectionHint: { fontSize: 11, color: UPT.muted, marginTop: 3 },
+  searchBox: {
+    height: 47,
     borderRadius: 14,
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  stats: {
-    marginTop: 13,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.border,
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
     flexDirection: "row",
     alignItems: "center",
+    paddingHorizontal: 12,
+    marginBottom: 11,
   },
-
-  statItem: {
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: UPT.ink,
+    paddingHorizontal: 9,
+    height: 45,
+  },
+  filterRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginRight: 18,
+    gap: 6,
+    marginBottom: 12,
   },
-
-  statText: {
-    marginLeft: 5,
+  filterGroup: { flex: 1, flexDirection: "row", gap: 5 },
+  filterChip: {
+    borderRadius: 12,
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    paddingHorizontal: 11,
+    height: 36,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  filterChipActive: { backgroundColor: UPT.navy, borderColor: UPT.navy },
+  filterLabel: { fontSize: 11, fontWeight: "700", color: UPT.muted },
+  filterLabelActive: { color: UPT.white },
+  sortButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.mist,
+    borderRadius: 12,
+    gap: 3,
+    paddingHorizontal: 9,
+    minHeight: 36,
+  },
+  sortText: { fontSize: 11, fontWeight: "800", color: UPT.navy },
+  postCard: {
+    padding: 14,
+    backgroundColor: UPT.white,
+    marginBottom: 12,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: UPT.border,
+  },
+  postTop: { flexDirection: "row", alignItems: "center" },
+  authorArea: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    minWidth: 0,
+  },
+  avatar: { width: 43, height: 43, borderRadius: 15 },
+  avatarFallback: {
+    backgroundColor: UPT.mintSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { color: UPT.navy, fontSize: 12, fontWeight: "900" },
+  authorInfo: { flex: 1, marginLeft: 10, minWidth: 0 },
+  authorName: { color: UPT.ink, fontSize: 13, fontWeight: "800" },
+  metaRow: { flexDirection: "row", alignItems: "center", marginTop: 5, gap: 5 },
+  metaText: { color: UPT.muted, fontSize: 10 },
+  moreButton: {
+    width: 35,
+    height: 35,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.mist,
+    marginLeft: 6,
+  },
+  postContentTap: { paddingTop: 12, paddingBottom: 10 },
+  postText: { fontSize: 14, lineHeight: 22, color: UPT.ink },
+  previewFrame: {
+    height: 172,
+    backgroundColor: UPT.mist,
+    borderRadius: 14,
+    overflow: "hidden",
+    marginBottom: 12,
+  },
+  previewImage: { height: "100%", width: "100%" },
+  imageCountBadge: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 11,
+    backgroundColor: "rgba(16,59,99,0.85)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  imageCountText: { fontSize: 11, fontWeight: "700", color: UPT.white },
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: UPT.border,
+    paddingTop: 11,
+    paddingBottom: 10,
+  },
+  statPiece: { flexDirection: "row", alignItems: "center", gap: 4 },
+  statText: { fontSize: 10, fontWeight: "600", color: UPT.muted },
+  actionRow: { flexDirection: "row", gap: 7 },
+  actionButton: {
+    flex: 1,
+    height: 40,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: UPT.mist,
+  },
+  actionText: { fontSize: 11, fontWeight: "800", color: UPT.navy },
+  likedAction: { backgroundColor: UPT.redLight },
+  likedText: { color: UPT.red },
+  savedAction: { backgroundColor: UPT.mintSoft },
+  savedText: { color: UPT.jade },
+  emptyCard: {
+    borderRadius: 19,
+    backgroundColor: UPT.white,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 22,
+    paddingVertical: 37,
+    borderWidth: 1,
+    borderColor: UPT.border,
+  },
+  emptyIcon: {
+    width: 70,
+    height: 70,
+    borderRadius: 23,
+    backgroundColor: UPT.mintSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 15,
+  },
+  emptyTitle: {
+    color: UPT.ink,
+    fontSize: 16,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  emptyDescription: {
+    color: UPT.muted,
     fontSize: 12,
-    color: COLORS.textSecondary,
+    lineHeight: 19,
+    marginTop: 7,
+    textAlign: "center",
   },
-
-  savedLabel: {
-    marginLeft: "auto",
+  emptyButton: {
+    backgroundColor: UPT.navy,
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    height: 40,
+    justifyContent: "center",
+    marginTop: 16,
+  },
+  emptyButtonText: { color: UPT.white, fontSize: 12, fontWeight: "800" },
+  footerText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: UPT.muted,
+    textAlign: "center",
+    marginTop: 10,
+    letterSpacing: 1,
+  },
+  sheetOverlay: { flex: 1, justifyContent: "flex-end" },
+  sheetBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(13,33,49,0.48)",
+  },
+  sheet: {
+    backgroundColor: UPT.white,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    padding: 20,
+    paddingBottom: 29,
+  },
+  sheetHandle: {
+    alignSelf: "center",
+    height: 4,
+    width: 41,
+    borderRadius: 2,
+    backgroundColor: "#D7E1E4",
+    marginBottom: 18,
+  },
+  sheetTitle: { color: UPT.ink, fontSize: 18, fontWeight: "900" },
+  sheetExcerpt: {
+    color: UPT.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 6,
+    marginBottom: 9,
+  },
+  sheetAction: {
+    flexDirection: "row",
+    minHeight: 55,
+    alignItems: "center",
+    gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: UPT.border,
+  },
+  sheetActionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: UPT.mist,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removeActionIcon: { backgroundColor: UPT.redLight },
+  sheetActionText: { flex: 1, fontSize: 13, fontWeight: "700", color: UPT.ink },
+  dangerText: { color: UPT.red },
+  sheetClose: {
+    height: 45,
+    backgroundColor: UPT.mist,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 16,
+  },
+  sheetCloseText: { fontSize: 13, fontWeight: "800", color: UPT.navy },
+  removeTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  removePromptIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: UPT.redLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removePromptText: {
+    color: UPT.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 10,
+  },
+  confirmRemoveButton: {
+    height: 48,
+    backgroundColor: UPT.red,
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 19,
   },
-
-  savedLabelText: {
-    marginLeft: 4,
-    fontSize: 11,
-    fontWeight: "700",
-    color: COLORS.primary,
-  },
+  confirmRemoveText: { color: UPT.white, fontSize: 13, fontWeight: "800" },
 });

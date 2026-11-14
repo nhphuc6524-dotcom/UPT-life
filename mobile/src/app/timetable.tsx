@@ -17,7 +17,20 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { COLORS } from "@/constants/colors";
+// UPT Life · Campus Hub — bộ màu thống nhất trên các màn hình.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+};
 
 import {
   getTimetable,
@@ -533,937 +546,919 @@ export default function TimetableScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-
-          <Text style={styles.loadingText}>Đang tải thời khóa biểu...</Text>
-        </View>
-      </SafeAreaView>
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          <View style={styles.loadingScreen}>
+            <View style={styles.loadingIcon}>
+              <Ionicons name="calendar-outline" size={27} color={UPT.navy} />
+            </View>
+            <ActivityIndicator size="large" color={UPT.jade} />
+            <Text style={styles.loadingText}>Đang tải thời khóa biểu...</Text>
+          </View>
+        </SafeAreaView>
+      </>
     );
   }
 
-  // ==========================================================
-
-  // UI
-
-  // ==========================================================
+  const isCurrentWeek = isSameDate(weekStart, getMonday(new Date()));
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: false,
-        }}
-      />
-
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        {/* HEADER */}
-
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={23} color={COLORS.text} />
-          </TouchableOpacity>
-
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>Lịch tuần</Text>
-
-            <Text style={styles.headerSubtitle} numberOfLines={1}>
-              {timetableData.semester || "Thời khóa biểu UPT"}
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.headerButton}
-            disabled={refreshing}
-            onPress={handleRefresh}
-          >
-            {refreshing ? (
-              <ActivityIndicator size="small" color={COLORS.primary} />
-            ) : (
-              <Ionicons
-                name="refresh-outline"
-                size={22}
-                color={COLORS.primary}
-              />
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
-          }
-          contentContainerStyle={styles.content}
-        >
-          {/* ERROR */}
-
-          {!!error && (
-            <View style={styles.errorBox}>
-              <Ionicons name="warning-outline" size={18} color="#B45309" />
-
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          {/* CLASS */}
-
-          <Text style={styles.sectionTitle}>Lớp</Text>
-
-          <View style={styles.selectedClassCard}>
-            <View style={styles.selectedClassIcon}>
-              <Ionicons
-                name="school-outline"
-                size={23}
-                color={COLORS.primary}
-              />
-            </View>
-
-            <View
-              style={{
-                flex: 1,
-              }}
-            >
-              <Text style={styles.selectedClassLabel}>Đang xem</Text>
-
-              <Text style={styles.selectedClassName}>
-                {selectedClass || "Chưa chọn lớp"}
-              </Text>
-            </View>
-
-            <View style={styles.countBadge}>
-              <Text style={styles.countBadgeText}>{weekSessionCount} buổi</Text>
-            </View>
-          </View>
-
-          {/* SEARCH CLASS */}
-
-          <View style={styles.searchBox}>
-            <Ionicons name="search-outline" size={19} color="#94A3B8" />
-
-            <TextInput
-              value={classSearch}
-              onChangeText={setClassSearch}
-              style={styles.searchInput}
-              placeholder="Tìm lớp, VD: K15THO1"
-              placeholderTextColor="#94A3B8"
-              autoCapitalize="characters"
-              autoCorrect={false}
-            />
-
-            {!!classSearch && (
-              <TouchableOpacity onPress={() => setClassSearch("")}>
-                <Ionicons name="close-circle" size={19} color="#94A3B8" />
+      <Stack.Screen options={{ headerShown: false }} />
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <View style={styles.screen}>
+          {/* Thanh đầu trang Campus Hub, tránh dùng lớp phủ che nội dung trên Android. */}
+          <View style={styles.header}>
+            <View style={styles.headerMain}>
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => router.back()}
+                activeOpacity={0.75}
+                accessibilityLabel="Quay lại"
+              >
+                <Ionicons name="arrow-back" size={21} color={UPT.white} />
               </TouchableOpacity>
-            )}
+
+              <View style={styles.headerCopy}>
+                <View style={styles.brandRow}>
+                  <View style={styles.brandDot} />
+                  <Text style={styles.brandLabel}>UPT LIFE / CAMPUS HUB</Text>
+                </View>
+                <Text style={styles.headerTitle}>Thời khóa biểu</Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                  {timetableData.semester || "Lịch học của sinh viên UPT"}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={[
+                  styles.refreshButton,
+                  refreshing && styles.buttonDisabled,
+                ]}
+                onPress={() => void handleRefresh()}
+                disabled={refreshing || !selectedClass}
+                activeOpacity={0.75}
+                accessibilityLabel="Làm mới thời khóa biểu"
+              >
+                {refreshing ? (
+                  <ActivityIndicator color={UPT.navy} size="small" />
+                ) : (
+                  <Ionicons name="refresh-outline" size={21} color={UPT.navy} />
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {!!classSearch && (
-            <View style={styles.classResults}>
-              {visibleClasses.slice(0, 8).map((className) => (
+          <ScrollView
+            style={styles.scroll}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.content}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => void handleRefresh()}
+                tintColor={UPT.jade}
+                colors={[UPT.jade]}
+              />
+            }
+          >
+            {!!error && (
+              <View style={styles.errorBox}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={20}
+                  color="#996C22"
+                />
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
+
+            {/* Lớp học hiện tại. */}
+            <View style={styles.classCard}>
+              <View style={styles.classHeaderRow}>
+                <View style={styles.classIcon}>
+                  <Ionicons name="school-outline" size={23} color={UPT.jade} />
+                </View>
+                <View style={styles.classDetails}>
+                  <Text style={styles.classEyebrow}>LỚP ĐANG XEM</Text>
+                  <Text style={styles.className} numberOfLines={1}>
+                    {selectedClass || "Chưa chọn lớp"}
+                  </Text>
+                </View>
+                <View style={styles.classCount}>
+                  <Text style={styles.classCountNumber}>
+                    {weekSessionCount}
+                  </Text>
+                  <Text style={styles.classCountCaption}>BUỔI / TUẦN</Text>
+                </View>
+              </View>
+              <View style={styles.classDivider} />
+              <View style={styles.classFoot}>
+                <Ionicons
+                  name="calendar-clear-outline"
+                  size={14}
+                  color={UPT.jade}
+                />
+                <Text style={styles.classFootText} numberOfLines={1}>
+                  {timetableData.semester || "Lịch học đang được cập nhật"}
+                </Text>
+              </View>
+            </View>
+
+            {/* Tìm và chuyển lớp: giữ nguyên getTimetable(className). */}
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Tìm lớp học</Text>
+              <Text style={styles.sectionHint}>Tra cứu lớp khác</Text>
+            </View>
+            <View style={styles.searchBox}>
+              <Ionicons name="search-outline" size={20} color={UPT.jade} />
+              <TextInput
+                style={styles.searchInput}
+                value={classSearch}
+                onChangeText={setClassSearch}
+                placeholder="Tìm mã lớp, VD: K15THO1"
+                placeholderTextColor={UPT.muted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+              {!!classSearch && (
                 <TouchableOpacity
-                  key={className}
-                  style={styles.classResultItem}
-                  onPress={async () => {
-                    if (className === selectedClass) {
-                      setClassSearch("");
-
-                      return;
-                    }
-
-                    try {
-                      setLoading(true);
-
-                      await loadClassData(className);
-
-                      setClassSearch("");
-                    } finally {
-                      setLoading(false);
-                    }
-                  }}
+                  style={styles.clearSearch}
+                  onPress={() => setClassSearch("")}
+                  accessibilityLabel="Xóa tìm kiếm lớp"
                 >
-                  <Ionicons
-                    name="people-outline"
-                    size={17}
-                    color={COLORS.primary}
-                  />
-
-                  <Text style={styles.classResultText}>{className}</Text>
-
-                  <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                  <Ionicons name="close-circle" size={20} color={UPT.muted} />
                 </TouchableOpacity>
-              ))}
-
-              {visibleClasses.length === 0 && (
-                <Text style={styles.noClassText}>Không tìm thấy lớp.</Text>
               )}
             </View>
-          )}
 
-          {/* WEEK */}
-
-          <View style={styles.weekHeader}>
-            <TouchableOpacity style={styles.weekArrow} onPress={previousWeek}>
-              <Ionicons name="chevron-back" size={20} color={COLORS.primary} />
-            </TouchableOpacity>
-
-            <View style={styles.weekCenter}>
-              <Text style={styles.weekLabel}>Tuần</Text>
-
-              <Text style={styles.weekRange}>
-                {formatDate(weekStart)} → {formatFullDate(weekEnd)}
-              </Text>
-            </View>
-
-            <TouchableOpacity style={styles.weekArrow} onPress={nextWeek}>
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                color={COLORS.primary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity style={styles.todayButton} onPress={goCurrentWeek}>
-            <Ionicons
-              name="calendar-outline"
-              size={16}
-              color={COLORS.primary}
-            />
-
-            <Text style={styles.todayButtonText}>Về tuần hiện tại</Text>
-          </TouchableOpacity>
-
-          {/* DAYS */}
-
-          {weekDays.map((day) => {
-            const schedules = weekSchedule[day.dayNumber] || [];
-
-            const today = isSameDate(day.date, new Date());
-
-            return (
-              <View key={day.dayNumber} style={styles.daySection}>
-                {/* DAY HEADER */}
-
-                <View
-                  style={[styles.dayHeader, today && styles.dayHeaderToday]}
-                >
-                  <View>
-                    <Text
-                      style={[styles.dayTitle, today && styles.dayTitleToday]}
-                    >
-                      {day.label}
-                    </Text>
-
-                    <Text style={styles.dayDate}>
-                      {formatFullDate(day.date)}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[styles.dayCount, today && styles.dayCountToday]}
+            {!!classSearch && (
+              <View style={styles.classResults}>
+                {visibleClasses.slice(0, 8).map((className) => (
+                  <TouchableOpacity
+                    key={className}
+                    style={styles.classResultRow}
+                    activeOpacity={0.7}
+                    onPress={async () => {
+                      if (className === selectedClass) {
+                        setClassSearch("");
+                        return;
+                      }
+                      try {
+                        setLoading(true);
+                        await loadClassData(className);
+                        setClassSearch("");
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
                   >
-                    <Text
-                      style={[
-                        styles.dayCountText,
-
-                        today && styles.dayCountTextToday,
-                      ]}
-                    >
-                      {schedules.length}
+                    <View style={styles.resultIcon}>
+                      <Ionicons
+                        name="people-outline"
+                        size={17}
+                        color={UPT.navy}
+                      />
+                    </View>
+                    <Text style={styles.classResultText}>{className}</Text>
+                    {className === selectedClass ? (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={19}
+                        color={UPT.jade}
+                      />
+                    ) : (
+                      <Ionicons
+                        name="chevron-forward"
+                        size={17}
+                        color={UPT.muted}
+                      />
+                    )}
+                  </TouchableOpacity>
+                ))}
+                {visibleClasses.length === 0 && (
+                  <View style={styles.noClassRow}>
+                    <Ionicons
+                      name="search-outline"
+                      size={19}
+                      color={UPT.muted}
+                    />
+                    <Text style={styles.noClassText}>
+                      Không tìm thấy lớp phù hợp
                     </Text>
                   </View>
-                </View>
-
-                {/* EMPTY */}
-
-                {schedules.length === 0 ? (
-                  <View style={styles.emptyDay}>
-                    <Ionicons name="cafe-outline" size={18} color="#94A3B8" />
-
-                    <Text style={styles.emptyDayText}>Không có lịch học</Text>
-                  </View>
-                ) : (
-                  schedules.map((item, index) => (
-                    <View
-                      key={`${item.subject.subjectName}-${item.session.periods}-${index}`}
-                      style={styles.scheduleCard}
-                    >
-                      {/* TIME */}
-
-                      <View style={styles.periodBox}>
-                        <Text style={styles.periodLabel}>TIẾT</Text>
-
-                        <Text style={styles.periodValue}>
-                          {item.session.periods}
-                        </Text>
-                      </View>
-
-                      {/* INFO */}
-
-                      <View style={styles.scheduleInfo}>
-                        <Text style={styles.subjectName}>
-                          {item.subject.subjectName}
-                        </Text>
-
-                        {!!item.subject.lecturer && (
-                          <View style={styles.infoRow}>
-                            <Ionicons
-                              name="person-outline"
-                              size={14}
-                              color="#64748B"
-                            />
-
-                            <Text style={styles.infoText}>
-                              {item.subject.lecturer}
-                            </Text>
-                          </View>
-                        )}
-
-                        <View style={styles.infoRow}>
-                          <Ionicons
-                            name="location-outline"
-                            size={14}
-                            color={COLORS.primary}
-                          />
-
-                          <Text style={styles.roomText}>
-                            {item.session.room
-                              ? `Phòng ${item.session.room}`
-                              : "Chưa có phòng"}
-                          </Text>
-                        </View>
-
-                        {!!item.subject.note && (
-                          <View style={styles.noteBox}>
-                            <Ionicons
-                              name="information-circle-outline"
-                              size={14}
-                              color="#D97706"
-                            />
-
-                            <Text style={styles.noteText}>
-                              {item.subject.note}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                    </View>
-                  ))
                 )}
               </View>
-            );
-          })}
+            )}
 
-          {/* FOOTER */}
+            {/* Điều hướng tuần. */}
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Lịch học trong tuần</Text>
+              <View style={styles.smallCountPill}>
+                <Text style={styles.smallCountText}>
+                  {weekSessionCount} buổi
+                </Text>
+              </View>
+            </View>
+            <View style={styles.weekCard}>
+              <View style={styles.weekNav}>
+                <TouchableOpacity
+                  style={styles.weekArrow}
+                  onPress={previousWeek}
+                  accessibilityLabel="Tuần trước"
+                >
+                  <Ionicons name="chevron-back" size={20} color={UPT.navy} />
+                </TouchableOpacity>
+                <View style={styles.weekTitleBox}>
+                  <Text style={styles.weekEyebrow}>TUẦN HỌC</Text>
+                  <Text style={styles.weekRange} numberOfLines={1}>
+                    {formatDate(weekStart)} – {formatFullDate(weekEnd)}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.weekArrow}
+                  onPress={nextWeek}
+                  accessibilityLabel="Tuần sau"
+                >
+                  <Ionicons name="chevron-forward" size={20} color={UPT.navy} />
+                </TouchableOpacity>
+              </View>
 
-          <View style={styles.sourceBox}>
-            <Ionicons
-              name="cloud-done-outline"
-              size={17}
-              color={COLORS.primary}
-            />
+              <View style={styles.weekLine} />
+              <View style={styles.weekOverview}>
+                {weekDays.map((day) => {
+                  const today = isSameDate(day.date, new Date());
+                  const count = weekSchedule[day.dayNumber]?.length ?? 0;
+                  return (
+                    <View
+                      key={day.dayNumber}
+                      style={[styles.dayMini, today && styles.dayMiniToday]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayMiniLabel,
+                          today && styles.dayMiniLabelToday,
+                        ]}
+                      >
+                        T{day.dayNumber}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.dayMiniDate,
+                          today && styles.dayMiniDateToday,
+                        ]}
+                      >
+                        {day.date.getDate()}
+                      </Text>
+                      <View
+                        style={[
+                          styles.dayMiniDot,
+                          count > 0 && styles.dayMiniDotActive,
+                        ]}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+              {!isCurrentWeek && (
+                <TouchableOpacity
+                  style={styles.thisWeekButton}
+                  onPress={goCurrentWeek}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name="calendar-outline"
+                    size={15}
+                    color={UPT.jade}
+                  />
+                  <Text style={styles.thisWeekText}>Về tuần hiện tại</Text>
+                </TouchableOpacity>
+              )}
+            </View>
 
-            <Text style={styles.sourceText}>Dữ liệu từ Phòng Đào tạo UPT</Text>
-          </View>
-        </ScrollView>
+            {!selectedClass ? (
+              <View style={styles.emptyClassCard}>
+                <View style={styles.emptyClassIcon}>
+                  <Ionicons name="school-outline" size={27} color={UPT.navy} />
+                </View>
+                <Text style={styles.emptyClassTitle}>
+                  Chưa có lớp để hiển thị
+                </Text>
+                <Text style={styles.emptyClassText}>
+                  Hãy cập nhật thông tin lớp trong hồ sơ hoặc tìm mã lớp phía
+                  trên.
+                </Text>
+              </View>
+            ) : (
+              weekDays.map((day) => {
+                const schedules = weekSchedule[day.dayNumber] || [];
+                const today = isSameDate(day.date, new Date());
+
+                return (
+                  <View key={day.dayNumber} style={styles.daySection}>
+                    <View style={styles.dayHeading}>
+                      <View
+                        style={[
+                          styles.dayNumberBox,
+                          today && styles.dayNumberBoxToday,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dayNumberText,
+                            today && styles.dayNumberTextToday,
+                          ]}
+                        >
+                          {day.date.getDate()}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.dayMonthText,
+                            today && styles.dayMonthTextToday,
+                          ]}
+                        >
+                          TH {day.date.getMonth() + 1}
+                        </Text>
+                      </View>
+                      <View style={styles.dayTextBlock}>
+                        <View style={styles.dayTitleRow}>
+                          <Text style={styles.dayTitle}>{day.label}</Text>
+                          {today && (
+                            <View style={styles.todayBadge}>
+                              <Text style={styles.todayBadgeText}>HÔM NAY</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.daySubtitle}>
+                          {formatFullDate(day.date)}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.dayCount,
+                          schedules.length > 0 && styles.dayCountActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dayCountText,
+                            schedules.length > 0 && styles.dayCountTextActive,
+                          ]}
+                        >
+                          {schedules.length} buổi
+                        </Text>
+                      </View>
+                    </View>
+
+                    {schedules.length === 0 ? (
+                      <View style={styles.emptyDay}>
+                        <Ionicons
+                          name="cafe-outline"
+                          size={18}
+                          color={UPT.muted}
+                        />
+                        <Text style={styles.emptyDayText}>
+                          Không có lịch học
+                        </Text>
+                      </View>
+                    ) : (
+                      schedules.map((item, index) => (
+                        <View
+                          key={`${item.subject.subjectName}-${item.session.periods}-${index}`}
+                          style={styles.scheduleCard}
+                        >
+                          <View style={styles.periodBox}>
+                            <Text style={styles.periodLabel}>TIẾT HỌC</Text>
+                            <Text
+                              style={styles.periodValue}
+                              numberOfLines={2}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.75}
+                            >
+                              {item.session.periods}
+                            </Text>
+                          </View>
+                          <View style={styles.scheduleBody}>
+                            <Text style={styles.subjectName}>
+                              {item.subject.subjectName}
+                            </Text>
+                            {!!item.subject.lecturer && (
+                              <View style={styles.detailRow}>
+                                <Ionicons
+                                  name="person-outline"
+                                  size={15}
+                                  color={UPT.muted}
+                                />
+                                <Text
+                                  style={styles.detailText}
+                                  numberOfLines={2}
+                                >
+                                  {item.subject.lecturer}
+                                </Text>
+                              </View>
+                            )}
+                            <View style={styles.roomRow}>
+                              <Ionicons
+                                name="location-outline"
+                                size={15}
+                                color={UPT.jade}
+                              />
+                              <Text style={styles.roomText} numberOfLines={2}>
+                                {item.session.room
+                                  ? `Phòng ${item.session.room}`
+                                  : "Chưa có phòng"}
+                              </Text>
+                            </View>
+                            {!!item.subject.note && (
+                              <View style={styles.noteBox}>
+                                <Ionicons
+                                  name="information-circle-outline"
+                                  size={15}
+                                  color="#996C22"
+                                />
+                                <Text style={styles.noteText}>
+                                  {item.subject.note}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                );
+              })
+            )}
+
+            <View style={styles.sourceFooter}>
+              <Ionicons name="cloud-done-outline" size={17} color={UPT.jade} />
+              <Text style={styles.sourceText}>
+                Dữ liệu thời khóa biểu từ Phòng Đào tạo UPT
+              </Text>
+            </View>
+          </ScrollView>
+        </View>
       </SafeAreaView>
     </>
   );
 }
 
-// ============================================================
-
-// STYLES
-
-// ============================================================
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-
-    backgroundColor: COLORS.background,
-  },
-
-  center: {
-    flex: 1,
-
-    alignItems: "center",
-
-    justifyContent: "center",
-  },
-
-  loadingText: {
-    marginTop: 10,
-
-    fontSize: 12,
-
-    color: COLORS.textSecondary,
-  },
+  safeArea: { flex: 1, backgroundColor: UPT.navy },
+  screen: { flex: 1, backgroundColor: UPT.paper },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 15, paddingTop: 15, paddingBottom: 42 },
 
   header: {
-    height: 60,
-
-    paddingHorizontal: 14,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    backgroundColor: "#FFFFFF",
-
-    borderBottomWidth: StyleSheet.hairlineWidth,
-
-    borderBottomColor: COLORS.border,
+    backgroundColor: UPT.navy,
+    paddingHorizontal: 13,
+    paddingTop: 12,
+    paddingBottom: 17,
   },
-
-  headerButton: {
-    width: 42,
-
-    height: 42,
-
+  headerMain: { flexDirection: "row", alignItems: "center" },
+  backButton: {
+    width: 39,
+    height: 39,
+    borderRadius: 13,
+    backgroundColor: UPT.navySoft,
     alignItems: "center",
-
+    justifyContent: "center",
+    marginRight: 11,
+  },
+  headerCopy: { flex: 1, minWidth: 0 },
+  brandRow: { flexDirection: "row", alignItems: "center", marginBottom: 5 },
+  brandDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: UPT.gold,
+    marginRight: 6,
+  },
+  brandLabel: {
+    fontSize: 9,
+    color: UPT.mint,
+    letterSpacing: 1,
+    fontWeight: "800",
+  },
+  headerTitle: {
+    fontSize: 21,
+    lineHeight: 27,
+    color: UPT.white,
+    fontWeight: "900",
+  },
+  headerSubtitle: { fontSize: 11, color: "#D2E6E7", marginTop: 3 },
+  refreshButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    marginLeft: 8,
+    backgroundColor: UPT.gold,
+    alignItems: "center",
     justifyContent: "center",
   },
+  buttonDisabled: { opacity: 0.6 },
 
-  headerCenter: {
+  loadingScreen: {
     flex: 1,
-
     alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.paper,
+    padding: 24,
   },
-
-  headerTitle: {
-    fontSize: 17,
-
-    fontWeight: "800",
-
-    color: COLORS.text,
+  loadingIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
   },
-
-  headerSubtitle: {
-    maxWidth: 230,
-
-    marginTop: 2,
-
-    fontSize: 9,
-
-    color: COLORS.textSecondary,
-  },
-
-  content: {
-    padding: 15,
-
-    paddingBottom: 50,
-  },
-
+  loadingText: { fontSize: 13, color: UPT.muted, marginTop: 12 },
   errorBox: {
-    marginBottom: 12,
-
-    padding: 11,
-
-    borderRadius: 12,
-
     flexDirection: "row",
-
-    alignItems: "center",
-
-    backgroundColor: "#FFFBEB",
+    alignItems: "flex-start",
+    backgroundColor: "#FFF5D9",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 13,
+    marginBottom: 13,
   },
-
   errorText: {
     flex: 1,
-
-    marginLeft: 7,
-
-    fontSize: 11,
-
-    color: "#92400E",
-  },
-
-  sectionTitle: {
-    marginBottom: 8,
-
     fontSize: 12,
-
-    fontWeight: "800",
-
-    color: COLORS.textSecondary,
+    lineHeight: 18,
+    color: "#876022",
+    marginLeft: 8,
   },
 
-  selectedClassCard: {
-    padding: 13,
-
-    borderRadius: 16,
-
+  classCard: {
+    backgroundColor: UPT.white,
     borderWidth: 1,
-
-    borderColor: COLORS.border,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    backgroundColor: "#FFFFFF",
+    borderColor: UPT.border,
+    borderRadius: 19,
+    padding: 14,
   },
-
-  selectedClassIcon: {
-    width: 46,
-
-    height: 46,
-
+  classHeaderRow: { flexDirection: "row", alignItems: "center" },
+  classIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
     marginRight: 11,
-
-    borderRadius: 14,
-
     alignItems: "center",
-
     justifyContent: "center",
-
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: "#E4F4EE",
   },
-
-  selectedClassLabel: {
+  classDetails: { flex: 1, minWidth: 0 },
+  classEyebrow: {
     fontSize: 10,
-
-    color: COLORS.textSecondary,
-  },
-
-  selectedClassName: {
-    marginTop: 2,
-
-    fontSize: 17,
-
-    fontWeight: "900",
-
-    color: COLORS.text,
-  },
-
-  countBadge: {
-    paddingHorizontal: 9,
-
-    paddingVertical: 5,
-
-    borderRadius: 20,
-
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  countBadgeText: {
-    fontSize: 9,
-
     fontWeight: "800",
-
-    color: COLORS.primary,
+    color: UPT.jade,
+    letterSpacing: 0.5,
   },
+  className: { fontSize: 20, fontWeight: "900", color: UPT.ink, marginTop: 3 },
+  classCount: {
+    alignItems: "center",
+    borderRadius: 12,
+    backgroundColor: UPT.mint,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginLeft: 8,
+  },
+  classCountNumber: { color: UPT.navy, fontSize: 19, fontWeight: "900" },
+  classCountCaption: {
+    color: UPT.navy,
+    fontSize: 8,
+    fontWeight: "800",
+    marginTop: 1,
+  },
+  classDivider: { height: 1, backgroundColor: UPT.border, marginVertical: 12 },
+  classFoot: { flexDirection: "row", alignItems: "center" },
+  classFootText: { flex: 1, color: UPT.muted, fontSize: 11, marginLeft: 7 },
 
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 20,
+    marginBottom: 9,
+  },
+  sectionTitle: { color: UPT.ink, fontSize: 15, fontWeight: "900" },
+  sectionHint: { color: UPT.muted, fontSize: 11 },
   searchBox: {
     height: 47,
-
-    marginTop: 10,
-
-    paddingHorizontal: 12,
-
     borderRadius: 14,
-
+    backgroundColor: UPT.white,
     borderWidth: 1,
-
-    borderColor: COLORS.border,
-
+    borderColor: UPT.border,
+    paddingHorizontal: 13,
     flexDirection: "row",
-
     alignItems: "center",
-
-    backgroundColor: "#FFFFFF",
   },
-
   searchInput: {
     flex: 1,
-
-    marginHorizontal: 8,
-
-    fontSize: 12,
-
-    color: COLORS.text,
+    minWidth: 0,
+    fontSize: 13,
+    color: UPT.ink,
+    marginHorizontal: 10,
+    paddingVertical: 5,
   },
-
+  clearSearch: { padding: 4 },
   classResults: {
-    marginTop: 5,
-
-    borderRadius: 14,
-
-    borderWidth: 1,
-
-    borderColor: COLORS.border,
-
-    overflow: "hidden",
-
-    backgroundColor: "#FFFFFF",
-  },
-
-  classResultItem: {
-    minHeight: 44,
-
-    paddingHorizontal: 13,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    borderBottomWidth: StyleSheet.hairlineWidth,
-
-    borderBottomColor: COLORS.border,
-  },
-
-  classResultText: {
-    flex: 1,
-
-    marginLeft: 8,
-
-    fontSize: 12,
-
-    fontWeight: "700",
-
-    color: COLORS.text,
-  },
-
-  noClassText: {
-    padding: 14,
-
-    textAlign: "center",
-
-    fontSize: 11,
-
-    color: COLORS.textSecondary,
-  },
-
-  weekHeader: {
-    marginTop: 20,
-
-    padding: 10,
-
-    borderRadius: 16,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    backgroundColor: "#FFFFFF",
-
-    borderWidth: 1,
-
-    borderColor: COLORS.border,
-  },
-
-  weekArrow: {
-    width: 40,
-
-    height: 40,
-
-    borderRadius: 12,
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  weekCenter: {
-    flex: 1,
-
-    alignItems: "center",
-  },
-
-  weekLabel: {
-    fontSize: 9,
-
-    color: COLORS.textSecondary,
-  },
-
-  weekRange: {
-    marginTop: 2,
-
-    fontSize: 13,
-
-    fontWeight: "800",
-
-    color: COLORS.text,
-  },
-
-  todayButton: {
-    alignSelf: "center",
-
-    marginTop: 8,
-
-    paddingHorizontal: 12,
-
-    paddingVertical: 7,
-
-    borderRadius: 20,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  todayButtonText: {
-    marginLeft: 5,
-
-    fontSize: 10,
-
-    fontWeight: "700",
-
-    color: COLORS.primary,
-  },
-
-  daySection: {
-    marginTop: 17,
-  },
-
-  dayHeader: {
-    paddingHorizontal: 2,
-
-    paddingBottom: 8,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    justifyContent: "space-between",
-  },
-
-  dayHeaderToday: {},
-
-  dayTitle: {
-    fontSize: 15,
-
-    fontWeight: "900",
-
-    color: COLORS.text,
-  },
-
-  dayTitleToday: {
-    color: COLORS.primary,
-  },
-
-  dayDate: {
-    marginTop: 2,
-
-    fontSize: 10,
-
-    color: COLORS.textSecondary,
-  },
-
-  dayCount: {
-    minWidth: 28,
-
-    height: 28,
-
-    paddingHorizontal: 8,
-
-    borderRadius: 14,
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: "#F1F5F9",
-  },
-
-  dayCountToday: {
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  dayCountText: {
-    fontSize: 10,
-
-    fontWeight: "800",
-
-    color: COLORS.textSecondary,
-  },
-
-  dayCountTextToday: {
-    color: COLORS.primary,
-  },
-
-  emptyDay: {
-    minHeight: 56,
-
-    borderRadius: 14,
-
-    borderWidth: 1,
-
-    borderColor: COLORS.border,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: "#FFFFFF",
-  },
-
-  emptyDayText: {
-    marginLeft: 7,
-
-    fontSize: 11,
-
-    color: COLORS.textSecondary,
-  },
-
-  scheduleCard: {
-    marginBottom: 9,
-
-    padding: 13,
-
-    borderRadius: 16,
-
-    borderWidth: 1,
-
-    borderColor: COLORS.border,
-
-    flexDirection: "row",
-
-    alignItems: "flex-start",
-
-    backgroundColor: "#FFFFFF",
-  },
-
-  periodBox: {
-    width: 56,
-
-    minHeight: 56,
-
-    paddingVertical: 8,
-
-    borderRadius: 13,
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  periodLabel: {
-    fontSize: 8,
-
-    fontWeight: "700",
-
-    color: COLORS.textSecondary,
-  },
-
-  periodValue: {
-    marginTop: 2,
-
-    fontSize: 14,
-
-    fontWeight: "900",
-
-    color: COLORS.primary,
-  },
-
-  scheduleInfo: {
-    flex: 1,
-
-    marginLeft: 12,
-  },
-
-  subjectName: {
-    fontSize: 13,
-
-    lineHeight: 18,
-
-    fontWeight: "800",
-
-    color: COLORS.text,
-  },
-
-  infoRow: {
     marginTop: 6,
-
+    borderRadius: 14,
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    overflow: "hidden",
+  },
+  classResultRow: {
+    minHeight: 49,
+    paddingHorizontal: 12,
     flexDirection: "row",
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: UPT.border,
+  },
+  resultIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: UPT.mist,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  classResultText: { flex: 1, fontSize: 13, fontWeight: "700", color: UPT.ink },
+  noClassRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 17,
+  },
+  noClassText: { fontSize: 12, color: UPT.muted, marginLeft: 8 },
 
+  smallCountPill: {
+    backgroundColor: UPT.mint,
+    borderRadius: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+  },
+  smallCountText: { color: UPT.jade, fontSize: 10, fontWeight: "800" },
+  weekCard: {
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingTop: 13,
+    paddingBottom: 12,
+  },
+  weekNav: { flexDirection: "row", alignItems: "center" },
+  weekArrow: {
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    backgroundColor: UPT.mist,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  weekTitleBox: {
+    flex: 1,
+    alignItems: "center",
+    minWidth: 0,
+    paddingHorizontal: 4,
+  },
+  weekEyebrow: {
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    color: UPT.jade,
+  },
+  weekRange: { fontSize: 12, fontWeight: "800", color: UPT.ink, marginTop: 4 },
+  weekLine: {
+    height: 1,
+    backgroundColor: UPT.border,
+    marginTop: 13,
+    marginBottom: 12,
+  },
+  weekOverview: { flexDirection: "row", justifyContent: "space-between" },
+  dayMini: {
+    flex: 1,
+    borderRadius: 11,
+    alignItems: "center",
+    paddingVertical: 7,
+    marginHorizontal: 2,
+  },
+  dayMiniToday: { backgroundColor: UPT.navy },
+  dayMiniLabel: { fontSize: 10, fontWeight: "700", color: UPT.muted },
+  dayMiniLabelToday: { color: "#D2E6E7" },
+  dayMiniDate: {
+    fontSize: 15,
+    fontWeight: "900",
+    marginTop: 3,
+    color: UPT.ink,
+  },
+  dayMiniDateToday: { color: UPT.white },
+  dayMiniDot: {
+    width: 5,
+    height: 5,
+    marginTop: 6,
+    borderRadius: 3,
+    backgroundColor: "#D3DADD",
+  },
+  dayMiniDotActive: { backgroundColor: UPT.gold },
+  thisWeekButton: {
+    marginTop: 12,
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 15,
+    backgroundColor: "#E4F4EE",
+    flexDirection: "row",
     alignItems: "center",
   },
-
-  infoText: {
-    flex: 1,
-
+  thisWeekText: {
+    color: UPT.jade,
+    fontSize: 11,
+    fontWeight: "800",
     marginLeft: 6,
-
-    fontSize: 10,
-
-    color: COLORS.textSecondary,
   },
 
-  roomText: {
-    marginLeft: 6,
-
-    fontSize: 10,
-
-    fontWeight: "700",
-
-    color: COLORS.primary,
+  emptyClassCard: {
+    backgroundColor: UPT.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    alignItems: "center",
+    marginTop: 16,
+    paddingVertical: 31,
+    paddingHorizontal: 25,
+  },
+  emptyClassIcon: {
+    width: 57,
+    height: 57,
+    borderRadius: 18,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyClassTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: UPT.ink,
+    marginTop: 12,
+  },
+  emptyClassText: {
+    fontSize: 12,
+    color: UPT.muted,
+    marginTop: 6,
+    textAlign: "center",
+    lineHeight: 18,
   },
 
-  noteBox: {
-    marginTop: 8,
-
-    padding: 7,
-
-    borderRadius: 9,
-
+  daySection: { marginTop: 22 },
+  dayHeading: { flexDirection: "row", alignItems: "center", marginBottom: 9 },
+  dayNumberBox: {
+    width: 43,
+    height: 49,
+    borderRadius: 13,
+    backgroundColor: UPT.mint,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 10,
+  },
+  dayNumberBoxToday: { backgroundColor: UPT.navy },
+  dayNumberText: { fontSize: 17, fontWeight: "900", color: UPT.navy },
+  dayNumberTextToday: { color: UPT.white },
+  dayMonthText: { fontSize: 8, fontWeight: "800", color: UPT.jade },
+  dayMonthTextToday: { color: UPT.gold },
+  dayTextBlock: { flex: 1, minWidth: 0 },
+  dayTitleRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  dayTitle: { fontSize: 15, fontWeight: "900", color: UPT.ink },
+  todayBadge: {
+    backgroundColor: "#FFF5D9",
+    marginLeft: 8,
+    borderRadius: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+  },
+  todayBadgeText: { fontSize: 9, color: "#90681D", fontWeight: "800" },
+  daySubtitle: { fontSize: 11, color: UPT.muted, marginTop: 3 },
+  dayCount: {
+    backgroundColor: UPT.mist,
+    borderRadius: 13,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  dayCountActive: { backgroundColor: "#E4F4EE" },
+  dayCountText: { fontSize: 10, color: UPT.muted, fontWeight: "800" },
+  dayCountTextActive: { color: UPT.jade },
+  emptyDay: {
+    height: 52,
+    borderRadius: 13,
     flexDirection: "row",
-
-    alignItems: "flex-start",
-
-    backgroundColor: "#FFFBEB",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
   },
-
+  emptyDayText: { color: UPT.muted, fontSize: 11, marginLeft: 8 },
+  scheduleCard: {
+    backgroundColor: UPT.white,
+    borderRadius: 15,
+    padding: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  periodBox: {
+    width: 65,
+    minHeight: 65,
+    borderRadius: 12,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+  },
+  periodLabel: { fontSize: 9, color: UPT.jade, fontWeight: "800" },
+  periodValue: {
+    color: UPT.navy,
+    fontSize: 15,
+    fontWeight: "900",
+    marginTop: 4,
+    textAlign: "center",
+  },
+  scheduleBody: { flex: 1, minWidth: 0, marginLeft: 12 },
+  subjectName: {
+    color: UPT.ink,
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 20,
+  },
+  detailRow: { flexDirection: "row", alignItems: "flex-start", marginTop: 7 },
+  detailText: {
+    flex: 1,
+    fontSize: 11,
+    color: UPT.muted,
+    lineHeight: 16,
+    marginLeft: 7,
+  },
+  roomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    marginTop: 8,
+    backgroundColor: "#E4F4EE",
+    borderRadius: 9,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+  },
+  roomText: {
+    color: UPT.jade,
+    fontSize: 11,
+    fontWeight: "800",
+    marginLeft: 5,
+    flexShrink: 1,
+  },
+  noteBox: {
+    marginTop: 9,
+    padding: 9,
+    borderRadius: 10,
+    backgroundColor: "#FFF5D9",
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
   noteText: {
     flex: 1,
-
-    marginLeft: 5,
-
-    fontSize: 9,
-
-    lineHeight: 13,
-
-    color: "#92400E",
-  },
-
-  sourceBox: {
-    marginTop: 20,
-
-    padding: 11,
-
-    borderRadius: 12,
-
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    backgroundColor: COLORS.primaryLight,
-  },
-
-  sourceText: {
     marginLeft: 6,
-
+    fontSize: 11,
+    lineHeight: 16,
+    color: "#876022",
+  },
+  sourceFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 22,
+    backgroundColor: "#E4F4EE",
+    borderRadius: 13,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+  },
+  sourceText: {
+    flexShrink: 1,
+    color: UPT.jade,
     fontSize: 10,
-
-    fontWeight: "700",
-
-    color: COLORS.primary,
+    fontWeight: "800",
+    marginLeft: 7,
+    textAlign: "center",
   },
 });

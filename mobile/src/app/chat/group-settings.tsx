@@ -12,7 +12,9 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -26,9 +28,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   API_URL,
-  Conversation,
-  ConversationMediaItem,
-  Student,
+  type Conversation,
+  type ConversationMediaItem,
+  type Student,
   addGroupMembers,
   dissolveGroup,
   getConversation,
@@ -44,6 +46,22 @@ import {
 
 import { getCurrentUserId } from "../../services/auth";
 
+// Bảng màu chung với Home, Tin nhắn và Thông tin trò chuyện UPT Life.
+const UPT = {
+  navy: "#103B63",
+  navySoft: "#1E567E",
+  jade: "#188978",
+  mint: "#CDECE3",
+  gold: "#F7C554",
+  paper: "#F4F6F4",
+  white: "#FFFFFF",
+  ink: "#152638",
+  muted: "#718296",
+  border: "#E5EBED",
+  mist: "#EEF3F4",
+  red: "#C94C55",
+};
+
 type GroupMember = Conversation["members"][number] & {
   isOwner?: boolean;
   isAdmin?: boolean;
@@ -56,36 +74,21 @@ type GroupConversation = Omit<Conversation, "members"> & {
   members: GroupMember[];
 };
 
-const avatarColors = [
-  "#2563EB",
-  "#7C3AED",
-  "#059669",
-  "#DB2777",
-  "#EA580C",
-  "#0891B2",
-  "#CA8A04",
-];
+const avatarColors = ["#216789", "#188978", "#996C22", "#9D4C82", "#436F98"];
 
-function getInitials(name: string) {
-  const words = name.trim().split(/\s+/);
-
-  if (words.length === 1) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-
-  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+function getInitials(name: string): string {
+  const words = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "SV";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (
+    words[words.length - 2][0] + words[words.length - 1][0]
+  ).toUpperCase();
 }
 
-function getMediaUrl(value?: string | null) {
-  if (!value) {
-    return null;
-  }
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  return `${API_URL}${value}`;
+function getMediaUrl(value?: string | null): string | null {
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  return `${API_URL.replace(/\/$/, "")}/${value.replace(/^\//, "")}`;
 }
 
 export default function GroupSettingsScreen() {
@@ -106,6 +109,7 @@ export default function GroupSettingsScreen() {
   const [media, setMedia] = useState<ConversationMediaItem[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [changingAvatar, setChangingAvatar] = useState(false);
 
@@ -137,63 +141,73 @@ export default function GroupSettingsScreen() {
 
   const [showAllMedia, setShowAllMedia] = useState(false);
 
-  const loadData = useCallback(async () => {
-    if (!Number.isInteger(conversationId) || !currentUserId) {
-      return;
-    }
-
-    try {
-      setLoading(true);
-
-      const [conversationData, mediaData] = await Promise.all([
-        getConversation(conversationId, currentUserId),
-
-        getConversationMedia(conversationId, currentUserId).catch((error) => {
-          console.error("LOAD GROUP MEDIA ERROR:", error);
-
-          return [];
-        }),
-      ]);
-
-      const group = conversationData as GroupConversation;
-
-      if (!group.isGroup) {
-        Alert.alert("Không hợp lệ", "Đây không phải cuộc trò chuyện nhóm.", [
-          {
-            text: "Quay lại",
-            onPress: () => router.back(),
-          },
-        ]);
-
+  const loadData = useCallback(
+    async (showLoading = true) => {
+      if (!Number.isInteger(conversationId) || !currentUserId) {
         return;
       }
 
-      setConversation(group);
+      try {
+        if (showLoading) setLoading(true);
+        setLoadError(null);
 
-      setRenameText(group.name || "Nhóm trò chuyện");
+        const [conversationData, mediaData] = await Promise.all([
+          getConversation(conversationId, currentUserId),
 
-      setMuted(group.isMuted ?? false);
+          getConversationMedia(conversationId, currentUserId).catch((error) => {
+            console.error("LOAD GROUP MEDIA ERROR:", error);
 
-      setMedia(mediaData);
-    } catch (error) {
-      console.error("LOAD GROUP SETTINGS ERROR:", error);
+            return [];
+          }),
+        ]);
 
-      Alert.alert(
-        "Lỗi",
-        error instanceof Error
-          ? error.message
-          : "Không thể tải thông tin nhóm.",
-        [
-          {
-            text: "Quay lại",
-            onPress: () => router.back(),
-          },
-        ],
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [conversationId, currentUserId, router]);
+        const group = conversationData as GroupConversation;
+
+        if (!group.isGroup) {
+          setLoadError("Cuộc trò chuyện này không phải là nhóm.");
+          Alert.alert("Không hợp lệ", "Đây không phải cuộc trò chuyện nhóm.", [
+            {
+              text: "Quay lại",
+              onPress: () => router.back(),
+            },
+          ]);
+
+          return;
+        }
+
+        setConversation(group);
+
+        setRenameText(group.name || "Nhóm trò chuyện");
+
+        setMuted(group.isMuted ?? false);
+
+        setMedia(mediaData);
+      } catch (error) {
+        console.error("LOAD GROUP SETTINGS ERROR:", error);
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "Không thể tải thông tin nhóm.",
+        );
+
+        Alert.alert(
+          "Lỗi",
+          error instanceof Error
+            ? error.message
+            : "Không thể tải thông tin nhóm.",
+          [
+            {
+              text: "Quay lại",
+              onPress: () => router.back(),
+            },
+          ],
+        );
+      } finally {
+        if (showLoading) setLoading(false);
+      }
+    },
+    [conversationId, currentUserId, router],
+  );
 
   useEffect(() => {
     const start = async () => {
@@ -214,7 +228,7 @@ export default function GroupSettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (currentUserId) {
-        loadData();
+        loadData(true);
       }
     }, [currentUserId, loadData]),
   );
@@ -428,7 +442,7 @@ export default function GroupSettingsScreen() {
 
       setSelectedStudentIds([]);
 
-      await loadData();
+      await loadData(false);
     } catch (error) {
       Alert.alert(
         "Không thể thêm thành viên",
@@ -463,7 +477,7 @@ export default function GroupSettingsScreen() {
 
               await removeGroupMember(conversationId, currentUserId, member.id);
 
-              await loadData();
+              await loadData(false);
             } catch (error) {
               Alert.alert(
                 "Lỗi",
@@ -512,7 +526,7 @@ export default function GroupSettingsScreen() {
                 nextAdmin,
               );
 
-              await loadData();
+              await loadData(false);
             } catch (error) {
               Alert.alert(
                 "Lỗi",
@@ -593,249 +607,309 @@ export default function GroupSettingsScreen() {
     );
   };
 
-  if (loading || !conversation) {
+  if (loading) {
     return (
       <>
         <Stack.Screen
-          options={{
-            headerShown: false,
-
-            animation: "slide_from_right",
-          }}
+          options={{ headerShown: false, animation: "slide_from_right" }}
         />
-
         <SafeAreaView style={styles.loadingScreen}>
-          <ActivityIndicator size="large" color="#2563EB" />
-
+          <View style={styles.loadingMark}>
+            <Ionicons name="people" size={30} color={UPT.navy} />
+          </View>
+          <ActivityIndicator size="small" color={UPT.jade} />
           <Text style={styles.loadingText}>Đang tải thông tin nhóm...</Text>
         </SafeAreaView>
       </>
     );
   }
 
+  if (!conversation) {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <SafeAreaView style={styles.loadingScreen}>
+          <View style={styles.loadingMark}>
+            <Ionicons name="alert-circle-outline" size={30} color={UPT.navy} />
+          </View>
+          <Text style={styles.errorTitle}>Chưa thể hiển thị nhóm</Text>
+          <Text style={styles.loadingText}>
+            {loadError || "Không tìm thấy cuộc trò chuyện nhóm."}
+          </Text>
+          <TouchableOpacity
+            style={styles.errorButton}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.errorButtonText}>Quay lại</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={() => void loadData(true)}
+          >
+            <Ionicons name="refresh-outline" size={16} color={UPT.jade} />
+            <Text style={styles.retryText}>Thử lại</Text>
+          </TouchableOpacity>
+        </SafeAreaView>
+      </>
+    );
+  }
+
   const groupAvatar = getMediaUrl(conversation.avatarUrl);
+  const roleText = isOwner
+    ? "Nhóm trưởng"
+    : isAdmin
+      ? "Phó nhóm"
+      : "Thành viên";
+  const roleIcon: keyof typeof Ionicons.glyphMap = isOwner
+    ? "star"
+    : isAdmin
+      ? "shield-checkmark"
+      : "person-outline";
 
   return (
     <>
       <Stack.Screen
         options={{
           headerShown: false,
-
           animation: "slide_from_right",
-
           gestureEnabled: true,
         }}
       />
-
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-        {/* HEADER */}
-
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.headerButton}
             onPress={() => router.back()}
+            accessibilityLabel="Quay lại"
           >
-            <Ionicons name="arrow-back" size={23} color="#111827" />
+            <Ionicons name="arrow-back" size={21} color={UPT.white} />
           </TouchableOpacity>
-
-          <Text style={styles.headerTitle}>Thông tin nhóm</Text>
-
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerEyebrow}>UPT LIFE · CỘNG ĐỒNG</Text>
+            <Text style={styles.headerTitle}>Thông tin nhóm</Text>
+          </View>
           <View style={styles.headerSpacer} />
         </View>
 
         <ScrollView
+          style={styles.scroll}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
         >
-          {/* GROUP PROFILE */}
-
+          {/* Nhận diện nhóm */}
           <View style={styles.profileCard}>
-            <TouchableOpacity
-              style={styles.groupAvatarWrapper}
-              activeOpacity={0.8}
-              onPress={canManageGroup ? handleChangeAvatar : undefined}
-            >
-              {groupAvatar ? (
-                <Image
-                  source={{
-                    uri: groupAvatar,
-                  }}
-                  style={styles.groupAvatar}
-                />
-              ) : (
-                <View
-                  style={[
-                    styles.groupAvatar,
-
-                    {
-                      backgroundColor:
-                        avatarColors[conversation.id % avatarColors.length],
-                    },
-                  ]}
-                >
-                  <Text style={styles.groupAvatarText}>
-                    {getInitials(conversation.name || "Nhóm")}
-                  </Text>
-                </View>
-              )}
-
-              {canManageGroup && (
-                <View style={styles.cameraButton}>
-                  {changingAvatar ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Ionicons name="camera" size={16} color="#FFFFFF" />
-                  )}
-                </View>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.groupNameRow}>
-              <Text style={styles.groupName}>
-                {conversation.name || "Nhóm trò chuyện"}
-              </Text>
-
-              {canManageGroup && (
-                <TouchableOpacity
-                  style={styles.editNameButton}
-                  onPress={() => setShowRename(true)}
-                >
-                  <Ionicons name="pencil" size={15} color="#2563EB" />
-                </TouchableOpacity>
-              )}
+            <View style={styles.profileRibbon}>
+              <View style={styles.ribbonIcon}>
+                <Ionicons name="people-outline" size={20} color={UPT.gold} />
+              </View>
+              <View style={styles.ribbonCopy}>
+                <Text style={styles.ribbonEyebrow}>KHÔNG GIAN NHÓM</Text>
+                <Text style={styles.ribbonText}>
+                  Học cùng nhau, chia sẻ mỗi ngày
+                </Text>
+              </View>
+              <View style={styles.ribbonTag}>
+                <Ionicons name="school-outline" size={18} color={UPT.gold} />
+              </View>
             </View>
 
-            <Text style={styles.memberCount}>
-              {conversation.members.length} thành viên
-            </Text>
+            <View style={styles.profileIdentity}>
+              <TouchableOpacity
+                style={styles.groupAvatarWrapper}
+                activeOpacity={0.8}
+                disabled={!canManageGroup || changingAvatar}
+                onPress={handleChangeAvatar}
+                accessibilityLabel="Ảnh nhóm"
+              >
+                {groupAvatar ? (
+                  <Image
+                    source={{ uri: groupAvatar }}
+                    style={styles.groupAvatar}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.groupAvatar,
+                      {
+                        backgroundColor:
+                          avatarColors[conversation.id % avatarColors.length],
+                      },
+                    ]}
+                  >
+                    <Text style={styles.groupAvatarText}>
+                      {getInitials(conversation.name || "Nhóm")}
+                    </Text>
+                  </View>
+                )}
+                {canManageGroup && (
+                  <View style={styles.cameraButton}>
+                    {changingAvatar ? (
+                      <ActivityIndicator size="small" color={UPT.white} />
+                    ) : (
+                      <Ionicons name="camera" size={15} color={UPT.white} />
+                    )}
+                  </View>
+                )}
+              </TouchableOpacity>
+              <View style={styles.identityInfo}>
+                <Text style={styles.groupName} numberOfLines={2}>
+                  {conversation.name || "Nhóm trò chuyện"}
+                </Text>
+                <Text style={styles.memberCount}>
+                  {conversation.members.length} thành viên · Sinh viên UPT
+                </Text>
+                <View style={styles.rolePill}>
+                  <Ionicons name={roleIcon} size={12} color={UPT.jade} />
+                  <Text style={styles.rolePillText}>{roleText}</Text>
+                </View>
+              </View>
+            </View>
+            {canManageGroup && (
+              <TouchableOpacity
+                style={styles.renameButton}
+                activeOpacity={0.8}
+                onPress={() => setShowRename(true)}
+              >
+                <Ionicons name="create-outline" size={17} color={UPT.navy} />
+                <Text style={styles.renameButtonText}>Đổi tên nhóm</Text>
+                <Ionicons
+                  name="chevron-forward"
+                  size={17}
+                  color={UPT.navySoft}
+                />
+              </TouchableOpacity>
+            )}
           </View>
 
-          {/* QUICK SETTINGS */}
-
+          {/* Cài đặt */}
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionHeadingLine} />
+            <Text style={styles.sectionHeadingText}>QUẢN LÝ TRÒ CHUYỆN</Text>
+          </View>
           <View style={styles.section}>
             {canManageGroup && (
               <>
                 <TouchableOpacity
                   style={styles.settingRow}
+                  activeOpacity={0.7}
                   onPress={openAddMembers}
                 >
-                  <View
-                    style={[
-                      styles.settingIcon,
-                      {
-                        backgroundColor: "#EFF6FF",
-                      },
-                    ]}
-                  >
+                  <View style={[styles.settingIcon, styles.mintIcon]}>
                     <Ionicons
                       name="person-add-outline"
-                      size={21}
-                      color="#2563EB"
+                      size={20}
+                      color={UPT.jade}
                     />
                   </View>
-
                   <View style={styles.settingInfo}>
-                    <Text style={styles.settingTitle}>Thêm người</Text>
-
+                    <Text style={styles.settingTitle}>Thêm thành viên</Text>
                     <Text style={styles.settingDescription}>
-                      Thêm sinh viên vào nhóm
+                      Mời sinh viên cùng tham gia nhóm
                     </Text>
                   </View>
-
-                  <Ionicons name="chevron-forward" size={20} color="#CBD5E1" />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={UPT.muted}
+                  />
                 </TouchableOpacity>
-
-                <View style={styles.separator} />
+                <View style={styles.sectionDivider} />
               </>
             )}
-
             <View style={styles.settingRow}>
-              <View
-                style={[
-                  styles.settingIcon,
-
-                  {
-                    backgroundColor: "#FFF7ED",
-                  },
-                ]}
-              >
+              <View style={[styles.settingIcon, styles.goldIcon]}>
                 <Ionicons
                   name={
                     muted
                       ? "notifications-off-outline"
                       : "notifications-outline"
                   }
-                  size={21}
-                  color="#EA580C"
+                  size={20}
+                  color="#916B19"
                 />
               </View>
-
               <View style={styles.settingInfo}>
                 <Text style={styles.settingTitle}>Tắt thông báo</Text>
-
                 <Text style={styles.settingDescription}>
                   Không nhận thông báo từ nhóm
                 </Text>
               </View>
-
+              {updatingMute && (
+                <ActivityIndicator
+                  size="small"
+                  color={UPT.jade}
+                  style={styles.muteLoader}
+                />
+              )}
               <Switch
                 value={muted}
                 disabled={updatingMute}
                 onValueChange={handleMute}
+                trackColor={{ false: "#DCE5E9", true: UPT.mint }}
+                thumbColor={muted ? UPT.jade : "#F9FBFC"}
               />
             </View>
           </View>
 
-          {/* MEDIA HISTORY */}
-
+          {/* Ảnh đã gửi */}
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionHeadingLine} />
+            <Text style={styles.sectionHeadingText}>KHOẢNH KHẮC CHUNG</Text>
+          </View>
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View>
+              <View style={styles.sectionIcon}>
+                <Ionicons name="images-outline" size={19} color={UPT.navy} />
+              </View>
+              <View style={styles.sectionTitleBox}>
                 <Text style={styles.sectionTitle}>Ảnh đã gửi</Text>
-
                 <Text style={styles.sectionSubtitle}>
                   {media.length} ảnh trong cuộc trò chuyện
                 </Text>
               </View>
-
               {media.length > 6 && (
                 <TouchableOpacity
-                  onPress={() => setShowAllMedia((current) => !current)}
+                  style={styles.viewAllButton}
+                  onPress={() => setShowAllMedia((value) => !value)}
                 >
                   <Text style={styles.viewAllText}>
                     {showAllMedia ? "Thu gọn" : "Xem tất cả"}
                   </Text>
+                  <Ionicons
+                    name={showAllMedia ? "chevron-up" : "chevron-forward"}
+                    size={15}
+                    color={UPT.jade}
+                  />
                 </TouchableOpacity>
               )}
             </View>
-
             {media.length === 0 ? (
               <View style={styles.mediaEmpty}>
-                <Ionicons name="images-outline" size={28} color="#94A3B8" />
-
-                <Text style={styles.mediaEmptyText}>Chưa có ảnh được gửi</Text>
+                <View style={styles.mediaEmptyIcon}>
+                  <Ionicons
+                    name="images-outline"
+                    size={26}
+                    color={UPT.navySoft}
+                  />
+                </View>
+                <Text style={styles.mediaEmptyTitle}>Chưa có ảnh được gửi</Text>
+                <Text style={styles.mediaEmptyText}>
+                  Những hình ảnh chia sẻ trong nhóm sẽ hiển thị ở đây.
+                </Text>
               </View>
             ) : (
               <View style={styles.mediaGrid}>
                 {visibleMedia.map((item) => {
                   const uri = getMediaUrl(item.imageUrl);
-
-                  if (!uri) {
-                    return null;
-                  }
-
+                  if (!uri) return null;
                   return (
                     <TouchableOpacity
                       key={item.id}
                       style={styles.mediaItem}
+                      activeOpacity={0.85}
                       onPress={() => setSelectedMedia(uri)}
                     >
-                      <Image
-                        source={{
-                          uri,
-                        }}
-                        style={styles.mediaImage}
-                      />
+                      <Image source={{ uri }} style={styles.mediaImage} />
                     </TouchableOpacity>
                   );
                 })}
@@ -843,60 +917,67 @@ export default function GroupSettingsScreen() {
             )}
           </View>
 
-          {/* MEMBERS */}
-
+          {/* Thành viên */}
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionHeadingLine} />
+            <Text style={styles.sectionHeadingText}>THÀNH VIÊN</Text>
+          </View>
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Thành viên</Text>
-
+              <View style={[styles.sectionIcon, styles.goldIcon]}>
+                <Ionicons name="people-outline" size={19} color={UPT.navy} />
+              </View>
+              <View style={styles.sectionTitleBox}>
+                <Text style={styles.sectionTitle}>Danh sách thành viên</Text>
                 <Text style={styles.sectionSubtitle}>
-                  {conversation.members.length} thành viên
+                  {conversation.members.length} thành viên đang tham gia
                 </Text>
               </View>
-
               {canManageGroup && (
-                <TouchableOpacity onPress={openAddMembers}>
-                  <Text style={styles.viewAllText}>Thêm người</Text>
+                <TouchableOpacity
+                  style={styles.addMemberSmall}
+                  onPress={openAddMembers}
+                  accessibilityLabel="Thêm thành viên"
+                >
+                  <Ionicons
+                    name="person-add-outline"
+                    size={19}
+                    color={UPT.jade}
+                  />
                 </TouchableOpacity>
               )}
             </View>
-
             {conversation.members.map((member, index) => {
               const avatar = getMediaUrl(member.avatarUrl);
-
               const isMe = member.id === currentUserId;
-
               return (
-                <View key={member.id} style={styles.memberRow}>
-                  {/* BẤM VÀO THÀNH VIÊN */}
+                <View
+                  key={member.id}
+                  style={[
+                    styles.memberRow,
+                    index < conversation.members.length - 1 &&
+                      styles.memberBorder,
+                  ]}
+                >
                   <TouchableOpacity
                     style={styles.memberProfileButton}
-                    activeOpacity={0.7}
-                    onPress={() => {
+                    activeOpacity={0.75}
+                    onPress={() =>
                       router.push({
                         pathname: "/students/[id]",
-
-                        params: {
-                          id: String(member.id),
-                        },
-                      });
-                    }}
+                        params: { id: String(member.id) },
+                      })
+                    }
                   >
-                    {/* AVATAR */}
-
                     {avatar ? (
                       <Image
-                        source={{
-                          uri: avatar,
-                        }}
+                        source={{ uri: avatar }}
                         style={styles.memberAvatar}
                       />
                     ) : (
                       <View
                         style={[
                           styles.memberAvatar,
-
                           {
                             backgroundColor:
                               avatarColors[index % avatarColors.length],
@@ -908,58 +989,43 @@ export default function GroupSettingsScreen() {
                         </Text>
                       </View>
                     )}
-
-                    {/* INFO */}
-
                     <View style={styles.memberInfo}>
                       <View style={styles.memberNameRow}>
                         <Text style={styles.memberName} numberOfLines={1}>
                           {member.fullName}
-
                           {isMe ? " (Bạn)" : ""}
                         </Text>
-
                         {member.isOwner ? (
                           <View style={styles.ownerBadge}>
-                            <Ionicons name="star" size={9} color="#B45309" />
-
-                            <Text style={styles.ownerBadgeText}>
-                              Nhóm trưởng
-                            </Text>
+                            <Ionicons name="star" size={9} color="#916B19" />
+                            <Text style={styles.ownerBadgeText}>Trưởng</Text>
                           </View>
                         ) : member.isAdmin ? (
                           <View style={styles.adminBadge}>
                             <Ionicons
                               name="shield-checkmark"
                               size={9}
-                              color="#2563EB"
+                              color={UPT.jade}
                             />
-
                             <Text style={styles.adminBadgeText}>Phó nhóm</Text>
                           </View>
                         ) : null}
                       </View>
-
                       <Text style={styles.memberMeta} numberOfLines={1}>
                         {member.studentId}
-
-                        {member.className ? ` • ${member.className}` : ""}
+                        {member.className ? ` · ${member.className}` : ""}
                       </Text>
                     </View>
-
-                    <Ionicons
-                      name="chevron-forward"
-                      size={18}
-                      color="#CBD5E1"
-                      style={styles.memberChevron}
-                    />
                   </TouchableOpacity>
-
                   {isOwner && !isMe && !member.isOwner && (
                     <TouchableOpacity
                       style={styles.roleButton}
-                      activeOpacity={0.7}
                       onPress={() => handleToggleDeputy(member)}
+                      accessibilityLabel={
+                        member.isAdmin
+                          ? "Gỡ quyền phó nhóm"
+                          : "Bổ nhiệm phó nhóm"
+                      }
                     >
                       <Ionicons
                         name={
@@ -968,13 +1034,10 @@ export default function GroupSettingsScreen() {
                             : "shield-checkmark-outline"
                         }
                         size={19}
-                        color="#2563EB"
+                        color={UPT.jade}
                       />
                     </TouchableOpacity>
                   )}
-
-                  {/* XÓA THÀNH VIÊN */}
-
                   {!isMe &&
                     (isOwner ||
                       (isAdmin && !member.isOwner && !member.isAdmin)) && (
@@ -982,14 +1045,15 @@ export default function GroupSettingsScreen() {
                         style={styles.removeButton}
                         disabled={removingMemberId === member.id}
                         onPress={() => handleRemoveMember(member)}
+                        accessibilityLabel="Xóa thành viên"
                       >
                         {removingMemberId === member.id ? (
-                          <ActivityIndicator size="small" color="#DC2626" />
+                          <ActivityIndicator size="small" color={UPT.red} />
                         ) : (
                           <Ionicons
                             name="person-remove-outline"
-                            size={20}
-                            color="#DC2626"
+                            size={18}
+                            color={UPT.red}
                           />
                         )}
                       </TouchableOpacity>
@@ -999,53 +1063,85 @@ export default function GroupSettingsScreen() {
             })}
           </View>
 
-          {/* LEAVE */}
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionHeadingLine} />
+            <Text style={styles.sectionHeadingText}>THAO TÁC NHÓM</Text>
+          </View>
+          <View style={styles.section}>
+            {!isOwner ? (
+              <TouchableOpacity
+                style={styles.dangerRow}
+                activeOpacity={0.8}
+                onPress={handleLeaveGroup}
+              >
+                <View style={styles.dangerIcon}>
+                  <Ionicons name="exit-outline" size={21} color={UPT.red} />
+                </View>
+                <View style={styles.dangerCopy}>
+                  <Text style={styles.dangerTitle}>Rời nhóm</Text>
+                  <Text style={styles.dangerDescription}>
+                    Không còn tham gia cuộc trò chuyện này
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={19} color={UPT.red} />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.dangerRow}
+                activeOpacity={0.8}
+                onPress={handleDissolveGroup}
+              >
+                <View style={styles.dangerIcon}>
+                  <Ionicons name="trash-outline" size={21} color={UPT.red} />
+                </View>
+                <View style={styles.dangerCopy}>
+                  <Text style={styles.dangerTitle}>Giải tán nhóm</Text>
+                  <Text style={styles.dangerDescription}>
+                    Xóa nhóm theo xác nhận của bạn
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={19} color={UPT.red} />
+              </TouchableOpacity>
+            )}
+          </View>
 
-          {!isOwner && (
-            <TouchableOpacity
-              style={styles.leaveButton}
-              activeOpacity={0.8}
-              onPress={handleLeaveGroup}
-            >
-              <Ionicons name="exit-outline" size={21} color="#DC2626" />
-
-              <Text style={styles.leaveText}>Rời nhóm</Text>
-            </TouchableOpacity>
-          )}
-
-          {isOwner && (
-            <TouchableOpacity
-              style={styles.dissolveButton}
-              activeOpacity={0.8}
-              onPress={handleDissolveGroup}
-            >
-              <Ionicons name="trash-outline" size={21} color="#FFFFFF" />
-
-              <Text style={styles.dissolveText}>Giải tán nhóm</Text>
-            </TouchableOpacity>
-          )}
+          <View style={styles.footerMark}>
+            <Ionicons name="school-outline" size={13} color={UPT.jade} />
+            <Text style={styles.footerText}>UPT LIFE · CAMPUS HUB</Text>
+          </View>
         </ScrollView>
 
-        {/* RENAME MODAL */}
-
+        {/* Đổi tên nhóm */}
         <Modal
           visible={showRename}
           transparent
           animationType="fade"
-          onRequestClose={() => setShowRename(false)}
+          onRequestClose={() => !renaming && setShowRename(false)}
         >
-          <View style={styles.modalOverlay}>
+          <KeyboardAvoidingView
+            style={styles.dialogOverlay}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
             <View style={styles.dialog}>
+              <View style={styles.dialogMark}>
+                <Ionicons name="create-outline" size={23} color={UPT.navy} />
+              </View>
               <Text style={styles.dialogTitle}>Đổi tên nhóm</Text>
-
+              <Text style={styles.dialogSubtitle}>
+                Đặt tên dễ nhớ cho góc trò chuyện của bạn.
+              </Text>
               <TextInput
                 value={renameText}
                 onChangeText={setRenameText}
                 maxLength={100}
+                editable={!renaming}
                 style={styles.dialogInput}
                 placeholder="Tên nhóm..."
+                placeholderTextColor={UPT.muted}
               />
-
+              <Text style={styles.renameCount}>
+                {renameText.length}/100 ký tự
+              </Text>
               <View style={styles.dialogActions}>
                 <TouchableOpacity
                   style={styles.cancelButton}
@@ -1054,182 +1150,228 @@ export default function GroupSettingsScreen() {
                 >
                   <Text style={styles.cancelText}>Hủy</Text>
                 </TouchableOpacity>
-
                 <TouchableOpacity
-                  style={styles.saveButton}
+                  style={[
+                    styles.saveButton,
+                    (!renameText.trim() || renaming) && styles.saveDisabled,
+                  ]}
                   disabled={renaming || !renameText.trim()}
                   onPress={handleRename}
                 >
                   {renaming ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={UPT.white} />
                   ) : (
-                    <Text style={styles.saveText}>Lưu</Text>
+                    <>
+                      <Ionicons name="checkmark" size={17} color={UPT.white} />
+                      <Text style={styles.saveText}>Lưu thay đổi</Text>
+                    </>
                   )}
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
 
-        {/* ADD MEMBER MODAL */}
-
+        {/* Chọn sinh viên: bottom sheet */}
         <Modal
           visible={showAddMember}
           transparent
           animationType="slide"
           onRequestClose={() => !addingMembers && setShowAddMember(false)}
         >
-          <View style={styles.modalOverlay}>
+          <KeyboardAvoidingView
+            style={styles.modalOverlay}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
             <View style={styles.memberModal}>
+              <View style={styles.sheetHandle} />
               <View style={styles.memberModalHeader}>
-                <View>
+                <View style={styles.memberModalHeading}>
+                  <Text style={styles.memberModalEyebrow}>
+                    UPT LIFE · KẾT NỐI
+                  </Text>
                   <Text style={styles.memberModalTitle}>Thêm thành viên</Text>
-
                   <Text style={styles.memberModalSubtitle}>
-                    Chọn sinh viên để thêm vào nhóm
+                    Chọn sinh viên để mời vào nhóm
                   </Text>
                 </View>
-
                 <TouchableOpacity
                   style={styles.closeButton}
                   disabled={addingMembers}
                   onPress={() => setShowAddMember(false)}
                 >
-                  <Ionicons name="close" size={23} color="#374151" />
+                  <Ionicons name="close" size={20} color={UPT.navy} />
                 </TouchableOpacity>
               </View>
-
               <View style={styles.searchBox}>
-                <Ionicons name="search-outline" size={19} color="#94A3B8" />
-
+                <Ionicons name="search-outline" size={20} color={UPT.jade} />
                 <TextInput
                   value={memberSearch}
                   onChangeText={setMemberSearch}
-                  placeholder="Tìm sinh viên..."
+                  placeholder="Tìm theo tên hoặc mã sinh viên..."
+                  placeholderTextColor={UPT.muted}
+                  editable={!addingMembers}
                   style={styles.searchInput}
                 />
+                {memberSearch.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setMemberSearch("")}
+                    disabled={addingMembers}
+                  >
+                    <Ionicons name="close-circle" size={20} color={UPT.muted} />
+                  </TouchableOpacity>
+                )}
               </View>
-
+              <View style={styles.selectSummary}>
+                <Ionicons name="people-outline" size={15} color={UPT.jade} />
+                <Text style={styles.selectSummaryText}>
+                  Đã chọn {selectedStudentIds.length} sinh viên
+                </Text>
+              </View>
               {loadingStudents ? (
                 <View style={styles.modalLoading}>
-                  <ActivityIndicator size="large" color="#2563EB" />
+                  <ActivityIndicator color={UPT.jade} size="large" />
+                  <Text style={styles.loadingText}>Đang tải sinh viên...</Text>
                 </View>
               ) : (
                 <ScrollView
                   style={styles.candidateList}
+                  contentContainerStyle={styles.candidateListContent}
                   keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
                 >
-                  {filteredStudents.map((student, index) => {
-                    const selected = selectedStudentIds.includes(student.id);
-
-                    return (
-                      <TouchableOpacity
-                        key={student.id}
-                        style={[
-                          styles.candidateRow,
-
-                          selected && styles.candidateRowSelected,
-                        ]}
-                        onPress={() => toggleStudent(student.id)}
-                      >
-                        {student.avatarUrl ? (
-                          <Image
-                            source={{
-                              uri: `${API_URL}${student.avatarUrl}`,
-                            }}
-                            style={styles.candidateAvatar}
-                          />
-                        ) : (
-                          <View
-                            style={[
-                              styles.candidateAvatar,
-
-                              {
-                                backgroundColor:
-                                  avatarColors[index % avatarColors.length],
-                              },
-                            ]}
-                          >
-                            <Text style={styles.memberAvatarText}>
-                              {getInitials(student.fullName)}
+                  {filteredStudents.length === 0 ? (
+                    <View style={styles.candidateEmpty}>
+                      <Ionicons
+                        name="people-outline"
+                        size={29}
+                        color={UPT.navySoft}
+                      />
+                      <Text style={styles.candidateEmptyTitle}>
+                        Không có sinh viên phù hợp
+                      </Text>
+                      <Text style={styles.candidateEmptyText}>
+                        Thử tên khác hoặc kiểm tra người đã có trong nhóm.
+                      </Text>
+                    </View>
+                  ) : (
+                    filteredStudents.map((student, index) => {
+                      const selected = selectedStudentIds.includes(student.id);
+                      const uri = getMediaUrl(student.avatarUrl);
+                      return (
+                        <TouchableOpacity
+                          key={student.id}
+                          style={[
+                            styles.candidateRow,
+                            selected && styles.candidateRowSelected,
+                          ]}
+                          onPress={() => toggleStudent(student.id)}
+                          disabled={addingMembers}
+                          activeOpacity={0.8}
+                        >
+                          {uri ? (
+                            <Image
+                              source={{ uri }}
+                              style={styles.candidateAvatar}
+                            />
+                          ) : (
+                            <View
+                              style={[
+                                styles.candidateAvatar,
+                                {
+                                  backgroundColor:
+                                    avatarColors[index % avatarColors.length],
+                                },
+                              ]}
+                            >
+                              <Text style={styles.candidateAvatarText}>
+                                {getInitials(student.fullName)}
+                              </Text>
+                            </View>
+                          )}
+                          <View style={styles.candidateInfo}>
+                            <Text
+                              style={styles.candidateName}
+                              numberOfLines={1}
+                            >
+                              {student.fullName}
+                            </Text>
+                            <Text
+                              style={styles.candidateMeta}
+                              numberOfLines={1}
+                            >
+                              {student.studentId}
+                              {student.className
+                                ? ` · ${student.className}`
+                                : ""}
                             </Text>
                           </View>
-                        )}
-
-                        <View style={styles.candidateInfo}>
-                          <Text style={styles.memberName}>
-                            {student.fullName}
-                          </Text>
-
-                          <Text style={styles.memberMeta}>
-                            {student.studentId}
-                          </Text>
-                        </View>
-
-                        <Ionicons
-                          name={
-                            selected ? "checkmark-circle" : "ellipse-outline"
-                          }
-                          size={24}
-                          color={selected ? "#2563EB" : "#CBD5E1"}
-                        />
-                      </TouchableOpacity>
-                    );
-                  })}
+                          <Ionicons
+                            name={
+                              selected ? "checkmark-circle" : "ellipse-outline"
+                            }
+                            size={24}
+                            color={selected ? UPT.jade : UPT.muted}
+                          />
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
                 </ScrollView>
               )}
-
               <TouchableOpacity
                 style={[
                   styles.addButton,
-
-                  selectedStudentIds.length === 0 && styles.addButtonDisabled,
+                  (selectedStudentIds.length === 0 || addingMembers) &&
+                    styles.addButtonDisabled,
                 ]}
                 disabled={selectedStudentIds.length === 0 || addingMembers}
                 onPress={handleAddMembers}
               >
                 {addingMembers ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={UPT.white} />
                 ) : (
-                  <>
-                    <Ionicons name="person-add" size={19} color="#FFFFFF" />
-
-                    <Text style={styles.addButtonText}>
-                      Thêm {selectedStudentIds.length} người
-                    </Text>
-                  </>
+                  <Ionicons name="person-add" size={19} color={UPT.white} />
                 )}
+                <Text style={styles.addButtonText}>
+                  {addingMembers
+                    ? "Đang thêm..."
+                    : `Thêm ${selectedStudentIds.length} thành viên`}
+                </Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
 
-        {/* MEDIA PREVIEW */}
-
+        {/* Xem ảnh toàn màn hình */}
         <Modal
           visible={selectedMedia !== null}
-          transparent
+          transparent={false}
           animationType="fade"
           onRequestClose={() => setSelectedMedia(null)}
         >
-          <View style={styles.imagePreview}>
-            <TouchableOpacity
-              style={styles.previewClose}
-              onPress={() => setSelectedMedia(null)}
-            >
-              <Ionicons name="close" size={28} color="#FFFFFF" />
-            </TouchableOpacity>
-
+          <SafeAreaView style={styles.preview} edges={["top", "bottom"]}>
+            <View style={styles.previewHeader}>
+              <View style={styles.previewTitleRow}>
+                <Ionicons name="images-outline" size={17} color={UPT.gold} />
+                <Text style={styles.previewTitle}>ẢNH ĐÃ GỬI</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.previewClose}
+                onPress={() => setSelectedMedia(null)}
+                accessibilityLabel="Đóng ảnh"
+              >
+                <Ionicons name="close" size={23} color={UPT.white} />
+              </TouchableOpacity>
+            </View>
             {selectedMedia && (
               <Image
-                source={{
-                  uri: selectedMedia,
-                }}
+                source={{ uri: selectedMedia }}
                 style={styles.previewImage}
                 resizeMode="contain"
               />
             )}
-          </View>
+          </SafeAreaView>
         </Modal>
       </SafeAreaView>
     </>
@@ -1237,581 +1379,648 @@ export default function GroupSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F5F7FB",
-  },
-
+  safeArea: { flex: 1, backgroundColor: UPT.navy },
+  scroll: { flex: 1, backgroundColor: UPT.paper },
+  content: { paddingHorizontal: 14, paddingTop: 15, paddingBottom: 35 },
   loadingScreen: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F5F7FB",
+    paddingHorizontal: 28,
+    backgroundColor: UPT.paper,
   },
-
+  loadingMark: {
+    width: 66,
+    height: 66,
+    borderRadius: 20,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
+  },
   loadingText: {
-    marginTop: 10,
-    color: "#64748B",
+    color: UPT.muted,
+    marginTop: 12,
+    fontSize: 13,
+    textAlign: "center",
   },
+  errorTitle: {
+    fontSize: 17,
+    color: UPT.navy,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  errorButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    backgroundColor: UPT.navy,
+    borderRadius: 12,
+    marginTop: 18,
+  },
+  errorButtonText: { color: UPT.white, fontWeight: "800" },
+  retryButton: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    padding: 8,
+  },
+  retryText: { color: UPT.jade, fontWeight: "700" },
 
   header: {
-    height: 62,
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
-  },
-
-  headerButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#111827",
-  },
-
-  headerSpacer: {
-    width: 40,
-  },
-
-  content: {
-    padding: 16,
-    paddingBottom: 35,
-  },
-
-  profileCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    alignItems: "center",
-    padding: 22,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-
-  groupAvatarWrapper: {
-    width: 92,
-    height: 92,
-    position: "relative",
-  },
-
-  groupAvatar: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  groupAvatarText: {
-    color: "#FFFFFF",
-    fontSize: 24,
-    fontWeight: "900",
-  },
-
-  cameraButton: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#2563EB",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  groupNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 14,
-  },
-
-  groupName: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: "#111827",
-  },
-
-  editNameButton: {
-    marginLeft: 8,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#EFF6FF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  memberCount: {
-    marginTop: 5,
-    fontSize: 12,
-    color: "#64748B",
-  },
-
-  section: {
-    marginTop: 14,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-
-  settingRow: {
-    minHeight: 58,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  settingIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  settingInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-
-  settingTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#111827",
-  },
-
-  settingDescription: {
-    fontSize: 11,
-    color: "#94A3B8",
-    marginTop: 3,
-  },
-
-  separator: {
-    height: 1,
-    backgroundColor: "#F1F5F9",
-    marginVertical: 5,
-  },
-
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#111827",
-  },
-
-  sectionSubtitle: {
-    fontSize: 11,
-    color: "#94A3B8",
-    marginTop: 3,
-  },
-
-  viewAllText: {
-    color: "#2563EB",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-
-  mediaGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-
-  mediaItem: {
-    width: "31.8%",
-    aspectRatio: 1,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#E5E7EB",
-  },
-
-  mediaImage: {
-    width: "100%",
-    height: "100%",
-  },
-
-  mediaEmpty: {
-    height: 90,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  mediaEmptyText: {
-    fontSize: 11,
-    color: "#94A3B8",
-    marginTop: 6,
-  },
-
-  memberRow: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
-  },
-
-  memberAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  memberAvatarText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    fontSize: 11,
-  },
-
-  memberInfo: {
-    flex: 1,
-    marginLeft: 11,
-  },
-
-  memberNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  memberName: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#111827",
-  },
-
-  memberMeta: {
-    fontSize: 10,
-    color: "#94A3B8",
-    marginTop: 3,
-  },
-
-  adminBadge: {
-    marginLeft: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: "#EFF6FF",
-  },
-
-  adminBadgeText: {
-    fontSize: 8,
-    color: "#2563EB",
-    fontWeight: "700",
-  },
-
-  removeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FEF2F2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  leaveButton: {
-    marginTop: 18,
-    height: 52,
-    borderRadius: 15,
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  leaveText: {
-    marginLeft: 7,
-    color: "#DC2626",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-
-  dialog: {
-    width: "100%",
-    maxWidth: 420,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
-  },
-
-  dialogTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#111827",
-    marginBottom: 14,
-  },
-
-  dialogInput: {
-    height: 50,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: "#111827",
-  },
-
-  dialogActions: {
-    marginTop: 16,
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 9,
-  },
-
-  cancelButton: {
-    height: 42,
-    paddingHorizontal: 18,
-    borderRadius: 11,
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  cancelText: {
-    color: "#374151",
-    fontWeight: "700",
-  },
-
-  saveButton: {
-    minWidth: 80,
-    height: 42,
-    paddingHorizontal: 18,
-    borderRadius: 11,
-    backgroundColor: "#2563EB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  saveText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-  },
-
-  memberModal: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: "82%",
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 16,
-  },
-
-  memberModalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  memberModalTitle: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: "#111827",
-  },
-
-  memberModalSubtitle: {
-    fontSize: 11,
-    color: "#94A3B8",
-    marginTop: 3,
-  },
-
-  closeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  searchBox: {
-    height: 48,
-    marginTop: 15,
-    backgroundColor: "#F8FAFC",
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+    minHeight: 74,
+    backgroundColor: UPT.navy,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderBottomWidth: 2,
+    borderBottomColor: UPT.gold,
   },
-
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 14,
-    color: "#111827",
-  },
-
-  modalLoading: {
-    flex: 1,
-    justifyContent: "center",
+  headerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#275675",
     alignItems: "center",
+    justifyContent: "center",
   },
-
-  candidateList: {
-    flex: 1,
-    marginTop: 10,
+  headerCenter: { flex: 1, alignItems: "center", paddingHorizontal: 5 },
+  headerEyebrow: {
+    fontSize: 9,
+    letterSpacing: 1.2,
+    color: UPT.gold,
+    fontWeight: "900",
   },
+  headerTitle: {
+    fontSize: 16,
+    color: UPT.white,
+    fontWeight: "900",
+    marginTop: 4,
+  },
+  headerSpacer: { width: 40 },
 
-  candidateRow: {
-    minHeight: 62,
-    borderRadius: 13,
-    paddingHorizontal: 10,
+  profileCard: {
+    backgroundColor: UPT.white,
+    borderRadius: 20,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: UPT.border,
+  },
+  profileRibbon: {
+    backgroundColor: UPT.navy,
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 7,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 9,
   },
-
-  candidateRowSelected: {
-    backgroundColor: "#EFF6FF",
-    borderColor: "#2563EB",
+  ribbonIcon: {
+    height: 37,
+    width: 37,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#275675",
   },
-
-  candidateAvatar: {
-    width: 43,
+  ribbonCopy: { flex: 1, minWidth: 0 },
+  ribbonEyebrow: {
+    color: UPT.gold,
+    fontSize: 9,
+    letterSpacing: 1.3,
+    fontWeight: "900",
+  },
+  ribbonText: {
+    color: UPT.white,
+    fontSize: 11.5,
+    lineHeight: 17,
+    marginTop: 4,
+    fontWeight: "600",
+  },
+  ribbonTag: { padding: 4 },
+  profileIdentity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 13,
+    paddingVertical: 17,
+  },
+  groupAvatarWrapper: {
+    width: 78,
+    height: 78,
+    flexShrink: 0,
+    position: "relative",
+  },
+  groupAvatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 23,
+    borderWidth: 2,
+    borderColor: UPT.gold,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  groupAvatarText: { fontSize: 20, fontWeight: "900", color: UPT.white },
+  cameraButton: {
+    position: "absolute",
+    right: -3,
+    bottom: -3,
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: UPT.jade,
+    borderColor: UPT.white,
+    borderWidth: 2,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  identityInfo: { flex: 1, minWidth: 0 },
+  groupName: {
+    fontSize: 17,
+    lineHeight: 23,
+    color: UPT.navy,
+    fontWeight: "900",
+  },
+  memberCount: { fontSize: 11.5, color: UPT.muted, marginTop: 5 },
+  rolePill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 15,
+    backgroundColor: "#E6F5EE",
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    gap: 5,
+    marginTop: 9,
+  },
+  rolePillText: { color: UPT.jade, fontWeight: "800", fontSize: 10 },
+  renameButton: {
+    borderRadius: 13,
+    backgroundColor: UPT.mist,
     height: 43,
-    borderRadius: 22,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 9,
+  },
+  renameButtonText: { color: UPT.navy, fontWeight: "800", fontSize: 12.5 },
+
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  sectionHeadingLine: {
+    width: 20,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: UPT.gold,
+  },
+  sectionHeadingText: {
+    fontSize: 10.5,
+    color: UPT.navy,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  section: {
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderRadius: 18,
+    backgroundColor: UPT.white,
+    borderColor: UPT.border,
+    borderWidth: 1,
+  },
+  settingRow: { flexDirection: "row", alignItems: "center", minHeight: 55 },
+  settingIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mintIcon: { backgroundColor: UPT.mint },
+  goldIcon: { backgroundColor: "#FFF3D0" },
+  settingInfo: { flex: 1, minWidth: 0, marginLeft: 11, marginRight: 8 },
+  settingTitle: { fontSize: 13.5, fontWeight: "800", color: UPT.navy },
+  settingDescription: {
+    fontSize: 11.5,
+    color: UPT.muted,
+    lineHeight: 17,
+    marginTop: 3,
+  },
+  sectionDivider: {
+    height: 1,
+    backgroundColor: UPT.border,
+    marginVertical: 10,
+  },
+  muteLoader: { marginHorizontal: 8 },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 13,
+    gap: 9,
+  },
+  sectionIcon: {
+    width: 37,
+    height: 37,
+    backgroundColor: UPT.mint,
+    borderRadius: 11,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  sectionTitleBox: { flex: 1, minWidth: 0 },
+  sectionTitle: { fontWeight: "900", color: UPT.navy, fontSize: 14 },
+  sectionSubtitle: {
+    color: UPT.muted,
+    fontSize: 10.5,
+    marginTop: 3,
+    lineHeight: 15,
+  },
+  viewAllButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 7,
+    paddingLeft: 6,
+  },
+  viewAllText: { color: UPT.jade, fontSize: 11, fontWeight: "800" },
+  addMemberSmall: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: UPT.mint,
     alignItems: "center",
     justifyContent: "center",
   },
 
-  candidateInfo: {
-    flex: 1,
-    marginLeft: 10,
+  mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  mediaItem: {
+    width: "31%",
+    aspectRatio: 1,
+    backgroundColor: UPT.mist,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  mediaImage: { width: "100%", height: "100%" },
+  mediaEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 23,
+    paddingHorizontal: 12,
+  },
+  mediaEmptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 17,
+    backgroundColor: UPT.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  mediaEmptyTitle: { fontSize: 13, color: UPT.navy, fontWeight: "800" },
+  mediaEmptyText: {
+    fontSize: 11.5,
+    textAlign: "center",
+    color: UPT.muted,
+    lineHeight: 17,
+    marginTop: 4,
   },
 
-  addButton: {
-    height: 50,
+  memberRow: {
+    minHeight: 69,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+  },
+  memberBorder: { borderBottomWidth: 1, borderBottomColor: UPT.border },
+  memberProfileButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    minWidth: 0,
+  },
+  memberAvatar: {
+    height: 44,
+    width: 44,
     borderRadius: 14,
-    backgroundColor: "#2563EB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  memberAvatarText: { fontSize: 11.5, fontWeight: "900", color: UPT.white },
+  memberInfo: { flex: 1, minWidth: 0, marginLeft: 10 },
+  memberNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  memberName: {
+    color: UPT.ink,
+    fontWeight: "800",
+    fontSize: 12.5,
+    flexShrink: 1,
+  },
+  memberMeta: { color: UPT.muted, fontSize: 10.5, marginTop: 4 },
+  ownerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFF3D0",
+    borderRadius: 7,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    gap: 3,
+    flexShrink: 0,
+  },
+  ownerBadgeText: { fontSize: 9, fontWeight: "800", color: "#916B19" },
+  adminBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#E6F5EE",
+    borderRadius: 7,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    gap: 3,
+    flexShrink: 0,
+  },
+  adminBadgeText: { color: UPT.jade, fontSize: 9, fontWeight: "800" },
+  roleButton: {
+    width: 34,
+    height: 38,
+    borderRadius: 11,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: UPT.mint,
+    marginLeft: 5,
+  },
+  removeButton: {
+    width: 34,
+    height: 38,
+    borderRadius: 11,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#FFF1F1",
+    marginLeft: 5,
+  },
+
+  dangerRow: { flexDirection: "row", alignItems: "center", minHeight: 57 },
+  dangerIcon: {
+    width: 43,
+    height: 43,
+    backgroundColor: "#FFF1F1",
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dangerCopy: { flex: 1, marginLeft: 10, marginRight: 8 },
+  dangerTitle: { color: UPT.red, fontSize: 13.5, fontWeight: "800" },
+  dangerDescription: { color: UPT.muted, fontSize: 11, marginTop: 3 },
+  footerMark: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
-    marginTop: 10,
+    marginTop: 23,
   },
-
-  addButtonDisabled: {
-    opacity: 0.4,
-  },
-
-  addButtonText: {
-    color: "#FFFFFF",
+  footerText: {
+    color: UPT.muted,
     fontWeight: "800",
-    fontSize: 14,
+    fontSize: 9,
+    letterSpacing: 1,
   },
 
-  imagePreview: {
+  dialogOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.95)",
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(10,27,41,0.48)",
+    paddingHorizontal: 18,
+  },
+  dialog: {
+    width: "100%",
+    maxWidth: 430,
+    padding: 18,
+    borderRadius: 19,
+    backgroundColor: UPT.white,
+  },
+  dialogMark: {
+    width: 44,
+    height: 44,
+    backgroundColor: UPT.mint,
+    borderRadius: 13,
     justifyContent: "center",
     alignItems: "center",
   },
+  dialogTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: UPT.navy,
+    marginTop: 12,
+  },
+  dialogSubtitle: {
+    fontSize: 12,
+    color: UPT.muted,
+    marginTop: 6,
+    lineHeight: 18,
+  },
+  dialogInput: {
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    borderRadius: 12,
+    height: 50,
+    paddingHorizontal: 14,
+    color: UPT.ink,
+    fontSize: 14,
+    backgroundColor: UPT.paper,
+  },
+  renameCount: {
+    textAlign: "right",
+    fontSize: 10.5,
+    color: UPT.muted,
+    marginTop: 6,
+  },
+  dialogActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 9,
+    marginTop: 17,
+  },
+  cancelButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: UPT.mist,
+  },
+  cancelText: { color: UPT.navy, fontSize: 13, fontWeight: "800" },
+  saveButton: {
+    flex: 1.2,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    backgroundColor: UPT.navy,
+  },
+  saveDisabled: { opacity: 0.45 },
+  saveText: { color: UPT.white, fontSize: 12, fontWeight: "800" },
 
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(10,27,41,0.5)",
+  },
+  memberModal: {
+    height: "84%",
+    width: "100%",
+    backgroundColor: UPT.white,
+    paddingHorizontal: 15,
+    paddingBottom: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  sheetHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 3,
+    backgroundColor: "#CBD7DC",
+    alignSelf: "center",
+    marginTop: 10,
+    marginBottom: 13,
+  },
+  memberModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  memberModalHeading: { flex: 1, minWidth: 0 },
+  memberModalEyebrow: {
+    fontSize: 9,
+    color: UPT.jade,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
+  memberModalTitle: {
+    fontSize: 20,
+    color: UPT.navy,
+    fontWeight: "900",
+    marginTop: 3,
+  },
+  memberModalSubtitle: { fontSize: 11.5, color: UPT.muted, marginTop: 4 },
+  closeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: UPT.mist,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchBox: {
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 8,
+    borderRadius: 13,
+    backgroundColor: UPT.paper,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    marginTop: 14,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13.5,
+    color: UPT.ink,
+    paddingVertical: 0,
+  },
+  selectSummary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+  },
+  selectSummaryText: { color: UPT.jade, fontWeight: "800", fontSize: 11 },
+  modalLoading: { flex: 1, alignItems: "center", justifyContent: "center" },
+  candidateList: { flex: 1, marginTop: 12 },
+  candidateListContent: { paddingBottom: 14 },
+  candidateRow: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 9,
+    marginBottom: 7,
+    backgroundColor: UPT.white,
+    borderWidth: 1,
+    borderColor: UPT.border,
+    borderRadius: 13,
+  },
+  candidateRowSelected: { backgroundColor: "#EFF9F5", borderColor: UPT.jade },
+  candidateAvatar: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  candidateAvatarText: { color: UPT.white, fontSize: 11, fontWeight: "900" },
+  candidateInfo: { flex: 1, minWidth: 0 },
+  candidateName: { fontSize: 12.5, fontWeight: "800", color: UPT.ink },
+  candidateMeta: { color: UPT.muted, fontSize: 10.5, marginTop: 4 },
+  candidateEmpty: {
+    alignItems: "center",
+    paddingVertical: 50,
+    paddingHorizontal: 30,
+  },
+  candidateEmptyTitle: {
+    marginTop: 12,
+    fontSize: 13.5,
+    fontWeight: "800",
+    color: UPT.navy,
+    textAlign: "center",
+  },
+  candidateEmptyText: {
+    textAlign: "center",
+    marginTop: 6,
+    color: UPT.muted,
+    fontSize: 11.5,
+  },
+  addButton: {
+    height: 49,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 13,
+    backgroundColor: UPT.navy,
+    marginTop: 10,
+  },
+  addButtonDisabled: { opacity: 0.5 },
+  addButtonText: { color: UPT.white, fontWeight: "800", fontSize: 13 },
+
+  preview: { flex: 1, backgroundColor: "#0D2132" },
+  previewHeader: {
+    height: 62,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+  },
+  previewTitleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  previewTitle: {
+    fontSize: 10,
+    color: UPT.white,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
   previewClose: {
-    position: "absolute",
-    top: 55,
-    right: 20,
-    zIndex: 10,
     width: 42,
     height: 42,
-    borderRadius: 21,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
+    borderRadius: 12,
+    backgroundColor: "#29445B",
     justifyContent: "center",
-  },
-
-  previewImage: {
-    width: "100%",
-    height: "80%",
-  },
-  memberProfileButton: {
-    flex: 1,
-    minHeight: 62,
-    flexDirection: "row",
     alignItems: "center",
   },
-
-  memberChevron: {
-    marginLeft: 6,
-    marginRight: 4,
-  },
-  ownerBadge: {
-    marginLeft: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: "#FEF3C7",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-  },
-
-  ownerBadgeText: {
-    fontSize: 8,
-    color: "#B45309",
-    fontWeight: "800",
-  },
-
-  roleButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#EFF6FF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 6,
-  },
-  dissolveButton: {
-    marginTop: 10,
-    height: 52,
-    borderRadius: 15,
-    backgroundColor: "#DC2626",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  dissolveText: {
-    marginLeft: 7,
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
-  },
+  previewImage: { flex: 1, width: "100%" },
 });
