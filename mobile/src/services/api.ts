@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 import { fetch as expoFetch } from "expo/fetch";
-const API_HOST = "192.168.1.18";
+const API_HOST = "192.168.1.22";
 const API_PORT = 3000;
 
 export const API_URL = `http://${API_HOST}:${API_PORT}`;

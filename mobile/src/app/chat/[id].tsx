@@ -102,11 +102,16 @@ function formatTime(dateString: string) {
     return "";
   }
 
-  return date.toLocaleTimeString("vi-VN", {
+  const formatted = date.toLocaleTimeString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
     hour: "2-digit",
-
     minute: "2-digit",
+    hour12: false,
   });
+
+  console.log("TIME CHECK:", dateString, formatted);
+
+  return formatted;
 }
 
 function getOtherMember(conversation: Conversation, currentUserId: number) {
@@ -839,6 +844,17 @@ export default function ChatDetailScreen() {
       }
 
       setMessages((current) => mergeMessages(current, [newMessage]));
+
+      console.log("SEND TIME:", {
+        deviceUTC: new Date().toISOString(),
+        messageUTC: newMessage.createdAt,
+        displayedTime: formatTime(newMessage.createdAt),
+      });
+
+      console.log("=== KIEM TRA GIO GUI TIN NHAN ===");
+      console.log("Gio thiet bi UTC:", new Date().toISOString());
+      console.log("Gio Backend:", newMessage.createdAt);
+      console.log("Gio hien thi:", formatTime(newMessage.createdAt));
 
       setMessageText("");
       isNearBottomRef.current = true;

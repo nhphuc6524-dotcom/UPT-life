@@ -111,37 +111,34 @@ function formatMessageTime(dateString: string) {
     return "";
   }
 
+  const timeZone = "Asia/Ho_Chi_Minh";
   const now = new Date();
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  const isToday =
-    date.getDate() === now.getDate() &&
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear();
+  const formatDay = (value: Date) =>
+    value.toLocaleDateString("vi-VN", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
 
-  if (isToday) {
+  if (formatDay(date) === formatDay(now)) {
     return date.toLocaleTimeString("vi-VN", {
+      timeZone,
       hour: "2-digit",
-
       minute: "2-digit",
+      hour12: false,
     });
   }
 
-  const yesterday = new Date(now);
-
-  yesterday.setDate(now.getDate() - 1);
-
-  const isYesterday =
-    date.getDate() === yesterday.getDate() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getFullYear() === yesterday.getFullYear();
-
-  if (isYesterday) {
+  if (formatDay(date) === formatDay(yesterday)) {
     return "Hôm qua";
   }
 
   return date.toLocaleDateString("vi-VN", {
+    timeZone,
     day: "2-digit",
-
     month: "2-digit",
   });
 }
